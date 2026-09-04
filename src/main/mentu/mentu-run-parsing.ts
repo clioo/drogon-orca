@@ -1,5 +1,6 @@
 import type {
   MentuJsonObject,
+  MentuHookRunRecord,
   MentuRunEvent,
   MentuRunRecord,
   MentuRunState,
@@ -9,18 +10,6 @@ import type {
 
 export function isMentuJsonObject(value: unknown): value is MentuJsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function stringValue(value: MentuJsonObject, key: string, fallback = ''): string {
-  return typeof value[key] === 'string' ? value[key] : fallback
-}
-
-function numberValue(value: MentuJsonObject, key: string, fallback = 0): number {
-  return typeof value[key] === 'number' && Number.isFinite(value[key]) ? value[key] : fallback
-}
-
-function booleanValue(value: MentuJsonObject, key: string, fallback = false): boolean {
-  return typeof value[key] === 'boolean' ? value[key] : fallback
 }
 
 function objectValue(value: MentuJsonObject, key: string): MentuJsonObject | undefined {
@@ -33,28 +22,91 @@ function stringArrayValue(value: MentuJsonObject, key: string): string[] | undef
     : undefined
 }
 
+function requiredString(value: MentuJsonObject, key: string): string | null {
+  return typeof value[key] === 'string' ? value[key] : null
+}
+
+function requiredInteger(value: MentuJsonObject, key: string): number | null {
+  return typeof value[key] === 'number' &&
+    Number.isFinite(value[key]) &&
+    Number.isInteger(value[key])
+    ? value[key]
+    : null
+}
+
+function requiredBoolean(value: MentuJsonObject, key: string): boolean | null {
+  return typeof value[key] === 'boolean' ? value[key] : null
+}
+
+function parseHookRecord(value: unknown): MentuHookRunRecord | null {
+  if (!isMentuJsonObject(value)) {
+    return null
+  }
+  const event = requiredString(value, 'event')
+  const command = requiredString(value, 'command')
+  const exitCode = requiredInteger(value, 'exit_code')
+  const outputFile = requiredString(value, 'output_file')
+  const errorFile = requiredString(value, 'error_file')
+  return event !== null &&
+    command !== null &&
+    exitCode !== null &&
+    outputFile !== null &&
+    errorFile !== null
+    ? { event, command, exit_code: exitCode, output_file: outputFile, error_file: errorFile }
+    : null
+}
+
 function parseStepRecord(value: unknown): MentuStepRunRecord | null {
   if (!isMentuJsonObject(value) || typeof value.label !== 'string') {
     return null
   }
+  const backend = requiredString(value, 'backend')
+  const exitCode = requiredInteger(value, 'exit_code')
+  const localComplete = requiredBoolean(value, 'local_complete')
+  const durationSeconds = requiredInteger(value, 'duration_seconds')
+  const attempts = requiredInteger(value, 'attempts')
+  const outputFile = requiredString(value, 'output_file')
+  const errorFile = requiredString(value, 'error_file')
+  if (
+    backend === null ||
+    exitCode === null ||
+    localComplete === null ||
+    durationSeconds === null ||
+    attempts === null ||
+    outputFile === null ||
+    errorFile === null
+  ) {
+    return null
+  }
+  let hooks: MentuHookRunRecord[] | undefined
+  if (value.hooks !== undefined && value.hooks !== null) {
+    if (!Array.isArray(value.hooks)) {
+      return null
+    }
+    const parsedHooks = value.hooks.map(parseHookRecord)
+    if (parsedHooks.some((hook) => hook === null)) {
+      return null
+    }
+    hooks = parsedHooks as MentuHookRunRecord[]
+  }
   return {
     label: value.label,
-    backend: stringValue(value, 'backend'),
+    backend,
     ...(typeof value.model === 'string' ? { model: value.model } : {}),
-    exit_code: numberValue(value, 'exit_code'),
+    exit_code: exitCode,
     ...(typeof value.outcome === 'string' ? { outcome: value.outcome } : {}),
     ...(typeof value.completion_method === 'string'
       ? { completion_method: value.completion_method }
       : {}),
-    local_complete: booleanValue(value, 'local_complete'),
+    local_complete: localComplete,
     ...(typeof value.cloud_complete === 'boolean' ? { cloud_complete: value.cloud_complete } : {}),
     ...(typeof value.trust_score === 'number' ? { trust_score: value.trust_score } : {}),
-    duration_seconds: numberValue(value, 'duration_seconds'),
-    attempts: numberValue(value, 'attempts', 1),
+    duration_seconds: durationSeconds,
+    attempts,
     ...(typeof value.input_tokens === 'number' ? { input_tokens: value.input_tokens } : {}),
     ...(typeof value.output_tokens === 'number' ? { output_tokens: value.output_tokens } : {}),
-    output_file: stringValue(value, 'output_file'),
-    error_file: stringValue(value, 'error_file'),
+    output_file: outputFile,
+    error_file: errorFile,
     ...(objectValue(value, 'git') ? { git: objectValue(value, 'git') } : {}),
     ...(objectValue(value, 'verification')
       ? { verification: objectValue(value, 'verification') }
@@ -62,7 +114,8 @@ function parseStepRecord(value: unknown): MentuStepRunRecord | null {
     ...(objectValue(value, 'drift') ? { drift: objectValue(value, 'drift') } : {}),
     ...(stringArrayValue(value, 'warnings')
       ? { warnings: stringArrayValue(value, 'warnings') }
-      : {})
+      : {}),
+    ...(hooks ? { hooks } : {})
   }
 }
 
@@ -78,9 +131,11 @@ export function parseMentuRunRecord(raw: MentuJsonObject): MentuRunRecord | null
   ) {
     return null
   }
-  const steps = raw.steps
-    .map(parseStepRecord)
-    .filter((step): step is MentuStepRunRecord => step !== null)
+  const steps = raw.steps.map(parseStepRecord)
+  const hooks = raw.hooks.map(parseHookRecord)
+  if (steps.some((step) => step === null) || hooks.some((hook) => hook === null)) {
+    return null
+  }
   return {
     run_id: raw.run_id,
     recipe_name: raw.recipe_name,
@@ -89,8 +144,8 @@ export function parseMentuRunRecord(raw: MentuJsonObject): MentuRunRecord | null
     outcome: raw.outcome,
     ...(typeof raw.cloud_run_id === 'string' ? { cloud_run_id: raw.cloud_run_id } : {}),
     cloud_mode: raw.cloud_mode,
-    steps,
-    hooks: raw.hooks,
+    steps: steps as MentuStepRunRecord[],
+    hooks: hooks as MentuHookRunRecord[],
     ...(typeof raw.recipe_ref === 'string' ? { recipe_ref: raw.recipe_ref } : {}),
     ...(typeof raw.events_file === 'string' ? { events_file: raw.events_file } : {}),
     ...(typeof raw.state_file === 'string' ? { state_file: raw.state_file } : {}),
@@ -103,18 +158,24 @@ export function parseMentuRunEvent(raw: MentuJsonObject): MentuRunEvent | null {
     typeof raw.id !== 'string' ||
     typeof raw.run_id !== 'string' ||
     typeof raw.sequence !== 'number' ||
+    !Number.isInteger(raw.sequence) ||
     typeof raw.timestamp !== 'string' ||
     typeof raw.kind !== 'string' ||
     typeof raw.recipe_name !== 'string'
   ) {
     return null
   }
+  if (raw.data !== undefined && raw.data !== null && !objectValue(raw, 'data')) {
+    return null
+  }
   const data = objectValue(raw, 'data')
   const stringData =
-    data &&
-    (Object.fromEntries(
-      Object.entries(data).filter(([, value]) => typeof value === 'string')
-    ) as Record<string, string>)
+    data && Object.values(data).every((value) => typeof value === 'string')
+      ? (Object.fromEntries(Object.entries(data)) as Record<string, string>)
+      : null
+  if (data && stringData === null) {
+    return null
+  }
   return {
     id: raw.id,
     run_id: raw.run_id,
@@ -126,7 +187,7 @@ export function parseMentuRunEvent(raw: MentuJsonObject): MentuRunEvent | null {
     ...(typeof raw.backend === 'string' ? { backend: raw.backend } : {}),
     ...(typeof raw.status === 'string' ? { status: raw.status } : {}),
     ...(typeof raw.message === 'string' ? { message: raw.message } : {}),
-    ...(stringData ? { data: stringData } : {}),
+    ...(stringData !== null ? { data: stringData } : {}),
     raw
   }
 }
@@ -139,11 +200,16 @@ function parseStateRecord(value: unknown): MentuStepStateRecord | null {
   ) {
     return null
   }
+  const attempts = requiredInteger(value, 'attempts')
+  const updatedAt = requiredString(value, 'updated_at')
+  if (attempts === null || updatedAt === null) {
+    return null
+  }
   return {
     label: value.label,
     state: value.state,
-    attempts: numberValue(value, 'attempts'),
-    updated_at: stringValue(value, 'updated_at'),
+    attempts,
+    updated_at: updatedAt,
     ...(typeof value.last_outcome === 'string' ? { last_outcome: value.last_outcome } : {}),
     ...(typeof value.last_message === 'string' ? { last_message: value.last_message } : {})
   }
@@ -155,18 +221,23 @@ export function parseMentuRunState(raw: MentuJsonObject): MentuRunState | null {
     typeof raw.recipe_name !== 'string' ||
     typeof raw.recipe_ref !== 'string' ||
     typeof raw.started_at !== 'string' ||
-    typeof raw.updated_at !== 'string'
+    typeof raw.updated_at !== 'string' ||
+    !isMentuJsonObject(raw.vars) ||
+    !isMentuJsonObject(raw.steps)
   ) {
     return null
   }
-  const steps = isMentuJsonObject(raw.steps)
-    ? Object.fromEntries(
-        Object.entries(raw.steps)
-          .map(([label, value]) => [label, parseStateRecord(value)])
-          .filter((entry): entry is [string, MentuStepStateRecord] => entry[1] !== null)
-      )
-    : {}
-  const vars = objectValue(raw, 'vars')
+  const parsedSteps = Object.entries(raw.steps).map(([label, value]) => [
+    label,
+    parseStateRecord(value)
+  ])
+  if (parsedSteps.some(([, step]) => step === null)) {
+    return null
+  }
+  const vars = Object.entries(raw.vars)
+  if (vars.some(([, value]) => typeof value !== 'string')) {
+    return null
+  }
   return {
     run_id: raw.run_id,
     recipe_name: raw.recipe_name,
@@ -175,11 +246,7 @@ export function parseMentuRunState(raw: MentuJsonObject): MentuRunState | null {
     updated_at: raw.updated_at,
     ...(typeof raw.backend === 'string' ? { backend: raw.backend } : {}),
     ...(typeof raw.model === 'string' ? { model: raw.model } : {}),
-    vars: vars
-      ? (Object.fromEntries(
-          Object.entries(vars).filter(([, value]) => typeof value === 'string')
-        ) as Record<string, string>)
-      : {},
-    steps
+    vars: Object.fromEntries(vars) as Record<string, string>,
+    steps: Object.fromEntries(parsedSteps) as Record<string, MentuStepStateRecord>
   }
 }

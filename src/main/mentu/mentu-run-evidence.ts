@@ -1,4 +1,4 @@
-import { readFile, realpath } from 'node:fs/promises'
+import { lstat, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import type {
   MentuExecutionOwner,
@@ -27,6 +27,34 @@ function pathInside(root: string, candidate: string): boolean {
     relative === '' ||
     (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
   )
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string') ? [...value] : []
+}
+
+function hasStepWarnings(step: MentuRunEvidence['run']['value']['steps'][number]): boolean {
+  const verification = step.verification
+  const drift = step.drift
+  return (
+    step.outcome === 'warn_bookkeeping' ||
+    (step.warnings?.length ?? 0) > 0 ||
+    stringArray(step.git?.quarantine_files).length > 0 ||
+    stringArray(verification?.warnings).length > 0 ||
+    stringArray(drift?.unexpected_paths).length > 0
+  )
+}
+
+function hostObservationForRun(
+  status: MentuRunEvidence['status']
+): MentuRunEvidence['hostObservation'] {
+  if (status === 'running') {
+    return 'live'
+  }
+  if (status === 'successful' || status === 'warning' || status === 'failed') {
+    return 'exited'
+  }
+  return 'unverifiable'
 }
 
 export async function readMentuRunEvidence(args: {
@@ -63,7 +91,16 @@ export async function readMentuRunEvidence(args: {
     }
   }
   const safeRunDir = runDirReal
-  const safeRunFile = path.join(safeRunDir, 'run.json')
+  const runFile = path.join(safeRunDir, 'run.json')
+  const safeRunFile = await resolveMentuEvidencePath(safeRunDir, runFile)
+  if (!safeRunFile) {
+    return {
+      status: 'unavailable',
+      owner: args.owner,
+      hostObservation: 'unverifiable',
+      message: 'Mentu run.json is outside the workspace run root.'
+    }
+  }
   let rawText: string
   try {
     rawText = await readFile(safeRunFile, 'utf8')
@@ -112,6 +149,15 @@ export async function readMentuRunEvidence(args: {
       runPath: safeRunFile
     }
   }
+  if (run.run_id !== args.runId) {
+    return {
+      status: 'invalid',
+      owner: args.owner,
+      hostObservation: 'live',
+      message: 'run.json run_id does not match the requested run id.',
+      runPath: safeRunFile
+    }
+  }
   const eventsReference = run.events_file ?? 'events.jsonl'
   const eventsPath = resolveRunReference(safeRunDir, eventsReference)
   const events: MentuRunEvidence['events'] = []
@@ -140,7 +186,7 @@ export async function readMentuRunEvidence(args: {
     } catch {
       invalidEventLines.push(`[unreadable:${eventsReference}]`)
     }
-  } else {
+  } else if (!eventsPath || (await lstat(eventsPath).catch(() => null))) {
     invalidEventLines.push(`[unsafe_reference:${eventsReference}]`)
   }
   const stateReference = run.state_file ?? 'state.json'
@@ -161,19 +207,47 @@ export async function readMentuRunEvidence(args: {
       stderr: await readMentuOutput(safeRunDir, step.error_file)
     }
   }
-  const hasWarnings = run.steps.some((step) => (step.warnings?.length ?? 0) > 0)
+  const hookOutputs: MentuRunEvidence['hookOutputs'] = []
+  const readHookOutputs = async (
+    scope: 'run' | 'step',
+    stepLabel: string | undefined,
+    hooks: MentuRunEvidence['run']['value']['hooks'] | undefined
+  ): Promise<void> => {
+    for (const [index, hook] of (hooks ?? []).entries()) {
+      hookOutputs.push({
+        scope,
+        ...(stepLabel ? { stepLabel } : {}),
+        event: hook.event,
+        index,
+        stdout: await readMentuOutput(safeRunDir, hook.output_file),
+        stderr: await readMentuOutput(safeRunDir, hook.error_file)
+      })
+    }
+  }
+  await readHookOutputs('run', undefined, run.hooks)
+  for (const step of run.steps) {
+    await readHookOutputs('step', step.label, step.hooks)
+  }
+  const status = classifyMentuRunStatus(run.outcome, run.steps.some(hasStepWarnings))
+  const quarantineMetadata = run.steps.flatMap((step) => {
+    const git = step.git
+    const files = stringArray(git?.quarantine_files)
+    return files.length > 0 && git ? [{ stepLabel: step.label, files, raw: git }] : []
+  })
   return {
     evidence: LOCAL_RUN_EVIDENCE,
     commitmentProtocol: { kind: 'not-present', label: 'No formal Commitment Protocol record' },
-    status: classifyMentuRunStatus(run.outcome, hasWarnings),
+    status,
     owner: args.owner,
-    hostObservation: 'live',
+    hostObservation: hostObservationForRun(status),
     run: { value: run, raw: parsedRun },
     events,
     invalidEventLines,
     state: parsedState && rawState ? { value: parsedState, raw: rawState } : null,
     baseline: rawBaseline && safeBaselinePath ? { raw: rawBaseline, path: safeBaselinePath } : null,
     outputs,
-    quarantine: await readMentuQuarantine(path.join(safeRunDir, 'quarantine'), safeRunDir)
+    hookOutputs,
+    quarantine: await readMentuQuarantine(path.join(safeRunDir, 'quarantine'), safeRunDir),
+    quarantineMetadata
   }
 }

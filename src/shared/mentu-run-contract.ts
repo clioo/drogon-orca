@@ -2,7 +2,6 @@ import type { ExecutionHostId } from './execution-host'
 import type { WorkspaceKey } from './folder-workspace-types'
 import type {
   MentuJsonObject,
-  MentuJsonValue,
   MentuRecipeDocument,
   MentuRecipeValidationIssue
 } from './mentu-recipe-contract'
@@ -123,6 +122,14 @@ export const LOCAL_RUN_EVIDENCE = {
 export type MentuRunOutcome = string
 export type MentuStepExecutionState = string
 
+export type MentuHookRunRecord = {
+  event: string
+  command: string
+  exit_code: number
+  output_file: string
+  error_file: string
+}
+
 export type MentuStepRunRecord = {
   label: string
   backend: string
@@ -143,7 +150,7 @@ export type MentuStepRunRecord = {
   verification?: MentuJsonObject
   drift?: MentuJsonObject
   warnings?: string[]
-  hooks?: MentuJsonObject
+  hooks?: MentuHookRunRecord[]
 }
 
 export type MentuRunRecord = {
@@ -155,7 +162,7 @@ export type MentuRunRecord = {
   cloud_run_id?: string
   cloud_mode: string
   steps: MentuStepRunRecord[]
-  hooks: MentuJsonValue[]
+  hooks: MentuHookRunRecord[]
   recipe_ref?: string
   events_file?: string
   state_file?: string
@@ -205,11 +212,26 @@ export type MentuReferencedOutput = {
   error?: string
 }
 
+export type MentuHookOutputEvidence = {
+  scope: 'run' | 'step'
+  stepLabel?: string
+  event: string
+  index: number
+  stdout: MentuReferencedOutput
+  stderr: MentuReferencedOutput
+}
+
 export type MentuQuarantineEntry = {
   relativePath: string
   size: number
   content: string | null
   contentTruncated?: boolean
+}
+
+export type MentuQuarantineMetadata = {
+  stepLabel: string
+  files: string[]
+  raw: MentuJsonObject
 }
 
 export type MentuRunEvidence = {
@@ -224,7 +246,9 @@ export type MentuRunEvidence = {
   state: { value: MentuRunState; raw: MentuJsonObject } | null
   baseline: { raw: MentuJsonObject; path: string } | null
   outputs: Record<string, { stdout: MentuReferencedOutput; stderr: MentuReferencedOutput }>
+  hookOutputs: MentuHookOutputEvidence[]
   quarantine: MentuQuarantineEntry[]
+  quarantineMetadata: MentuQuarantineMetadata[]
 }
 
 export type MentuDoctorFinding = {
@@ -291,21 +315,4 @@ export type MentuRunRequest = MentuRecipeReference & {
 export type MentuResumeRequest = { runId: string; workspace: MentuWorkspaceTarget }
 export type MentuRetryStepRequest = MentuResumeRequest & { stepLabel: string }
 
-export function classifyMentuRunStatus(
-  outcome: string | undefined,
-  hasWarnings = false
-): MentuOperationStatus {
-  if (outcome === 'running') {
-    return 'running'
-  }
-  if (outcome === 'failed') {
-    return 'failed'
-  }
-  if (outcome === 'warn_bookkeeping' || hasWarnings) {
-    return 'warning'
-  }
-  if (outcome === 'ok') {
-    return 'successful'
-  }
-  return 'invalid'
-}
+export { classifyMentuRunStatus } from './mentu-run-status'

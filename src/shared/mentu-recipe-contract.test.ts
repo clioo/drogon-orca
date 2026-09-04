@@ -75,6 +75,68 @@ describe('Mentu recipe contract', () => {
     expect(stringifyMentuRecipeDocument(document)).toContain('future_step_field')
   })
 
+  it('keeps the public optional type optional and accepts compound child recipes', () => {
+    const parsed = parseMentuRecipeJson({
+      name: 'compound',
+      type: 'compound',
+      steps: [],
+      recipes: [{ recipe: 'child' }]
+    })
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) {
+      return
+    }
+    expect(parsed.recipe.type).toBe('compound')
+
+    const sequence = parseMentuRecipeJson({
+      name: 'default-sequence',
+      steps: [{ label: 'step', prompt: 'run' }]
+    })
+    expect(sequence.ok).toBe(true)
+    if (!sequence.ok) {
+      return
+    }
+    const roundTripped = serializeMentuRecipeDocument({
+      path: '/workspace/.mentu/recipes/default-sequence.json',
+      recipe: sequence.recipe,
+      raw: sequence.raw,
+      unknownFields: sequence.unknownFields
+    })
+    expect(roundTripped.type).toBeUndefined()
+  })
+
+  it('rejects malformed known public fields while retaining the invalid source object', () => {
+    const parsed = parseMentuRecipeJson({
+      name: 'malformed',
+      description: 42,
+      providers: { custom: { api: 'not-an-api' } },
+      hooks: { before_run: ['ok', 3] },
+      steps: [
+        {
+          label: 'step',
+          prompt: 'run',
+          timeout: 'slow'
+        }
+      ]
+    })
+    expect(parsed.ok).toBe(false)
+    if (parsed.ok) {
+      return
+    }
+    expect(parsed.raw?.description).toBe(42)
+    expect(parsed.issues).toEqual(
+      expect.arrayContaining([
+        { path: 'description', message: 'must be a string' },
+        {
+          path: 'providers.custom.api',
+          message: 'must be responses, chat_completions, cli, or shell'
+        },
+        { path: 'hooks.before_run', message: 'must be an array of strings' },
+        { path: 'steps[0].timeout', message: 'must be an integer' }
+      ])
+    )
+  })
+
   it('rejects unsafe labels, missing prompts, unknown dependencies, and cycles', () => {
     const result = parseMentuRecipeJson({
       name: 'invalid',

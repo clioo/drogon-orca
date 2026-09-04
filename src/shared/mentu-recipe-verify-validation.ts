@@ -29,7 +29,7 @@ function optionalString(
   path: string,
   issues: MentuRecipeValidationIssue[]
 ): string | undefined {
-  if (value === undefined) {
+  if (value === undefined || value === null) {
     return undefined
   }
   if (typeof value !== 'string') {
@@ -44,10 +44,10 @@ function optionalInteger(
   path: string,
   issues: MentuRecipeValidationIssue[]
 ): number | undefined {
-  if (value === undefined) {
+  if (value === undefined || value === null) {
     return undefined
   }
-  if (typeof value !== 'number' || !Number.isInteger(value)) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isInteger(value)) {
     issues.push({ path, message: 'must be an integer' })
     return undefined
   }
@@ -145,7 +145,7 @@ export function parseMentuVerifyRequirements(
   path: string,
   issues: MentuRecipeValidationIssue[]
 ): MentuVerifyRequirements | undefined {
-  if (value === undefined) {
+  if (value === undefined || value === null) {
     return undefined
   }
   if (!object(value)) {
@@ -153,21 +153,21 @@ export function parseMentuVerifyRequirements(
     return undefined
   }
   return {
-    ...(value.grep_present !== undefined
+    ...(value.grep_present !== undefined && value.grep_present !== null
       ? { grep_present: grepPresent(value.grep_present, `${path}.grep_present`, issues) }
       : {}),
-    ...(value.grep_absent !== undefined
+    ...(value.grep_absent !== undefined && value.grep_absent !== null
       ? { grep_absent: grepAbsent(value.grep_absent, `${path}.grep_absent`, issues) }
       : {}),
-    ...(value.file_absent !== undefined
+    ...(value.file_absent !== undefined && value.file_absent !== null
       ? { file_absent: fileAbsent(value.file_absent, `${path}.file_absent`, issues) }
       : {}),
-    ...(value.git_clean_outside !== undefined
+    ...(value.git_clean_outside !== undefined && value.git_clean_outside !== null
       ? {
           git_clean_outside: strings(value.git_clean_outside, `${path}.git_clean_outside`, issues)
         }
       : {}),
-    ...(value.commands !== undefined
+    ...(value.commands !== undefined && value.commands !== null
       ? { commands: strings(value.commands, `${path}.commands`, issues) }
       : {})
   }

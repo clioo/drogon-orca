@@ -140,6 +140,16 @@ describe('Mentu host runtime', () => {
             attempts: 1,
             output_file: 'build.stdout',
             error_file: 'build.stderr',
+            hooks: [
+              {
+                event: 'after_step',
+                command: 'echo done',
+                exit_code: 0,
+                output_file: 'hook-after-step.stdout',
+                error_file: 'hook-after-step.stderr'
+              }
+            ],
+            git: { quarantine_files: ['quarantine/undeclared.patch'] },
             future_step_field: 'retained'
           }
         ],
@@ -176,6 +186,8 @@ describe('Mentu host runtime', () => {
     await writeFile(path.join(runDir, 'baseline.json'), JSON.stringify({ files: [] }))
     await writeFile(path.join(runDir, 'build.stdout'), 'stdout evidence')
     await writeFile(path.join(runDir, 'build.stderr'), 'stderr evidence')
+    await writeFile(path.join(runDir, 'hook-after-step.stdout'), 'hook stdout')
+    await writeFile(path.join(runDir, 'hook-after-step.stderr'), 'hook stderr')
     await writeFile(path.join(runDir, 'quarantine', 'undeclared.patch'), 'patch evidence')
 
     const evidence = await new MentuRuntime().readRun({
@@ -194,10 +206,27 @@ describe('Mentu host runtime', () => {
     expect(evidence.invalidEventLines).toEqual(['not-json'])
     expect(evidence.outputs.build?.stdout.content).toBe('stdout evidence')
     expect(evidence.outputs.build?.stderr.content).toBe('stderr evidence')
+    expect(evidence.hookOutputs).toMatchObject([
+      {
+        scope: 'step',
+        stepLabel: 'build',
+        event: 'after_step',
+        index: 0,
+        stdout: { content: 'hook stdout' },
+        stderr: { content: 'hook stderr' }
+      }
+    ])
     expect(evidence.quarantine[0]).toMatchObject({
       relativePath: path.join('quarantine', 'undeclared.patch'),
       content: 'patch evidence'
     })
+    expect(evidence.quarantineMetadata).toEqual([
+      {
+        stepLabel: 'build',
+        files: ['quarantine/undeclared.patch'],
+        raw: { quarantine_files: ['quarantine/undeclared.patch'] }
+      }
+    ])
     expect(evidence.run.raw.future_run_field).toEqual({ retained: true })
     expect(evidence.events[0]?.raw.future_event_field).toBe('retained')
   })
@@ -248,6 +277,33 @@ describe('Mentu host runtime', () => {
       error: 'reference_outside_run_directory'
     })
     expect(evidence.quarantine).toEqual([])
+  })
+
+  it('rejects a run record that does not satisfy the public required fields', async () => {
+    const root = await workspace()
+    const runId = 'run_20260904_INVALID'
+    const runDir = path.join(root, '.mentu', 'runs', runId)
+    await mkdir(runDir, { recursive: true })
+    await writeFile(
+      path.join(runDir, 'run.json'),
+      JSON.stringify({
+        run_id: runId,
+        recipe_name: 'demo',
+        started_at: '2026-09-04T00:00:00Z',
+        outcome: 'failed',
+        cloud_mode: 'local-only',
+        steps: [{ label: 'missing-required-fields' }],
+        hooks: []
+      })
+    )
+
+    await expect(
+      new MentuRuntime().readRun({ runId, workspace: { workspacePath: root } })
+    ).resolves.toMatchObject({
+      status: 'invalid',
+      hostObservation: 'live',
+      message: 'run.json does not match the Mentu run record schema.'
+    })
   })
 
   it('uses argv-only operations and never runs an SSH-owned workspace locally', async () => {
