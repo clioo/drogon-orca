@@ -12,6 +12,7 @@ import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchest
 import { getVoicePaneSearchEntries } from '@/components/settings/voice-pane-search'
 import { translate } from '@/i18n/i18n'
 import type { SettingsNavSection } from '@/lib/settings-navigation-types'
+import { isDrogonProductSurfaceVisible } from '../../../shared/drogon-product-mode'
 import {
   Blocks,
   Bot,
@@ -126,7 +127,7 @@ export function buildSetupSettingsSections({
 }: SettingsNavigationBuildOptions): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
   return [
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && isDrogonProductSurfaceVisible('cloudAccountProfile')
       ? [
           {
             id: 'orca-account',

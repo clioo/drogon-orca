@@ -1,5 +1,16 @@
 import React from 'react'
-import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
+import {
+  BookOpen,
+  Bot,
+  CalendarClock,
+  CalendarDays,
+  EyeOff,
+  Files,
+  Search,
+  Smartphone,
+  SquareTerminal
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/utils'
@@ -15,6 +26,7 @@ import { HideSidebarMenu } from './sidebar-nav-controls'
 import { translate } from '@/i18n/i18n'
 import { lazyWithRetry } from '@/lib/lazy-with-retry'
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 
 export { getSetupGuideSidebarEntryReady, shouldShowSetupGuideEntry } from './SetupGuideSidebarEntry'
 
@@ -50,6 +62,38 @@ export function shouldShowAgentDashboardButton(
 
 const AgentDashboardSidebarEntry = lazyWithRetry(() => import('./AgentDashboardSidebarEntry'))
 
+function DrogonProductNavButton({
+  label,
+  active,
+  icon: Icon,
+  onClick
+}: {
+  label: string
+  active: boolean
+  icon: LucideIcon
+  onClick: () => void
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+        active
+          ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+          : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
+      )}
+    >
+      <Icon
+        className={cn('size-4 shrink-0', !active && 'text-worktree-sidebar-foreground/30')}
+        strokeWidth={active ? 2.25 : 1.75}
+      />
+      <span className="flex-1">{label}</span>
+    </button>
+  )
+}
+
 const SidebarNav = React.memo(function SidebarNav() {
   // Why: this memo boundary needs its own language subscription, while
   // translate() preserves Orca's pseudo-localization behavior.
@@ -59,6 +103,9 @@ const SidebarNav = React.memo(function SidebarNav() {
   const openMobilePage = useAppStore((s) => s.openMobilePage)
   const openArtifactsPage = useAppStore((s) => s.openArtifactsPage)
   const openSkillsPage = useAppStore((s) => s.openSkillsPage)
+  const openBotsPage = useAppStore((s) => s.openBotsPage)
+  const openMeetingsPage = useAppStore((s) => s.openMeetingsPage)
+  const setActiveView = useAppStore((s) => s.setActiveView)
   const openModal = useAppStore((s) => s.openModal)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const activeView = useAppStore((s) => s.activeView)
@@ -71,6 +118,9 @@ const SidebarNav = React.memo(function SidebarNav() {
   const mobileActive = activeView === 'mobile'
   const artifactsActive = activeView === 'artifacts'
   const skillsActive = activeView === 'skills'
+  const sessionsActive = activeView === 'terminal'
+  const botsActive = activeView === 'bots'
+  const meetingsActive = activeView === 'meetings'
   const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(showMobileButton)
   const hideAutomationsButton = React.useCallback(() => {
     void updateSettings({ showAutomationsButton: false })
@@ -119,6 +169,32 @@ const SidebarNav = React.memo(function SidebarNav() {
           ))}
         </span>
       </button>
+      {isDrogonProductSurfaceVisible('sessions') ? (
+        <div className="space-y-0.5">
+          <DrogonProductNavButton
+            label={translate('auto.components.sidebar.SidebarNav.drogon.sessions', 'Sessions')}
+            active={sessionsActive}
+            icon={SquareTerminal}
+            onClick={() => setActiveView('terminal')}
+          />
+          {isDrogonProductSurfaceVisible('bots') ? (
+            <DrogonProductNavButton
+              label={translate('auto.components.sidebar.SidebarNav.drogon.bots', 'Bots')}
+              active={botsActive}
+              icon={Bot}
+              onClick={openBotsPage}
+            />
+          ) : null}
+          {isDrogonProductSurfaceVisible('meetings') ? (
+            <DrogonProductNavButton
+              label={translate('auto.components.sidebar.SidebarNav.drogon.meetings', 'Meetings')}
+              active={meetingsActive}
+              icon={CalendarDays}
+              onClick={openMeetingsPage}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <SetupGuideSidebarEntry />
       <SidebarTaskNavButton />
       {showArtifactsButton ? (

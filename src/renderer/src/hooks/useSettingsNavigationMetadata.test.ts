@@ -39,11 +39,11 @@ describe('settings navigation metadata', () => {
       'orchestration',
       'computer-use',
       'voice',
-      'orca-account',
       'setup-guide',
       'general',
       'integrations',
-      'mobile'
+      'mobile',
+      'automations'
     ])
   })
 
@@ -121,17 +121,14 @@ describe('settings navigation metadata', () => {
     expect(workflowIds.slice(0, 3)).toEqual(['automations', 'artifacts', 'share-skills'])
   })
 
-  it('places the Orca account in Set Up on desktop only', () => {
+  it('hides the Orca account from local Drogon settings', () => {
     const desktopSections = buildSettingsNavigationMetadata({
       isMac: false,
       isWindows: false,
       isWebClient: false,
       repos: [repo]
     })
-    const account = desktopSections.find((section) => section.id === 'orca-account')
-
-    expect(account?.group).toBe('setup')
-    expect(account?.searchEntries[0]?.title).toBe('Orca account')
+    expect(desktopSections.map((section) => section.id)).not.toContain('orca-account')
     expect(ids({ isWebClient: true })).not.toContain('orca-account')
   })
 
