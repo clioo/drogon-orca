@@ -94,6 +94,8 @@ export const FeatureInteractionIdParam = z.custom<FeatureInteractionId>(isFeatur
 })
 const TopLevelViewSchema = z.enum([
   'terminal',
+  'bots',
+  'meetings',
   'settings',
   'tasks',
   'activity',
