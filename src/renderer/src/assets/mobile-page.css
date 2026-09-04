@@ -1189,9 +1189,9 @@
   gap: 8px;
 }
 
-.mobile-page-root .mp-app-brand .mp-orca-logo {
-  width: 28px;
-  height: 18px;
+.mobile-page-root .mp-app-brand .mp-drogon-logo {
+  width: 20px;
+  height: 20px;
   color: var(--m-text-primary);
 }
 
