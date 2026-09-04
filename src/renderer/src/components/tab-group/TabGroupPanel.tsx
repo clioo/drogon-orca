@@ -23,6 +23,7 @@ import type { TabGroup } from '../../../../shared/tab-types'
 import type { ClientHostedBrowserRow } from '../../../../shared/client-hosted-browser-rows'
 import { useClientHostedBrowserRows } from '@/lib/pane-manager/client-hosted-browser-row-state'
 import { resolveClientHostedBrowserRowStripGroupId } from '../tab-bar/client-hosted-browser-row-strip-placement'
+import RecipePane from '../mentu/RecipePane'
 
 const EditorPanel = lazy(() => import('../editor/EditorPanel'))
 const EMPTY_GROUPS: readonly TabGroup[] = []
@@ -70,6 +71,7 @@ export default function TabGroupPanel({
     browserItems,
     commands,
     editorItems,
+    recipeItems,
     tabBarOrder,
     terminalTabs
   } = model
@@ -117,7 +119,11 @@ export default function TabGroupPanel({
       onActivate={commands.activateTerminal}
       onClose={(terminalId) => {
         const item = resolveGroupTabFromVisibleId(model.groupTabs, terminalId)
-        if (item?.contentType === 'terminal' || item?.contentType === 'agent-session') {
+        if (
+          item?.contentType === 'terminal' ||
+          item?.contentType === 'agent-session' ||
+          item?.contentType === 'recipe'
+        ) {
           commands.closeItem(item.id)
           return
         }
@@ -146,6 +152,7 @@ export default function TabGroupPanel({
       onNewTerminalTab={commands.newTerminalTab}
       onNewTerminalWithShell={commands.newTerminalWithShell}
       onNewBrowserTab={commands.newBrowserTab}
+      onNewRecipeTab={commands.newRecipeTab}
       onNewSimulatorTab={commands.newSimulatorTab}
       onOpenEntry={commands.openEntry}
       onNewFileTab={commands.newFileTab}
@@ -157,11 +164,14 @@ export default function TabGroupPanel({
       clientHostedBrowserRows={clientHostedRows}
       groupActiveTabId={activeTab?.id ?? null}
       agentSessionTabs={agentSessionItems}
+      recipeTabs={recipeItems}
+      activeRecipeTabId={activeTab?.contentType === 'recipe' ? activeTab.id : null}
       activeFileId={
         activeTab?.contentType === 'terminal' ||
         activeTab?.contentType === 'agent-session' ||
         activeTab?.contentType === 'browser' ||
-        activeTab?.contentType === 'simulator'
+        activeTab?.contentType === 'simulator' ||
+        activeTab?.contentType === 'recipe'
           ? null
           : activeTab?.id
       }
@@ -182,6 +192,7 @@ export default function TabGroupPanel({
       onCloseFile={commands.closeItem}
       onActivateBrowserTab={commands.activateBrowser}
       onActivateAgentSession={commands.activateAgentSession}
+      onActivateRecipe={commands.activateRecipe}
       onCloseBrowserTab={(browserTabId) => {
         const item = model.groupTabs.find(
           (candidate) => candidate.entityId === browserTabId && candidate.contentType === 'browser'
@@ -347,7 +358,10 @@ export default function TabGroupPanel({
             data-contextual-tour-target="workspace-agent-terminal-tip"
           />
         ) : null}
-        {activeTab &&
+        {activeTab?.contentType === 'recipe' ? (
+          <RecipePane worktreeId={worktreeId} />
+        ) : (
+          activeTab &&
           activeTab.contentType !== 'terminal' &&
           activeTab.contentType !== 'agent-session' &&
           activeTab.contentType !== 'browser' &&
@@ -372,7 +386,8 @@ export default function TabGroupPanel({
                 />
               </Suspense>
             </div>
-          )}
+          )
+        )}
 
         {/* Why: terminal/browser/simulator/structured-chat panes render at the worktree level; tab activation only changes overlay visibility and never remounts a live surface. */}
       </div>

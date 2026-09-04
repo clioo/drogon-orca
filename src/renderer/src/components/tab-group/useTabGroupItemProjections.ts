@@ -23,6 +23,7 @@ export type TabGroupWorktreeSnapshot = {
 export type GroupEditorItem = OpenFile & { tabId: string }
 export type GroupBrowserItem = BrowserTabState & { tabId: string }
 export type GroupAgentSessionItem = Tab & { contentType: 'agent-session' }
+export type GroupRecipeItem = Tab & { contentType: 'recipe' }
 
 type TerminalTabItem = TerminalTab & { unifiedTabId: string }
 
@@ -127,6 +128,11 @@ export function useTabGroupItemProjections({
     [groupTabs]
   )
 
+  const recipeItems = useMemo<GroupRecipeItem[]>(
+    () => groupTabs.filter((item): item is GroupRecipeItem => item.contentType === 'recipe'),
+    [groupTabs]
+  )
+
   const tabBarOrder = useMemo(
     () =>
       (group?.tabOrder ?? []).map((itemId) => {
@@ -149,6 +155,7 @@ export function useTabGroupItemProjections({
     editorItems,
     browserItems,
     agentSessionItems,
+    recipeItems,
     tabBarOrder
   }
 }

@@ -5,6 +5,8 @@ import type {
   MentuDoctorRequest,
   MentuRecipeCatalog,
   MentuRecipeLoadResult,
+  MentuRecipeSaveRequest,
+  MentuRecipeSaveResult,
   MentuResumeRequest,
   MentuRetryStepRequest,
   MentuRunRequest,
@@ -23,6 +25,7 @@ import {
   type MentuCliContext
 } from './mentu-cli-operations'
 import { discoverMentuRecipes, loadMentuRecipe } from './mentu-recipe-files'
+import { saveMentuRecipe } from './mentu-recipe-save'
 import { readMentuRunEvidence } from './mentu-run-evidence'
 import { resolveMentuHostRoute } from './mentu-host-route'
 
@@ -45,6 +48,10 @@ export class MentuRuntime {
 
   loadRecipe(target: MentuWorkspaceTarget, recipe: string): Promise<MentuRecipeLoadResult> {
     return loadMentuRecipe(target, { recipe, workspace: target })
+  }
+
+  saveRecipe(request: MentuRecipeSaveRequest): Promise<MentuRecipeSaveResult> {
+    return saveMentuRecipe(request.workspace, request)
   }
 
   check(request: MentuCheckRequest): Promise<MentuCommandResult> {

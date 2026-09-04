@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   createBrowserTab: vi.fn(),
   createEmptySplitGroup: vi.fn(),
   createTab: vi.fn(),
+  createUnifiedTab: vi.fn(),
   createWebRuntimeSessionTerminal: vi.fn(),
   destroyWorkspaceWebviews: vi.fn(),
   dispatchEvent: vi.fn(),
@@ -162,6 +163,7 @@ function resetStore(): void {
     createBrowserTab: mocks.createBrowserTab,
     createEmptySplitGroup: mocks.createEmptySplitGroup,
     createTab: mocks.createTab,
+    createUnifiedTab: mocks.createUnifiedTab,
     dropUnifiedTab: mocks.dropUnifiedTab,
     focusGroup: mocks.focusGroup,
     makePreviewFilePermanent: mocks.makePreviewFilePermanent,
@@ -212,6 +214,63 @@ describe('useTabGroupWorkspaceModel terminal activation focus', () => {
     expect(mocks.setActiveTab).toHaveBeenCalledWith('terminal-1')
     expect(mocks.setActiveTabType).toHaveBeenCalledWith('terminal')
     expect(mocks.focusTerminalTabSurface).toHaveBeenCalledWith('terminal-1', null)
+  })
+
+  it('activates a recipe before deriving its shared editor surface', async () => {
+    const recipeTab = {
+      id: 'recipe-1',
+      entityId: 'recipe-1',
+      groupId: 'group-1',
+      worktreeId: 'wt-1',
+      contentType: 'recipe',
+      label: 'Recipe',
+      customLabel: null,
+      color: null,
+      sortOrder: 0,
+      createdAt: 1
+    }
+    storeBox.state = {
+      ...storeBox.state,
+      tabsByWorktree: { 'wt-1': [] },
+      unifiedTabsByWorktree: { 'wt-1': [recipeTab] },
+      groupsByWorktree: {
+        'wt-1': [
+          {
+            id: 'group-1',
+            worktreeId: 'wt-1',
+            activeTabId: recipeTab.id,
+            tabOrder: [recipeTab.id]
+          }
+        ]
+      }
+    }
+    const { useTabGroupWorkspaceModel } = await import('./useTabGroupWorkspaceModel')
+    const model = useTabGroupWorkspaceModel({ groupId: 'group-1', worktreeId: 'wt-1' })
+
+    model.commands.activateRecipe(recipeTab.id)
+
+    expect(mocks.activateTab).toHaveBeenCalledWith(recipeTab.id)
+    expect(mocks.focusGroup).toHaveBeenCalledWith('wt-1', 'group-1')
+    expect(mocks.activateTab.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.focusGroup.mock.invocationCallOrder[0]!
+    )
+    expect(mocks.setActiveTabType).toHaveBeenCalledWith('editor')
+  })
+
+  it('creates a recipe in the current native tab group', async () => {
+    mocks.createUnifiedTab.mockReturnValue({ id: 'recipe-new' })
+    const { useTabGroupWorkspaceModel } = await import('./useTabGroupWorkspaceModel')
+    const model = useTabGroupWorkspaceModel({ groupId: 'group-1', worktreeId: 'wt-1' })
+
+    model.commands.newRecipeTab()
+
+    expect(mocks.createUnifiedTab).toHaveBeenCalledWith('wt-1', 'recipe', {
+      targetGroupId: 'group-1',
+      label: 'Recipe'
+    })
+    expect(mocks.activateTab).toHaveBeenCalledWith('recipe-new', { worktreeId: 'wt-1' })
+    expect(mocks.focusGroup).toHaveBeenCalledWith('wt-1', 'group-1')
+    expect(mocks.setActiveTabType).toHaveBeenCalledWith('editor')
   })
 
   it('closes the durable native owner from the real structured tab close action', async () => {

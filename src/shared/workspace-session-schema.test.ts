@@ -590,6 +590,42 @@ describe('parseWorkspaceSession', () => {
     }
   })
 
+  it('preserves a native recipe tab while using the existing editor surface projection', () => {
+    const result = parseWorkspaceSession({
+      activeRepoId: null,
+      activeWorktreeId: 'wt',
+      activeTabId: null,
+      tabsByWorktree: {},
+      terminalLayoutsByTabId: {},
+      unifiedTabs: {
+        wt: [
+          {
+            id: 'recipe-1',
+            entityId: 'recipe-1',
+            groupId: 'group1',
+            worktreeId: 'wt',
+            contentType: 'recipe',
+            label: 'Recipe',
+            customLabel: null,
+            color: null,
+            sortOrder: 0,
+            createdAt: 0
+          }
+        ]
+      },
+      activeTabTypeByWorktree: { wt: 'editor' }
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.unifiedTabs?.wt[0]).toMatchObject({
+        id: 'recipe-1',
+        contentType: 'recipe'
+      })
+      expect(result.value.activeTabTypeByWorktree?.wt).toBe('editor')
+    }
+  })
+
   it('degrades an unknown viewMode to the safe default instead of failing parse', () => {
     const result = parseWorkspaceSession({
       activeRepoId: null,

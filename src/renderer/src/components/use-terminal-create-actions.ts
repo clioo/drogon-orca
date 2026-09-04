@@ -224,6 +224,26 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
     await openNewMarkdownInActiveWorkspace(targetGroupId)
   }, [activeWorktreeId, openNewMarkdownInActiveWorkspace])
 
+  const handleNewRecipe = useCallback(() => {
+    if (!activeWorktreeId) {
+      return
+    }
+    const state = useAppStore.getState()
+    const targetGroupId =
+      state.activeGroupIdByWorktree[activeWorktreeId] ??
+      state.groupsByWorktree[activeWorktreeId]?.[0]?.id
+    if (!targetGroupId) {
+      return
+    }
+    const recipeTab = state.createUnifiedTab(activeWorktreeId, 'recipe', {
+      targetGroupId,
+      label: 'Recipe'
+    })
+    state.activateTab(recipeTab.id, { worktreeId: activeWorktreeId })
+    state.focusGroup(activeWorktreeId, targetGroupId)
+    setActiveTabType('editor')
+  }, [activeWorktreeId, setActiveTabType])
+
   return {
     handleNewTab,
     handleNewAgentTab,
@@ -231,7 +251,8 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
     handleNewBrowserTab,
     handleOpenEntry,
     handleDuplicateBrowserTab,
-    handleNewFile
+    handleNewFile,
+    handleNewRecipe
   }
 }
 

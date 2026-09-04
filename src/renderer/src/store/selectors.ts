@@ -95,6 +95,9 @@ export function selectFloatingVisibleTabCount(state: FloatingVisibleTabCountStat
       // Why: simulator unified tabs have no separate backing record; the tab
       // itself is the visible floating workspace item.
       count += 1
+    } else if (tab.contentType === 'recipe') {
+      // Why: recipe unified tabs are self-backed like simulators.
+      count += 1
     } else {
       count += editorIds.has(tab.entityId) ? 1 : 0
     }

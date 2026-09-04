@@ -1,10 +1,13 @@
+import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import type { Tab } from '../../../shared/tab-types'
 import type { TerminalTab } from '../../../shared/terminal-tab-types'
 import { useAppStore } from '../store'
 import TabBar from './tab-bar/TabBar'
 import type { TerminalController } from './use-terminal-controller'
 
 const EMPTY_TERMINAL_TABS: TerminalTab[] = []
+const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 
 // Why: keeps title-only tab updates a leaf subscription so the Terminal root,
 // which reads the topology projection, does not re-render on every rename.
@@ -39,8 +42,10 @@ export function TerminalTitlebarTabs({
     handleDuplicateBrowserTab,
     handleNewBrowserTab,
     handleNewFile,
+    handleNewRecipe,
     handleNewSimulatorTab,
     handleNewTab,
+    handleActivateRecipe,
     handleOpenEntry,
     handleTogglePaneExpand,
     makePreviewFilePermanent,
@@ -58,6 +63,21 @@ export function TerminalTitlebarTabs({
     worktreeClientHostedBrowserRows,
     worktreeFiles
   } = controller
+  const activeUnifiedTab = useAppStore((state) =>
+    renderedActiveWorktreeId ? state.getActiveTab(renderedActiveWorktreeId) : null
+  )
+  const unifiedTabs = useAppStore((state) =>
+    renderedActiveWorktreeId
+      ? (state.unifiedTabsByWorktree[renderedActiveWorktreeId] ?? EMPTY_UNIFIED_TABS)
+      : EMPTY_UNIFIED_TABS
+  )
+  const recipeTabs = useMemo(
+    () =>
+      unifiedTabs.filter(
+        (tab): tab is Tab & { contentType: 'recipe' } => tab.contentType === 'recipe'
+      ),
+    [unifiedTabs]
+  )
   if (!renderedActiveWorktreeId || effectiveActiveLayout || !titlebarTabsTarget) {
     return null
   }
@@ -66,13 +86,26 @@ export function TerminalTitlebarTabs({
       activeTabId={activeTabId}
       worktreeId={renderedActiveWorktreeId}
       onActivate={handleActivateTab}
-      onClose={handleCloseTab}
+      onClose={(visibleId) => {
+        const unifiedTab = (
+          useAppStore.getState().unifiedTabsByWorktree[renderedActiveWorktreeId] ?? []
+        ).find(
+          (tab) =>
+            tab.id === visibleId || (tab.contentType === 'terminal' && tab.entityId === visibleId)
+        )
+        if (unifiedTab?.contentType === 'recipe') {
+          useAppStore.getState().closeUnifiedTab(unifiedTab.id)
+          return
+        }
+        handleCloseTab(visibleId)
+      }}
       onCloseOthers={handleCloseOthers}
       onCloseToRight={handleCloseTabsToRight}
       onCloseToLeft={handleCloseTabsToLeft}
       onNewTerminalTab={() => handleNewTab()}
       onNewTerminalWithShell={handleNewTab}
       onNewBrowserTab={handleNewBrowserTab}
+      onNewRecipeTab={handleNewRecipe}
       onNewSimulatorTab={mobileEmulatorEnabled ? handleNewSimulatorTab : undefined}
       onOpenEntry={handleOpenEntry}
       onNewFileTab={handleNewFile}
@@ -82,8 +115,10 @@ export function TerminalTitlebarTabs({
       onTogglePaneExpand={handleTogglePaneExpand}
       editorFiles={worktreeFiles}
       browserTabs={worktreeBrowserTabs}
+      recipeTabs={recipeTabs}
       clientHostedBrowserRows={worktreeClientHostedBrowserRows}
       activeFileId={activeFileId}
+      activeRecipeTabId={activeUnifiedTab?.contentType === 'recipe' ? activeUnifiedTab.id : null}
       activeBrowserTabId={activeBrowserTabId}
       activeSimulatorTabId={
         activeTabType === 'simulator' && renderedActiveWorktreeId
@@ -105,6 +140,7 @@ export function TerminalTitlebarTabs({
       }}
       onCloseFile={handleCloseFile}
       onActivateBrowserTab={handleActivateBrowserTab}
+      onActivateRecipe={handleActivateRecipe}
       onCloseBrowserTab={handleCloseBrowserTab}
       onDuplicateBrowserTab={handleDuplicateBrowserTab}
       onCloseAllFiles={handleCloseAllFiles}

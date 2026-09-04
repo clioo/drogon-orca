@@ -57,9 +57,11 @@ export function resolveActivatedWorktreeSurface(
       activeUnifiedTab.contentType === 'conflict-review' ||
       activeUnifiedTab.contentType === 'check-details'
         ? activeUnifiedTab.entityId
-        : fileStillOpen
-          ? restoredFileId
-          : null
+        : activeUnifiedTab.contentType === 'recipe'
+          ? null
+          : fileStillOpen
+            ? restoredFileId
+            : null
     activeBrowserTabId =
       activeUnifiedTab.contentType === 'browser'
         ? activeUnifiedTab.entityId

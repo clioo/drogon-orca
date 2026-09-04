@@ -8,6 +8,8 @@ export function useTerminalWorkspaceStoreBindings(controller: TerminalWorkspaceF
   const activeTabId = useAppStore((state) => state.activeTabId)
   const activeTabIdByWorktree = useAppStore((state) => state.activeTabIdByWorktree)
   const createTab = useAppStore((state) => state.createTab)
+  const createUnifiedTab = useAppStore((state) => state.createUnifiedTab)
+  const activateTab = useAppStore((state) => state.activateTab)
   const closeTab = useAppStore((state) => state.closeTab)
   const setActiveTab = useAppStore((state) => state.setActiveTab)
   const setActiveWorktree = useAppStore((state) => state.setActiveWorktree)
@@ -71,6 +73,8 @@ export function useTerminalWorkspaceStoreBindings(controller: TerminalWorkspaceF
     activeTabId,
     activeTabIdByWorktree,
     createTab,
+    createUnifiedTab,
+    activateTab,
     closeTab,
     setActiveTab,
     setActiveWorktree,

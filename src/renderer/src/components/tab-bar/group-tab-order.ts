@@ -14,6 +14,7 @@ export type ActiveTabNavOrderIds = {
   browserIds?: string[]
   simulatorIds?: string[]
   agentSessionIds?: string[]
+  recipeIds?: string[]
 }
 
 /**
@@ -31,7 +32,8 @@ export function getGroupVisibleTabOrder(
   editorEntityIds: ReadonlySet<string>,
   browserEntityIds: ReadonlySet<string>,
   simulatorTabIds: ReadonlySet<string> = new Set(),
-  preserveTypeCollisions = false
+  preserveTypeCollisions = false,
+  recipeTabIds: ReadonlySet<string> = new Set()
 ): VisibleTabRef[] {
   const tabsById = new Map(groupTabs.map((t) => [t.id, t]))
   const toRef = (tab: Tab): VisibleTabRef | null => {
@@ -51,6 +53,11 @@ export function getGroupVisibleTabOrder(
     if (tab.contentType === 'agent-session') {
       // Structured chat tabs are self-backed: the unified tab is the entity, so none can be stale.
       return { type: 'agent-session', id: tab.entityId, tabId: tab.id }
+    }
+    if (tab.contentType === 'recipe') {
+      // Recipes use the existing editor-visible surface for global focus state,
+      // but remain self-backed by their unified tab id.
+      return recipeTabIds.has(tab.id) ? { type: 'editor', id: tab.id, tabId: tab.id } : null
     }
     return editorEntityIds.has(tab.entityId)
       ? { type: 'editor', id: tab.entityId, tabId: tab.id }
@@ -191,6 +198,11 @@ export function getActiveTabNavOrder(
     (state.unifiedTabsByWorktree[worktreeId] ?? [])
       .filter((tab) => tab.contentType === 'agent-session')
       .map((tab) => tab.id)
+  const recipeIds =
+    ids.recipeIds ??
+    (state.unifiedTabsByWorktree[worktreeId] ?? [])
+      .filter((tab) => tab.contentType === 'recipe')
+      .map((tab) => tab.id)
 
   const activeGroupId = state.activeGroupIdByWorktree[worktreeId]
   const group = activeGroupId
@@ -213,7 +225,9 @@ export function getActiveTabNavOrder(
       groupTerminalIds,
       new Set(editorIds),
       new Set(browserIds),
-      new Set(simulatorIds)
+      new Set(simulatorIds),
+      false,
+      new Set(recipeIds)
     )
   }
 
@@ -224,13 +238,15 @@ export function getActiveTabNavOrder(
     editorIds,
     browserIds,
     simulatorIds,
-    agentSessionIds
+    agentSessionIds,
+    recipeIds
   )
   const terminalIdSet = new Set(terminalIds)
   const editorIdSet = new Set(editorIds)
   const browserIdSet = new Set(browserIds)
   const simulatorIdSet = new Set(simulatorIds)
   const agentSessionIdSet = new Set(agentSessionIds)
+  const recipeIdSet = new Set(recipeIds)
   const result: VisibleTabRef[] = []
   for (const id of visibleIds) {
     if (terminalIdSet.has(id)) {
@@ -248,6 +264,8 @@ export function getActiveTabNavOrder(
       if (tab) {
         result.push({ type: 'agent-session', id: tab.entityId, tabId: tab.id })
       }
+    } else if (recipeIdSet.has(id)) {
+      result.push({ type: 'editor', id, tabId: id })
     }
   }
   return result

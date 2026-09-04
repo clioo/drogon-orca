@@ -57,6 +57,17 @@ function previewActiveSurfacePatch(
       activeTabTypeByWorktree: nextActiveTabTypeByWorktree('simulator')
     }
   }
+  if (unifiedTab.contentType === 'recipe') {
+    return {
+      activeFileId: null,
+      activeTabType: 'editor',
+      activeFileIdByWorktree: {
+        ...state.activeFileIdByWorktree,
+        [worktreeId]: null
+      },
+      activeTabTypeByWorktree: nextActiveTabTypeByWorktree('editor')
+    }
+  }
   return {
     activeFileId: unifiedTab.entityId,
     activeTabType: 'editor',

@@ -1,5 +1,5 @@
 import React from 'react'
-import { FilePlus, FileText, Globe, Smartphone, TerminalSquare } from 'lucide-react'
+import { FilePlus, FileText, Globe, Network, Smartphone, TerminalSquare } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -55,6 +55,7 @@ export function renderTabBarStaticCreateMenu({
     onNewTerminalTab,
     onNewTerminalWithShell,
     onNewBrowserTab,
+    onNewRecipeTab,
     onNewSimulatorTab,
     onNewFileTab,
     onOpenFileTab
@@ -155,6 +156,16 @@ export function renderTabBarStaticCreateMenu({
         <DropdownMenuShortcut>{newFileShortcut}</DropdownMenuShortcut>
       </DropdownMenuItem>
     ) : null
+  const newRecipeMenuItem =
+    !terminalOnly && onNewRecipeTab ? (
+      <DropdownMenuItem
+        onSelect={onNewRecipeTab}
+        className="gap-2 rounded-[7px] px-2 py-1.5 text-[12px] leading-5 font-medium"
+      >
+        <Network className="size-4 text-muted-foreground" />
+        Recipe
+      </DropdownMenuItem>
+    ) : null
   const openMarkdownMenuItem =
     !terminalOnly && onOpenFileTab ? (
       <DropdownMenuItem
@@ -184,6 +195,7 @@ export function renderTabBarStaticCreateMenu({
       {openMarkdownMenuItem}
       {defaultTerminalMenuItems}
       {newBrowserMenuItem}
+      {newRecipeMenuItem}
       {newSimulatorMenuItem}
       {mobileEmulatorIntroMenuBlock}
     </>
@@ -191,6 +203,7 @@ export function renderTabBarStaticCreateMenu({
     <>
       {defaultTerminalMenuItems}
       {newBrowserMenuItem}
+      {newRecipeMenuItem}
       {newMarkdownMenuItem}
       {openMarkdownMenuItem}
       {newSimulatorMenuItem}

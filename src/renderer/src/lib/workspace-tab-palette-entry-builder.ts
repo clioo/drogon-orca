@@ -90,7 +90,9 @@ function isCurrentWorkspaceTab({
 function isWorkspaceTabContentType(
   contentType: TabContentType
 ): contentType is WorkspaceTabContentType {
-  return ['terminal', 'editor', 'diff', 'conflict-review', 'check-details'].includes(contentType)
+  return ['terminal', 'editor', 'diff', 'conflict-review', 'check-details', 'recipe'].includes(
+    contentType
+  )
 }
 
 export function buildSearchableWorkspaceTabEntries({
@@ -237,6 +239,30 @@ export function buildSearchableWorkspaceTabEntries({
             sleepingAgentSessionsByPaneKey,
             paneForegroundAgentByPaneKey
           })
+        })
+        continue
+      }
+      if (tab.contentType === 'recipe') {
+        const title = resolveUnifiedTabLabel(tab, generatedTitlesEnabled, 'Recipe')
+        seenTabIdentities.add(tabIdentity)
+        entries.push({
+          ...baseEntry,
+          title,
+          secondaryText: '.mentu/recipes',
+          titleSearchText: title,
+          secondarySearchTexts: ['.mentu/recipes', 'recipe', 'mentu', 'workflow'],
+          typeSearchAliases: ['recipe', 'mentu recipe', 'workflow'],
+          document: buildPaletteTabDocument({
+            id: tab.id,
+            title,
+            secondaryTexts: ['.mentu/recipes', 'recipe', 'mentu', 'workflow'],
+            worktreeName,
+            branch,
+            repoName,
+            typeAliases: ['recipe', 'mentu recipe', 'workflow']
+          }),
+          agentMetadata: [],
+          occupantAgent: null
         })
         continue
       }

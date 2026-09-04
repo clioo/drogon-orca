@@ -4,6 +4,7 @@ import type {
   MentuCheckRequest,
   MentuDoctorRequest,
   MentuRecipeReference,
+  MentuRecipeSaveRequest,
   MentuResumeRequest,
   MentuRetryStepRequest,
   MentuRunRequest,
@@ -22,6 +23,10 @@ const WorkspaceTarget = z.object({
 })
 
 const RecipeReference = z.object({ recipe: z.string().min(1), workspace: WorkspaceTarget })
+const SaveRequest = RecipeReference.extend({
+  document: z.unknown(),
+  expectedSource: z.string().max(1024 * 1024)
+})
 const CheckRequest = RecipeReference
 const DoctorRequest = RecipeReference.extend({ strict: z.boolean().optional() })
 const RunRequest = RecipeReference.extend({
@@ -71,6 +76,15 @@ export const MENTU_METHODS: RpcMethod[] = [
       const reference = referenceForThisRuntime(request)
       return mentuRuntime.loadRecipe(reference.workspace, reference.recipe)
     }
+  }),
+  defineMethod({
+    name: MENTU_RPC_METHODS.saveRecipe,
+    params: SaveRequest,
+    handler: (request) =>
+      mentuRuntime.saveRecipe({
+        ...request,
+        workspace: targetForThisRuntime(request.workspace)
+      } as MentuRecipeSaveRequest)
   }),
   defineMethod({
     name: MENTU_RPC_METHODS.check,

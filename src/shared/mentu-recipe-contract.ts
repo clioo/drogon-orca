@@ -82,6 +82,8 @@ export type MentuRecipeUnknownFields = {
 export type MentuRecipeDocument = {
   path: string
   recipe: MentuRecipeDefinition
+  /** Exact source observed on load; used to reject stale concurrent writes. */
+  source?: string
   /** The decoded source object, retained so future editors can round-trip unknown fields. */
   raw: MentuJsonObject
   unknownFields: MentuRecipeUnknownFields

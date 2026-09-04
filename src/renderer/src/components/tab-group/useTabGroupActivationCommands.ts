@@ -146,11 +146,28 @@ export function useTabGroupActivationCommands({
     [worktreeId]
   )
 
+  const activateRecipe = useCallback(
+    (tabId: string) => {
+      const item = groupTabs.find(
+        (candidate) => candidate.id === tabId && candidate.contentType === 'recipe'
+      )
+      if (!item) {
+        return
+      }
+      activateTab(item.id)
+      // Why: focus after activation so the shared editor projection clears any stale active file.
+      focusGroup(worktreeId, groupId)
+      setActiveTabType('editor')
+    },
+    [activateTab, focusGroup, groupId, groupTabs, setActiveTabType, worktreeId]
+  )
+
   return {
     activateTerminal,
     toggleTerminalPaneExpand,
     activateEditor,
     activateBrowser,
-    activateAgentSession
+    activateAgentSession,
+    activateRecipe
   }
 }

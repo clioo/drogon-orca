@@ -6,6 +6,8 @@ import type {
   MentuRecipeCatalog,
   MentuRecipeLoadResult,
   MentuRecipeReference,
+  MentuRecipeSaveRequest,
+  MentuRecipeSaveResult,
   MentuResumeRequest,
   MentuRetryStepRequest,
   MentuRunRequest,
@@ -17,6 +19,7 @@ export type MentuApi = {
   capability: (target?: MentuWorkspaceTarget) => Promise<MentuCapability>
   listRecipes: (target: MentuWorkspaceTarget) => Promise<MentuRecipeCatalog>
   loadRecipe: (args: MentuRecipeReference) => Promise<MentuRecipeLoadResult>
+  saveRecipe: (args: MentuRecipeSaveRequest) => Promise<MentuRecipeSaveResult>
   check: (args: MentuCheckRequest) => Promise<MentuCommandResult>
   doctor: (args: MentuDoctorRequest) => Promise<MentuCommandResult>
   run: (args: MentuRunRequest) => Promise<MentuCommandResult>

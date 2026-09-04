@@ -65,6 +65,7 @@ function validateTarget(
   }
   if (
     result.contentType !== 'terminal' &&
+    result.contentType !== 'recipe' &&
     !state.openFiles.some(
       (file) => file.id === result.entityId && file.worktreeId === result.worktreeId
     )
@@ -113,6 +114,12 @@ export function activateWorkspaceTabPaletteResult(
     state.setActiveTab(result.entityId)
     state.setActiveTabType('terminal')
     focusTerminalTabSurface(result.entityId)
+    return { status: 'activated' }
+  }
+
+  if (result.contentType === 'recipe') {
+    state.focusGroup(result.worktreeId, result.groupId)
+    state.setActiveTabType('editor')
     return { status: 'activated' }
   }
 

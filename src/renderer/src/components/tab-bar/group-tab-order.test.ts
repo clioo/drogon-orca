@@ -80,6 +80,21 @@ function agentSessionTab(id: string, groupId: string, sessionId: string, sortOrd
   }
 }
 
+function recipeTab(id: string, groupId: string, sortOrder: number): Tab {
+  return {
+    id,
+    entityId: id,
+    groupId,
+    worktreeId: 'wt',
+    contentType: 'recipe',
+    label: 'Recipe',
+    customLabel: null,
+    color: null,
+    sortOrder,
+    createdAt: sortOrder
+  }
+}
+
 describe('getGroupVisibleTabOrder', () => {
   it('includes structured sessions without a terminal backing entity', () => {
     const group: TabGroup = {
@@ -222,6 +237,32 @@ describe('getGroupVisibleTabOrder', () => {
       { type: 'terminal', id: 'term-1', tabId: 'tab-t1' },
       { type: 'simulator', id: 'tab-s1', tabId: 'tab-s1' },
       { type: 'editor', id: '/repo/file.md', tabId: 'tab-e1' }
+    ])
+  })
+
+  it('includes self-backed recipe tabs in native group order', () => {
+    const group: TabGroup = {
+      id: 'g1',
+      worktreeId: 'wt',
+      activeTabId: 'tab-r1',
+      tabOrder: ['tab-t1', 'tab-r1']
+    }
+    const tabs: Tab[] = [terminalTab('tab-t1', 'g1', 'term-1', 0), recipeTab('tab-r1', 'g1', 1)]
+
+    expect(
+      getGroupVisibleTabOrder(
+        group,
+        tabs,
+        new Set(['term-1']),
+        new Set(),
+        new Set(),
+        new Set(),
+        false,
+        new Set(['tab-r1'])
+      )
+    ).toEqual([
+      { type: 'terminal', id: 'term-1', tabId: 'tab-t1' },
+      { type: 'editor', id: 'tab-r1', tabId: 'tab-r1' }
     ])
   })
 

@@ -39,12 +39,14 @@ export function useTabBarItemProjection({
     editorFiles,
     browserTabs,
     agentSessionTabs,
+    recipeTabs,
     tabBarOrder,
     hoveredTabInsertion,
     activeTabId,
     activeFileId,
     activeBrowserTabId,
     activeSimulatorTabId,
+    activeRecipeTabId,
     activeTabType,
     expandedPaneByTabId
   } = props
@@ -60,6 +62,10 @@ export function useTabBarItemProjection({
   const agentSessionMap = useMemo(
     () => new Map((agentSessionTabs ?? []).map((tab) => [tab.id, tab])),
     [agentSessionTabs]
+  )
+  const recipeMap = useMemo(
+    () => new Map((recipeTabs ?? []).map((tab) => [tab.id, tab])),
+    [recipeTabs]
   )
   const terminalIds = useMemo(() => tabs.map((tab) => tab.id), [tabs])
   const editorFileIds = useMemo(
@@ -78,6 +84,7 @@ export function useTabBarItemProjection({
     () => agentSessionTabs?.map((tab) => tab.id) ?? [],
     [agentSessionTabs]
   )
+  const recipeTabIds = useMemo(() => recipeTabs?.map((tab) => tab.id) ?? [], [recipeTabs])
   const orderedItems = useMemo(
     () =>
       buildOrderedTabItems({
@@ -87,10 +94,12 @@ export function useTabBarItemProjection({
         browserTabIds,
         simulatorTabIds,
         agentSessionTabIds,
+        recipeTabIds,
         terminalMap,
         editorMap,
         browserMap,
         agentSessionMap,
+        recipeMap,
         unifiedTabByVisibleId
       }),
     [
@@ -100,10 +109,12 @@ export function useTabBarItemProjection({
       browserTabIds,
       simulatorTabIds,
       agentSessionTabIds,
+      recipeTabIds,
       terminalMap,
       editorMap,
       browserMap,
       agentSessionMap,
+      recipeMap,
       unifiedTabByVisibleId
     ]
   )
@@ -121,12 +132,14 @@ export function useTabBarItemProjection({
         activeFileId,
         activeBrowserTabId,
         activeSimulatorTabId,
+        activeRecipeTabId,
         activeTabType
       }),
     [
       activeBrowserTabId,
       activeFileId,
       activeSimulatorTabId,
+      activeRecipeTabId,
       activeTabId,
       activeTabType,
       orderedItems

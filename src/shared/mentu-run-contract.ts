@@ -41,6 +41,7 @@ export const MENTU_RPC_METHODS = {
   capability: 'mentu.capability',
   listRecipes: 'mentu.recipes.list',
   loadRecipe: 'mentu.recipe.load',
+  saveRecipe: 'mentu.recipe.save',
   check: 'mentu.check',
   doctor: 'mentu.doctor',
   run: 'mentu.run',
@@ -283,6 +284,18 @@ export type MentuRecipeCatalog = {
 
 export type MentuRecipeLoadResult =
   | { status: 'valid'; document: MentuRecipeDocument }
+  | { status: 'invalid'; path: string; issues: MentuRecipeValidationIssue[]; raw?: MentuJsonObject }
+  | { status: 'unavailable'; owner: MentuExecutionOwner; message: string }
+
+export type MentuRecipeSaveRequest = MentuRecipeReference & {
+  document: MentuRecipeDocument
+  /** Exact source returned by loadRecipe. The save fails if the file changed meanwhile. */
+  expectedSource: string
+}
+
+export type MentuRecipeSaveResult =
+  | { status: 'saved'; document: MentuRecipeDocument }
+  | { status: 'conflict'; path: string; message: string }
   | { status: 'invalid'; path: string; issues: MentuRecipeValidationIssue[]; raw?: MentuJsonObject }
   | { status: 'unavailable'; owner: MentuExecutionOwner; message: string }
 

@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -116,6 +116,97 @@ describe('Mentu host runtime', () => {
       'valid.json'
     ])
     expect(catalog.entries.find((entry) => entry.name === 'valid')?.status).toBe('valid')
+  })
+
+  it('atomically saves an edited recipe while preserving unknown fields', async () => {
+    const root = await workspace()
+    const recipePath = path.join(root, '.mentu', 'recipes', 'demo.json')
+    const source = `${JSON.stringify({
+      name: 'demo',
+      future_root: { keep: true },
+      steps: [{ label: 'build', prompt: 'Build', future_step: ['keep'] }]
+    })}\n`
+    await writeFile(recipePath, source)
+    const runtime = new MentuRuntime()
+    const loaded = await runtime.loadRecipe({ workspacePath: root }, 'demo')
+    expect(loaded.status).toBe('valid')
+    if (loaded.status !== 'valid') {
+      return
+    }
+    expect(loaded.document.source).toBe(source)
+    loaded.document.recipe.steps![0] = {
+      ...loaded.document.recipe.steps![0]!,
+      backend: 'codex'
+    }
+
+    const saved = await runtime.saveRecipe({
+      recipe: 'demo',
+      workspace: { workspacePath: root },
+      document: loaded.document,
+      expectedSource: source
+    })
+    expect(saved.status).toBe('saved')
+    expect(JSON.parse(await readFile(recipePath, 'utf8'))).toMatchObject({
+      future_root: { keep: true },
+      steps: [{ backend: 'codex', future_step: ['keep'] }]
+    })
+  })
+
+  it('rejects stale or cyclic recipe edits without overwriting the source', async () => {
+    const root = await workspace()
+    const recipePath = path.join(root, '.mentu', 'recipes', 'demo.json')
+    const source = `${JSON.stringify({
+      name: 'demo',
+      steps: [
+        { label: 'build', prompt: 'Build' },
+        { label: 'test', prompt: 'Test', depends_on: ['build'] }
+      ]
+    })}\n`
+    await writeFile(recipePath, source)
+    const runtime = new MentuRuntime()
+    const loaded = await runtime.loadRecipe({ workspacePath: root }, 'demo')
+    if (loaded.status !== 'valid') {
+      throw new Error('fixture did not load')
+    }
+    loaded.document.recipe.steps![0] = {
+      ...loaded.document.recipe.steps![0]!,
+      depends_on: ['test']
+    }
+    const invalid = await runtime.saveRecipe({
+      recipe: 'demo',
+      workspace: { workspacePath: root },
+      document: loaded.document,
+      expectedSource: source
+    })
+    expect(invalid.status).toBe('invalid')
+    expect(await readFile(recipePath, 'utf8')).toBe(source)
+
+    const externalSource = source.replace('"demo"', '"changed-elsewhere"')
+    await writeFile(recipePath, externalSource)
+    loaded.document.recipe.steps![0] = {
+      ...loaded.document.recipe.steps![0]!,
+      depends_on: undefined
+    }
+    const conflict = await runtime.saveRecipe({
+      recipe: 'demo',
+      workspace: { workspacePath: root },
+      document: loaded.document,
+      expectedSource: source
+    })
+    expect(conflict.status).toBe('conflict')
+    expect(await readFile(recipePath, 'utf8')).toBe(externalSource)
+  })
+
+  it('rejects a malformed save payload at the runtime boundary', async () => {
+    const root = await workspace()
+    const result = await new MentuRuntime().saveRecipe({
+      recipe: 'demo',
+      workspace: { workspacePath: root },
+      document: null,
+      expectedSource: ''
+    } as never)
+
+    expect(result).toMatchObject({ status: 'invalid' })
   })
 
   it('reads run records, events, state, output references, and quarantine evidence', async () => {

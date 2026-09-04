@@ -53,6 +53,7 @@ export function useTabGroupWorkspaceModel({
     editorItems,
     browserItems,
     agentSessionItems,
+    recipeItems,
     tabBarOrder
   } = useTabGroupItemProjections({ groupId, worktreeId, worktreeState })
 
@@ -77,7 +78,8 @@ export function useTabGroupWorkspaceModel({
     toggleTerminalPaneExpand,
     activateEditor,
     activateBrowser,
-    activateAgentSession
+    activateAgentSession,
+    activateRecipe
   } = useTabGroupActivationCommands({ groupId, worktreeId, groupTabs, worktreeState })
 
   const creationCommands = useTabGroupCreationCommands({ groupId, worktreeId, worktreeState })
@@ -88,6 +90,7 @@ export function useTabGroupWorkspaceModel({
     browserItems,
     editorItems,
     agentSessionItems,
+    recipeItems,
     terminalTabs,
     tabBarOrder,
     groupTabs,
@@ -100,6 +103,7 @@ export function useTabGroupWorkspaceModel({
       activateBrowser,
       activateEditor,
       activateTerminal,
+      activateRecipe,
       closeAllEditorTabsInGroup,
       closeGroup,
       closeItem,

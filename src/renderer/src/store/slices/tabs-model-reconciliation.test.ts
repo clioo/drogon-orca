@@ -69,6 +69,19 @@ describe('TabsSlice', () => {
       expect(store.getState().groupsByWorktree[WT][0].activeTabId).toBeNull()
     })
 
+    it('keeps a self-backed recipe tab without inventing an editor file', () => {
+      const recipe = store.getState().createUnifiedTab(WT, 'recipe', { label: 'Recipe' })
+
+      const result = store.getState().reconcileWorktreeTabModel(WT)
+
+      expect(result.renderableTabCount).toBe(1)
+      expect(result.activeRenderableTabId).toBe(recipe.id)
+      expect(store.getState().unifiedTabsByWorktree[WT]).toEqual([
+        expect.objectContaining({ id: recipe.id, contentType: 'recipe' })
+      ])
+      expect(store.getState().openFiles).toEqual([])
+    })
+
     // Regression for #9911: a reconnecting terminal (ptyId/ptyIdsByTabId cleared
     // on SSH-relay drop or hydration, live session held in a reconnect map) whose
     // unified entry is transiently absent must not be hard-deleted by the orphan

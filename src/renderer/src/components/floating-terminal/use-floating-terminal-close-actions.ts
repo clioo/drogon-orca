@@ -57,6 +57,8 @@ export function useFloatingTerminalCloseActions({
           closeBrowserTab(item.entityId)
         } else if (item.contentType === 'simulator') {
           closeUnifiedTab(item.id)
+        } else if (item.contentType === 'recipe') {
+          closeUnifiedTab(item.id)
         } else {
           const file = state.openFiles.find((candidate) => candidate.id === item.entityId)
           if (file?.isDirty) {
@@ -104,6 +106,8 @@ export function useFloatingTerminalCloseActions({
             destroyWorkspaceWebviews(latest.browserPagesByWorkspace, item.entityId)
             closeBrowserTab(item.entityId)
           } else if (item.contentType === 'simulator') {
+            closeUnifiedTab(item.id)
+          } else if (item.contentType === 'recipe') {
             closeUnifiedTab(item.id)
           } else {
             const file = latest.openFiles.find((candidate) => candidate.id === item.entityId)

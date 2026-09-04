@@ -26,6 +26,7 @@ export type TabContentType =
   | 'agent-session'
   | 'browser'
   | 'simulator'
+  | 'recipe'
 
 export type WorkspaceVisibleTabType =
   | 'terminal'

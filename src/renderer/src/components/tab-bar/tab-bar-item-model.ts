@@ -47,6 +47,13 @@ export type TabBarItem =
       isPinned: boolean
       data: Tab & { contentType: 'agent-session' }
     }
+  | {
+      type: 'recipe'
+      id: string
+      unifiedTabId: string
+      isPinned: boolean
+      data: Tab & { contentType: 'recipe' }
+    }
 
 export function getTabDragLabel(item: TabBarItem, generatedTitlesEnabled: boolean): string {
   if (item.type === 'terminal') {
@@ -57,6 +64,9 @@ export function getTabDragLabel(item: TabBarItem, generatedTitlesEnabled: boolea
   }
   if (item.type === 'simulator' || item.type === 'agent-session') {
     return item.data.label || 'Mobile Emulator'
+  }
+  if (item.type === 'recipe') {
+    return (item.data.customLabel ?? item.data.label) || 'Recipe'
   }
   return getEditorDisplayLabel(item.data)
 }
@@ -107,10 +117,12 @@ export function buildOrderedTabItems({
   browserTabIds,
   simulatorTabIds,
   agentSessionTabIds,
+  recipeTabIds = [],
   terminalMap,
   editorMap,
   browserMap,
   agentSessionMap,
+  recipeMap = new Map(),
   unifiedTabByVisibleId
 }: {
   tabBarOrder?: string[]
@@ -119,10 +131,12 @@ export function buildOrderedTabItems({
   browserTabIds: string[]
   simulatorTabIds: string[]
   agentSessionTabIds: string[]
+  recipeTabIds?: string[]
   terminalMap: Map<string, TerminalTab & { unifiedTabId?: string }>
   editorMap: Map<string, OpenFile & { tabId?: string }>
   browserMap: Map<string, BrowserTabState & { tabId?: string }>
   agentSessionMap: Map<string, Tab & { contentType: 'agent-session' }>
+  recipeMap?: Map<string, Tab & { contentType: 'recipe' }>
   unifiedTabByVisibleId: Map<string, Tab>
 }): TabBarItem[] {
   const ids = reconcileTabOrder(
@@ -131,7 +145,8 @@ export function buildOrderedTabItems({
     editorFileIds,
     browserTabIds,
     simulatorTabIds,
-    agentSessionTabIds
+    agentSessionTabIds,
+    recipeTabIds
   )
   const items: TabBarItem[] = []
   for (const id of ids) {
@@ -192,6 +207,16 @@ export function buildOrderedTabItems({
         data: agentSession
       })
     }
+    const recipe = recipeMap.get(id)
+    if (recipe) {
+      items.push({
+        type: 'recipe',
+        id,
+        unifiedTabId: recipe.id,
+        isPinned: recipe.isPinned === true,
+        data: recipe
+      })
+    }
   }
   return items
 }
@@ -217,6 +242,7 @@ export function findActiveVisibleTabId(
     activeFileId?: string | null
     activeBrowserTabId?: string | null
     activeSimulatorTabId?: string | null
+    activeRecipeTabId?: string | null
     activeTabType?: WorkspaceVisibleTabType
   }
 ): string | null {
@@ -235,6 +261,9 @@ export function findActiveVisibleTabId(
     }
     if (item.type === 'agent-session') {
       return active.activeTabType === 'agent-session' && item.id === active.activeTabId
+    }
+    if (item.type === 'recipe') {
+      return item.id === active.activeRecipeTabId
     }
     return (
       (active.activeTabType === 'editor' || active.activeTabType === 'simulator') &&

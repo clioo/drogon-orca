@@ -5,6 +5,7 @@ import type {
   MentuCheckRequest,
   MentuDoctorRequest,
   MentuRecipeReference,
+  MentuRecipeSaveRequest,
   MentuResumeRequest,
   MentuRetryStepRequest,
   MentuRunRequest,
@@ -28,6 +29,7 @@ export function registerMentuHandlers(): void {
     'mentu:capability',
     'mentu:listRecipes',
     'mentu:loadRecipe',
+    'mentu:saveRecipe',
     'mentu:check',
     'mentu:doctor',
     'mentu:run',
@@ -47,6 +49,9 @@ export function registerMentuHandlers(): void {
   )
   handleMentuIpc('mentu:loadRecipe', (args: MentuRecipeReference) =>
     mentuRuntime.loadRecipe(args.workspace, args.recipe)
+  )
+  handleMentuIpc('mentu:saveRecipe', (args: MentuRecipeSaveRequest) =>
+    mentuRuntime.saveRecipe(args)
   )
   handleMentuIpc('mentu:check', (args: MentuCheckRequest) => mentuRuntime.check(args))
   handleMentuIpc('mentu:doctor', (args: MentuDoctorRequest) => mentuRuntime.doctor(args))

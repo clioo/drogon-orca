@@ -2,6 +2,8 @@ import { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/lib/lazy-with-retry'
 import { translate } from '@/i18n/i18n'
 import type { TerminalController } from './use-terminal-controller'
+import { useAppStore } from '../store'
+import RecipePane from './mentu/RecipePane'
 
 const EditorPanel = lazy(() => import('./editor/EditorPanel'))
 
@@ -11,7 +13,16 @@ export function TerminalLegacyEditorSurface({
   controller: TerminalController
 }): React.JSX.Element | null {
   const { activeTabType, renderedActiveWorktreeId, worktreeFiles } = controller
-  if (!renderedActiveWorktreeId || activeTabType !== 'editor' || worktreeFiles.length === 0) {
+  const activeUnifiedTab = useAppStore((state) =>
+    renderedActiveWorktreeId ? state.getActiveTab(renderedActiveWorktreeId) : null
+  )
+  if (!renderedActiveWorktreeId) {
+    return null
+  }
+  if (activeUnifiedTab?.contentType === 'recipe') {
+    return <RecipePane worktreeId={renderedActiveWorktreeId} />
+  }
+  if (activeTabType !== 'editor' || worktreeFiles.length === 0) {
     return null
   }
   return (

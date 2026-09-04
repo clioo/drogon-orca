@@ -37,6 +37,8 @@ export function useTabGroupCreationCommands({
   const createTab = useAppStore((state) => state.createTab)
   const setActiveTab = useAppStore((state) => state.setActiveTab)
   const setActiveTabType = useAppStore((state) => state.setActiveTabType)
+  const createUnifiedTab = useAppStore((state) => state.createUnifiedTab)
+  const activateTab = useAppStore((state) => state.activateTab)
   const createBrowserTab = useAppStore((state) => state.createBrowserTab)
   const createEmptySplitGroup = useAppStore((state) => state.createEmptySplitGroup)
   const openNewBrowserTabInActiveWorkspace = useAppStore(
@@ -80,6 +82,16 @@ export function useTabGroupCreationCommands({
       void openNewBrowserTabInActiveWorkspace(groupId).catch((error) => {
         toast.error(error instanceof Error ? error.message : String(error))
       })
+    },
+    newRecipeTab: () => {
+      const recipeTab = createUnifiedTab(worktreeId, 'recipe', {
+        targetGroupId: groupId,
+        label: 'Recipe'
+      })
+      activateTab(recipeTab.id, { worktreeId })
+      // Why: derive the visible surface from the newly active self-backed tab.
+      focusGroup(worktreeId, groupId)
+      setActiveTabType('editor')
     },
     newSimulatorTab: worktreeState.mobileEmulatorEnabled
       ? () => {

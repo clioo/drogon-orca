@@ -7,6 +7,7 @@ export type TabCreateMenuOptionKind =
   | 'go-to-simulator'
   | 'new-browser'
   | 'new-markdown'
+  | 'new-recipe'
   | 'new-simulator'
   | 'new-terminal'
   | 'new-terminal-shell'
@@ -23,6 +24,7 @@ export type TabCreateMenuOption = {
 export type TabCreateMenuOptionsContext = {
   hasNewBrowser: boolean
   hasNewMarkdown: boolean
+  hasNewRecipe?: boolean
   hasOpenMarkdown: boolean
   hasSimulator: boolean
   simulatorIsGoTo: boolean
@@ -127,6 +129,15 @@ export function buildTabCreateMenuOptions(
         translate('auto.components.tab.bar.tab.create.menu.options.6d8b6b4117', 'new file'),
         translate('auto.components.tab.bar.tab.create.menu.options.b330f72434', 'mark')
       ]
+    })
+  }
+
+  if (context.hasNewRecipe === true) {
+    options.push({
+      id: 'new-recipe',
+      kind: 'new-recipe',
+      label: 'Recipe',
+      keywords: ['recipe', 'mentu', 'workflow', 'run', 'steps']
     })
   }
 

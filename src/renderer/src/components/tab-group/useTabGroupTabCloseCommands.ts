@@ -165,6 +165,8 @@ export function useTabGroupTabCloseCommands({
         }
       } else if (item.contentType === 'simulator') {
         closeUnifiedTab(item.id)
+      } else if (item.contentType === 'recipe') {
+        closeUnifiedTab(item.id)
       } else {
         const canCloseTab = closeEditorIfUnreferenced(item.entityId, item.id)
         if (!canCloseTab) {
@@ -225,6 +227,8 @@ export function useTabGroupTabCloseCommands({
         } else if (item.contentType === 'terminal') {
           closeTerminalTab(item.entityId, { skipRunningProcessConfirm: true })
         } else if (item.contentType === 'simulator') {
+          closeUnifiedTab(item.id)
+        } else if (item.contentType === 'recipe') {
           closeUnifiedTab(item.id)
         } else {
           const canCloseTab = closeEditorIfUnreferenced(item.entityId, item.id)

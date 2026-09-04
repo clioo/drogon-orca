@@ -160,13 +160,19 @@ export function applyActiveStateUpdates(context: ActiveStateContext) {
           false
         )
       : state.activeBrowserTabIdByWorktree
+  const nextActiveUnifiedTabIsRecipe = nextUnifiedTabs?.some(
+    (tab) => tab.id === nextActiveUnifiedTabId && tab.contentType === 'recipe'
+  )
+  const resolvedActiveFileIdByWorktree = nextActiveUnifiedTabIsRecipe
+    ? null
+    : nextActiveEditorFileId
   const nextActiveFileIdByWorktree =
-    (state.activeFileIdByWorktree[worktreeId] ?? null) !== nextActiveEditorFileId
+    (state.activeFileIdByWorktree[worktreeId] ?? null) !== resolvedActiveFileIdByWorktree
       ? withWorktreeEntry(
           state,
           'activeFileIdByWorktree',
           worktreeId,
-          nextActiveEditorFileId,
+          resolvedActiveFileIdByWorktree,
           (current, next) => (current ?? null) === next,
           context.batchContext,
           false
@@ -252,9 +258,11 @@ export function applyActiveStateUpdates(context: ActiveStateContext) {
     ? nextActiveBrowserWorkspaceId
     : state.activeBrowserTabId
   const nextActiveFileId = isActiveWorktree
-    ? snapshot.activeTabType === 'markdown' || snapshot.activeTabType === 'file'
-      ? nextActiveEditorFileId
-      : (currentActiveEditorStillValid ?? nextActiveEditorFileId)
+    ? activeUnifiedTab?.contentType === 'recipe'
+      ? null
+      : snapshot.activeTabType === 'markdown' || snapshot.activeTabType === 'file'
+        ? nextActiveEditorFileId
+        : (currentActiveEditorStillValid ?? nextActiveEditorFileId)
     : state.activeFileId
   const nextActiveTabType = isActiveWorktree ? nextVisibleTabType : state.activeTabType
   const nextActiveTabTypeByWorktree =

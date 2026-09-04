@@ -60,7 +60,28 @@ export function useTerminalActivationActions(controller: TerminalBulkCloseContro
     [activeWorktreeId, setActiveBrowserTab, setActiveTabType]
   )
 
-  return { handleActivateTab, handleTogglePaneExpand, handleActivateBrowserTab }
+  const handleActivateRecipe = useCallback(
+    (tabId: string) => {
+      if (!activeWorktreeId) {
+        return
+      }
+      const tab = useAppStore.getState().getTab(tabId)
+      if (!tab || tab.worktreeId !== activeWorktreeId || tab.contentType !== 'recipe') {
+        return
+      }
+      useAppStore.getState().activateTab(tabId, { worktreeId: activeWorktreeId })
+      useAppStore.getState().focusGroup(activeWorktreeId, tab.groupId)
+      setActiveTabType('editor')
+    },
+    [activeWorktreeId, setActiveTabType]
+  )
+
+  return {
+    handleActivateTab,
+    handleTogglePaneExpand,
+    handleActivateBrowserTab,
+    handleActivateRecipe
+  }
 }
 
 export type TerminalActivationController = TerminalBulkCloseController &

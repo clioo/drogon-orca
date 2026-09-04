@@ -11,6 +11,8 @@ import {
 } from '../../shared/mentu-recipe-contract'
 import { resolveMentuHostRoute } from './mentu-host-route'
 
+export const MAX_MENTU_RECIPE_SOURCE_BYTES = 1024 * 1024
+
 function inside(root: string, candidate: string): boolean {
   const relative = path.relative(root, candidate)
   return (
@@ -19,7 +21,7 @@ function inside(root: string, candidate: string): boolean {
   )
 }
 
-function parseFile(raw: unknown, recipePath: string): MentuRecipeLoadResult {
+function parseFile(raw: unknown, recipePath: string, source?: string): MentuRecipeLoadResult {
   const parsed = parseMentuRecipeJson(raw)
   if (!parsed.ok) {
     return {
@@ -32,16 +34,26 @@ function parseFile(raw: unknown, recipePath: string): MentuRecipeLoadResult {
   const document: MentuRecipeDocument = {
     path: recipePath,
     recipe: parsed.recipe,
+    ...(source !== undefined ? { source } : {}),
     raw: parsed.raw,
     unknownFields: parsed.unknownFields
   }
   return { status: 'valid', document }
 }
 
-async function loadFile(recipePath: string): Promise<MentuRecipeLoadResult> {
+export async function loadMentuRecipeFile(recipePath: string): Promise<MentuRecipeLoadResult> {
   try {
-    const raw: unknown = JSON.parse(await readFile(recipePath, 'utf8'))
-    return parseFile(raw, recipePath)
+    const info = await stat(recipePath)
+    if (info.size > MAX_MENTU_RECIPE_SOURCE_BYTES) {
+      return {
+        status: 'invalid',
+        path: recipePath,
+        issues: [{ path: '$', message: 'Recipe source exceeds the 1 MiB safety limit.' }]
+      }
+    }
+    const source = await readFile(recipePath, 'utf8')
+    const raw: unknown = JSON.parse(source)
+    return parseFile(raw, recipePath, source)
   } catch (error) {
     return {
       status: 'invalid',
@@ -56,7 +68,10 @@ async function loadFile(recipePath: string): Promise<MentuRecipeLoadResult> {
   }
 }
 
-async function safeRecipePath(workspacePath: string, reference: string): Promise<string | null> {
+export async function resolveSafeMentuRecipePath(
+  workspacePath: string,
+  reference: string
+): Promise<string | null> {
   if (!reference || reference.includes('\0') || path.isAbsolute(reference)) {
     return null
   }
@@ -176,7 +191,7 @@ export async function discoverMentuRecipes(
   }
   const entries: MentuRecipeListEntry[] = []
   for (const recipePath of recipeFiles.sort((left, right) => left.localeCompare(right))) {
-    const loaded = await loadFile(recipePath)
+    const loaded = await loadMentuRecipeFile(recipePath)
     if (loaded.status === 'valid') {
       entries.push({
         path: recipePath,
@@ -210,7 +225,7 @@ export async function loadMentuRecipe(
       message: 'Recipe loading belongs to the execution host.'
     }
   }
-  const recipePath = await safeRecipePath(target.workspacePath, reference.recipe)
+  const recipePath = await resolveSafeMentuRecipePath(target.workspacePath, reference.recipe)
   if (!recipePath) {
     return {
       status: 'invalid',
@@ -223,12 +238,12 @@ export async function loadMentuRecipe(
       ]
     }
   }
-  return loadFile(recipePath)
+  return loadMentuRecipeFile(recipePath)
 }
 
 export async function recipePathForCommand(
   workspacePath: string,
   reference: string
 ): Promise<string | null> {
-  return safeRecipePath(workspacePath, reference)
+  return resolveSafeMentuRecipePath(workspacePath, reference)
 }

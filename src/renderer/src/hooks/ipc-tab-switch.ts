@@ -85,6 +85,17 @@ export function activateCyclableTab(store: AppStoreState, next: TypeCyclableTab)
     }
     store.setActiveTabType('agent-session')
   } else {
+    const recipeTab = next.tabId
+      ? (store.unifiedTabsByWorktree[store.activeWorktreeId ?? ''] ?? []).find(
+          (tab) => tab.id === next.tabId && tab.contentType === 'recipe'
+        )
+      : undefined
+    if (recipeTab) {
+      store.activateTab?.(recipeTab.id)
+      store.focusGroup(recipeTab.worktreeId, recipeTab.groupId)
+      store.setActiveTabType('editor')
+      return
+    }
     // Why: `setActiveFile` targets the file entity (its implicit activateTab
     // picks the first matching tab in the active group); `activateTab(tabId)`
     // then disambiguates which split copy when the same file is open twice.

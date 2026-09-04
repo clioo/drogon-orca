@@ -9,6 +9,7 @@ import { resolveNativeChatTabAgentEvidence } from './native-chat-tab-agent-evide
 import SortableTab from './SortableTab'
 import EditorFileTab from './EditorFileTab'
 import BrowserTab from './BrowserTab'
+import RecipeTab from './RecipeTab'
 import type { DropIndicator } from './drop-indicator'
 import type { TabDragItemData } from '../tab-group/useTabDragSplit'
 import { getTabDragLabel, type TabBarItem } from './tab-bar-item-model'
@@ -53,6 +54,7 @@ export function renderTabBarItems({
     onCloseFile,
     onActivateBrowserTab,
     onActivateAgentSession,
+    onActivateRecipe,
     onCloseBrowserTab,
     onDuplicateBrowserTab,
     onCloseAllFiles,
@@ -180,6 +182,22 @@ export function renderTabBarItems({
               : undefined
           }
           onTogglePin={() => togglePinned(item)}
+          dragData={dragData}
+          dropIndicator={dropIndicatorByVisibleId.get(item.id) ?? null}
+          includeTopTabBorder={includeTopTabBorder}
+        />
+      )
+    }
+    if (item.type === 'recipe') {
+      return (
+        <RecipeTab
+          key={item.id}
+          tab={item.data}
+          isActive={!clientHostedRowOwnsActiveState && item.id === props.activeRecipeTabId}
+          isPinned={item.isPinned}
+          hasTabsToRight={index < items.length - 1}
+          onActivate={() => activateRealTab(onActivateRecipe)(item.id)}
+          onClose={() => onClose(item.id)}
           dragData={dragData}
           dropIndicator={dropIndicatorByVisibleId.get(item.id) ?? null}
           includeTopTabBorder={includeTopTabBorder}
