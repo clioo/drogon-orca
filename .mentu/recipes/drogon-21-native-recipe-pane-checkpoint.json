@@ -1,0 +1,21 @@
+{
+  "name": "drogon-21-native-recipe-pane-checkpoint",
+  "description": "Verify the committed native Mentu Recipe tab, safe JSON editing, and Orca tab lifecycle before continuing the interrupted graph.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-committed-native-recipe-pane",
+      "prompt": "echo DROGON_RECIPE_PANE_CHECKPOINT_COMPLETE",
+      "completion_keyword": "DROGON_RECIPE_PANE_CHECKPOINT_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-recipe-contract.test.ts src/main/mentu/mentu-runtime.test.ts src/renderer/src/components/mentu/RecipePane.test.tsx src/shared/workspace-session-schema.test.ts src/renderer/src/components/tab-bar/group-tab-order.test.ts src/renderer/src/components/tab-group/useTabGroupWorkspaceModel.focus.test.ts src/renderer/src/store/slices/tabs-model-reconciliation.test.ts",
+          "pnpm run check:max-lines-ratchet"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

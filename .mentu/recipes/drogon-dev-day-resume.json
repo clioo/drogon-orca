@@ -16,7 +16,7 @@
     },
     {
       "label": "native-recipe-pane",
-      "recipe": "drogon-21-native-recipe-pane",
+      "recipe": "drogon-21-native-recipe-pane-checkpoint",
       "depends_on": ["mentu-runtime-checkpoint"]
     },
     {

@@ -46,4 +46,4 @@ The initial approved run was interrupted by write-boundary checks after producin
 mentu-recipes run drogon-dev-day-resume
 ```
 
-The continuation graph replaces completed implementation nodes with deterministic checkpoints, then resumes the native Recipe pane, Bots, and integration work. The original `drogon-dev-day` recipe remains the clean-start graph.
+The continuation graph replaces completed implementation nodes—including the audited native Recipe pane—with deterministic checkpoints, then resumes Bots and integration work. The original `drogon-dev-day` recipe remains the clean-start graph.
