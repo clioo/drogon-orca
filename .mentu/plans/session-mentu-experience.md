@@ -1,8 +1,10 @@
 # Mentu dentro de la sesión de Drogon
 
-Estado: **aprobada para ejecución el 4 de septiembre de 2026; ejecución pendiente**.
+Estado: **aprobada y ejecutada hasta la evaluación upstream; bloqueada por decisión del maintainer**.
 La autorización y el aislamiento del checkout constan en
 [el registro de aprobación](../reports/session-mentu-approval.md).
+El resultado real y los tres PRs propuestos están en
+[el estado de ejecución](../reports/session-mentu-execution-status.md).
 
 Recipe: `drogon-70-session-mentu-experience`. Es independiente de
 `drogon-dev-day`, de su continuación y de la validación local anterior.
@@ -222,6 +224,8 @@ No ejecutar la recipe desde la conversación que solo solicita su creación.
 - `mentu-recipes doctor drogon-70-session-mentu-experience --strict`: sin hallazgos.
 - `mentu-recipes check drogon-80-spark-mentu-comparison`: correcto; tres pasos.
 - `mentu-recipes doctor drogon-80-spark-mentu-comparison --strict`: sin hallazgos.
-- No se ejecutó la recipe, no se inició inferencia y no se validó la funcionalidad
-  del producto en esta tarea. Los comandos de aceptación se construirán en el
-  paso de preparación del harness antes de usarse en los pasos posteriores.
+- La validación inicial fue de autoría. Tras la aprobación se ejecutaron el
+  preflight y la evaluación upstream; esta última bloqueó el resto por cinco
+  decisiones pendientes. No se validó funcionalidad del producto ni se hizo
+  inferencia en Spark. Los comandos de aceptación siguen pendientes del paso
+  de preparación del harness.

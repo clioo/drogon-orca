@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "status": "needs-maintainer-decision",
+  "installed_version": "mentu-recipes 0.3.0",
+  "source_refs": [
+    {
+      "kind": "local_plan",
+      "ref": ".mentu/plans/session-mentu-experience.md",
+      "scope": "session contract, approval, recovery, Pi, limits, evidence, and maintainer gate"
+    },
+    {
+      "kind": "local_instructions",
+      "ref": "AGENTS.md",
+      "scope": "Mentu recipe protocol, reuse-before-reimplementing, host/workspace compatibility, and verification"
+    },
+    {
+      "kind": "installed_capability",
+      "ref": "/opt/homebrew/bin/mentu-recipes",
+      "observed": "mentu-recipes 0.3.0; adapters shell, openai, openai-chat, deepseek, ollama, claude, codex; no pi adapter"
+    },
+    {
+      "kind": "installed_capability",
+      "ref": "/Users/carlos/.local/bin/mentu-nav",
+      "observed": "mentu-navigator 1.1.1; read-only navigate/map/query/locate/read_range/handles/symbol/impact/report"
+    },
+    {
+      "kind": "local_runtime",
+      "ref": "src/main/mentu/mentu-cli-operations.ts; src/main/mentu/mentu-capability.ts; src/main/mentu/mentu-run-evidence.ts; src/shared/mentu-run-contract.ts",
+      "scope": "existing host adapter, capability probe, IPC operation path, and structured evidence projection"
+    },
+    {
+      "kind": "local_ui",
+      "ref": "src/renderer/src/components/mentu/recipe-pane-run-controls.tsx; src/renderer/src/components/mentu/use-recipe-pane-controller.ts; src/renderer/src/components/mentu/RecipePaneContent.tsx",
+      "scope": "existing Drogon recipe-pane surfaces and local in-flight UI guard"
+    },
+    {
+      "kind": "upstream_repo",
+      "ref": "https://github.com/mentu-ai/mentu-recipes",
+      "revision": "0e9f3d6c04597babb9c4543f92eeee4228662f27",
+      "scope": "official Mentu recipes source inspected read-only"
+    },
+    {
+      "kind": "upstream_source",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/Sources/MentuRecipesCore/RecipeModels.swift",
+      "scope": "recipe, step, verification, and run option models"
+    },
+    {
+      "kind": "upstream_source",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/Sources/MentuRecipesCore/Adapters.swift",
+      "scope": "adapter registry, capability reporting, and completion/usage contract"
+    },
+    {
+      "kind": "upstream_source",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/Sources/MentuRecipesCore/RecipeRunner.swift",
+      "scope": "run, resume, retry, child execution, verification, and retry behavior"
+    },
+    {
+      "kind": "upstream_source",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/Sources/MentuRecipesCore/RunStateStore.swift",
+      "scope": "persisted state and completed-step skipping"
+    },
+    {
+      "kind": "upstream_source",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/Sources/MentuRecipesCore/RunEvents.swift",
+      "scope": "structured JSONL event lifecycle"
+    },
+    {
+      "kind": "upstream_docs",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/README.md",
+      "scope": "implemented scope, known limitations, and intentionally absent commitment features"
+    },
+    {
+      "kind": "upstream_docs",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/docs/run-records.md",
+      "scope": "run.json, state.json, events, baseline, resume, and retry records"
+    },
+    {
+      "kind": "upstream_docs",
+      "ref": "https://github.com/mentu-ai/mentu-recipes/blob/0e9f3d6c04597babb9c4543f92eeee4228662f27/docs/verification.md",
+      "scope": "hard verification failures versus bookkeeping warnings"
+    },
+    {
+      "kind": "pi_docs",
+      "ref": "https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/json.md",
+      "scope": "Pi JSONL print-mode events and usage"
+    },
+    {
+      "kind": "pi_docs",
+      "ref": "https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/rpc.md",
+      "scope": "Pi JSONL RPC behavior and asynchronous events"
+    },
+    {
+      "kind": "protocol_boundary",
+      "ref": "https://github.com/mentu-ai/protocol",
+      "scope": "separate append-only protocol intentionally not conflated with runner evidence"
+    }
+  ],
+  "reviewed_capabilities": [
+    {
+      "id": "recipe-schema-and-validation",
+      "status": "sufficient-for-host-adapter",
+      "evidence": [
+        "Upstream RecipeModels.swift, recipe-schema.md, check, and doctor --strict",
+        "Both existing Drogon recipes pass check and doctor --strict"
+      ],
+      "disposition": "Reuse upstream schema, DAG, check, and doctor; do not create a parallel recipe format."
+    },
+    {
+      "id": "declared-writes-verification-and-quarantine",
+      "status": "sufficient-with-known-limitation",
+      "evidence": [
+        "Upstream expected_changes, verify.commands, file_absent, git_clean_outside, and quarantine behavior",
+        "Upstream grep_present and grep_absent are documented bookkeeping warnings rather than hard gates"
+      ],
+      "disposition": "Reuse and display hard failures, warnings, quarantine, and human review distinctly; keep session writers serial."
+    },
+    {
+      "id": "structured-run-evidence",
+      "status": "sufficient-for-initial-projection",
+      "evidence": [
+        "Upstream run.json, state.json, JSONL events, baseline, stdout/stderr, verification, warnings, and quarantine",
+        "Drogon mentu-run-contract.ts and mentu-run-evidence.ts retain typed and unknown evidence with bounded reads"
+      ],
+      "disposition": "Reuse existing records and parser; add recovery and limit metadata through gaps MNTU-SESSION-003 and MNTU-SESSION-005."
+    },
+    {
+      "id": "deterministic-preflight-and-capability-reporting",
+      "status": "sufficient-for-preflight-not-admission",
+      "evidence": [
+        "Installed mentu-recipes check, doctor --strict, and adapters --json",
+        "Drogon mentu-capability.ts probes executable/version/adapters without implicit installation"
+      ],
+      "disposition": "Reuse for diagnostics and review; do not mistake it for content-bound execution admission."
+    },
+    {
+      "id": "execution-host-and-workspace-routing",
+      "status": "sufficient-in-drogon-host-adapter",
+      "evidence": [
+        "Drogon mentu-cli-operations.ts routes native/WSL and rejects unsupported SSH/paired-local execution",
+        "Drogon process boundary returns live/unverifiable/exited host observation"
+      ],
+      "disposition": "Keep routing and host ownership in Drogon; upstream proposals must not move remote execution into the UI."
+    },
+    {
+      "id": "session-ui-composition",
+      "status": "drogon-responsibility",
+      "evidence": [
+        "Existing recipe pane, run/evidence views, controller, IPC, and session shell",
+        "Plan assigns panel/plus state composition and review presentation to Drogon"
+      ],
+      "disposition": "Extend existing UI after runner contracts are decided; do not add UI concerns to Mentu."
+    },
+    {
+      "id": "commitment-protocol",
+      "status": "intentionally-out-of-scope",
+      "evidence": [
+        "Official Mentu README states hash-gated recipe commitment and append-only ledger are not implemented by the recipe runner",
+        "Official Mentu Protocol is a separate append-only hash-chained ledger project"
+      ],
+      "disposition": "Do not reimplement or silently imply formal Commitment Protocol; content-bound admission is a narrower runner contract."
+    },
+    {
+      "id": "resume-and-retry",
+      "status": "partial-and-covered-by-gap",
+      "evidence": [
+        "Upstream resume/retry commands and state-based completed/warn_bookkeeping skipping exist",
+        "Persisted state has no reviewed-input fingerprint, stable attempt ID, or structured parent/child recovery linkage"
+      ],
+      "disposition": "Extend upstream recovery semantics through MNTU-SESSION-003."
+    },
+    {
+      "id": "pi-integration",
+      "status": "missing-upstream-adapter",
+      "evidence": [
+        "Installed mentu-recipes adapters --json has no pi entry; adapters --explain pi reports unavailable",
+        "Installed Pi 0.84.1 supports JSONL print mode, explicit provider/model, and tool allowlists"
+      ],
+      "disposition": "Propose an additive explicit upstream Pi adapter through MNTU-SESSION-004."
+    },
+    {
+      "id": "observable-session-limits",
+      "status": "missing-global-enforcement-contract",
+      "evidence": [
+        "Upstream exposes step timeout/maxOutputBytes and maxParallel, but no shared request/input/output-token/retry/elapsed budget",
+        "Some adapter capability claims are not sufficient proof of actual provider enforcement; Pi CLI has no direct output-token flag"
+      ],
+      "disposition": "Propose fail-closed generic execution budgets through MNTU-SESSION-005."
+    }
+  ],
+  "gaps": [
+    {
+      "id": "MNTU-SESSION-001",
+      "requirement": "Approval must bind the effective target and all behavior-changing content: resolved root/child recipes, prompts, variables, provider/backend/model, tools/permissions, verification, and requested limits; the execution host must revalidate immediately before starting work.",
+      "evidence": [
+        "Drogon runMentuRecipe and renderer run controls have no admission token or content digest and can invoke direct run/resume/retry operations.",
+        "Upstream RecipeDefinition and RunOptions have no approval/digest fields; RecipeRunner.run starts from current content and creates a run.",
+        "Official upstream README says hash-gated recipe commitment is not implemented."
+      ],
+      "target_repo": "mentu-ai/mentu-recipes",
+      "proposal": "Add an opt-in admitted-plan artifact/digest covering the resolved recipe tree and execution inputs, plus a runner entry point that verifies the same resolution and target scope immediately before run creation. Persist the digest, admission scope, and resolved backend/model in run/state/events. Keep it narrower than the separate Commitment Protocol; Drogon uses admitted mode exclusively.",
+      "alternatives": [
+        "Drogon-only hash check: cannot protect direct runner entry points or TOCTOU.",
+        "Full Commitment Protocol integration: larger and out of the recipe-runner scope.",
+        "Shell preflight gate: not an acceptable substitute without explicit temporary-approach approval."
+      ],
+      "compatibility": "Additive plan/digest fields and opt-in API preserve existing recipes and records. Admitted mode fails closed; target identity is verified by the execution host and needs no new remote wire opcode.",
+      "tests": [
+        "Accept unchanged root/child/prompt/variable/provider/model/tool/verification/limit inputs and record a stable digest.",
+        "Reject each mutation before process start.",
+        "Drogon tests prove stale review invalidation and admitted mode on every execution surface.",
+        "Preserve legacy non-admitted CLI behavior unless the maintainer chooses a future global requirement."
+      ],
+      "decision_needed": "Approve the upstream admitted-run contract; choose exact digest inputs and target identity; decide whether legacy run callers remain unrestricted.",
+      "resolution_status": "pending"
+    },
+    {
+      "id": "MNTU-SESSION-002",
+      "requirement": "Duplicate requests from double-clicks, panel/tab surfaces, reconnects, or repeated IPC must not start duplicate work; start/resume/retry must serialize on the execution host while distinct approved reruns remain possible.",
+      "evidence": [
+        "Upstream RecipeRunner.run always creates a fresh timestamp/UUID run directory.",
+        "Upstream RunStateStore is an actor around one state file, not a cross-process lease; event writes do not establish a host-wide execution lock.",
+        "Drogon operationRunning is local to one React controller, so another surface or process can bypass it; no execution key or structured busy result exists."
+      ],
+      "target_repo": "mentu-ai/mentu-recipes",
+      "proposal": "Add an optional request/execution key and host-local atomic lease keyed by execution host, workspace/session scope, and admitted plan. Start/resume/retry acquires it before creating or mutating a run; same-key repeats attach to the existing run ID, different active keys return structured busy, and lease owner/key plus lifecycle events are recorded. Unreachable remote owners remain unverifiable.",
+      "alternatives": [
+        "UI debounce or in-memory Drogon mutex: fails across surfaces, restarts, and remote hosts.",
+        "Universal workspace lock: over-blocks unrelated work.",
+        "New Drogon scheduler: duplicates the runner."
+      ],
+      "compatibility": "Optional keys preserve existing callers. Lease state belongs to the native/WSL/SSH execution host and supports folder workspaces and git worktrees. Old records remain readable and no new wire opcode is required.",
+      "tests": [
+        "Concurrent identical requests from two processes and two Drogon surfaces produce one run ID and one process.",
+        "A distinct approved key starts a distinct run after completion; a different active key receives structured busy.",
+        "Concurrent recovery is serialized and crash/unreachable cases remain unverifiable.",
+        "Native, WSL, and SSH host ownership is tested explicitly."
+      ],
+      "decision_needed": "Approve the upstream lease/idempotency contract; choose key scope, duplicate response, stale-lease policy, and intentional-rerun rules.",
+      "resolution_status": "pending"
+    },
+    {
+      "id": "MNTU-SESSION-003",
+      "requirement": "Resume/retry must preserve reviewed inputs, retain a clear run identity, and make nested child recovery deterministic; changed behavior inputs require renewed admission and attempts/children need structured identity.",
+      "evidence": [
+        "Upstream resume loads recipeRef but state has no plan/input fingerprint; resume options can change backend, model, or variables.",
+        "Upstream child recovery invokes a new child runner and records the child ID only in a text file; parent structured state has no child-run reference.",
+        "Step records accumulate attempts without durable attempt identity or an explicit recovery input contract."
+      ],
+      "target_repo": "mentu-ai/mentu-recipes",
+      "proposal": "Extend run/state with admitted plan digest, resolved-input fingerprint, stable step-attempt IDs, and structured child-run references. Resume/retry compares the persisted fingerprint before work and returns re-admission-required on mismatch; valid recovery keeps the run ID and records the explicit target. Child recovery follows recorded state rather than silently creating an unlinked child run.",
+      "alternatives": [
+        "Drogon-only fingerprint checks: duplicate runner semantics and cannot protect direct callers.",
+        "Treat current state as sufficient: violates changed-input and child identity requirements.",
+        "Always create a new run for retry: loses same-run recovery semantics and history."
+      ],
+      "compatibility": "Optional fields preserve old run records and read APIs. New admitted recovery fails closed when fingerprints are absent or changed; legacy records remain readable but are not presented as approved session executions.",
+      "tests": [
+        "Unchanged resume skips completed and warning steps.",
+        "Mutated root/child/prompt/provider/model/variable/permission/limit input requires re-admission before process start.",
+        "Retry targets one step and records stable attempt and child IDs with parent linkage.",
+        "Old-record parsing and concurrent recovery are covered."
+      ],
+      "decision_needed": "Approve the additive fingerprint/attempt model; choose changed-input behavior (new admission/new run versus refusal) and parent/child retry presentation.",
+      "resolution_status": "pending"
+    },
+    {
+      "id": "MNTU-SESSION-004",
+      "requirement": "Mentu must invoke Pi through a structured, explicit adapter using the exact provider/model and read-only fixture tools, without a shell proxy or bypass of runner semantics.",
+      "evidence": [
+        "Installed mentu-recipes adapters --json has no pi entry and adapters --explain pi reports unavailable.",
+        "Upstream AdapterRegistry has no Pi adapter.",
+        "Installed Pi 0.84.1 supports --mode json, --print, --no-session, explicit provider/model, and tool allowlists; Pi has no direct max-output-token CLI flag."
+      ],
+      "target_repo": "mentu-ai/mentu-recipes",
+      "proposal": "Add an explicitly selected pi agent-CLI adapter that detects the executable/version without installing it, passes provider/exact model/JSONL/no-session/thinking/tool allow-deny through argv, parses Pi JSONL into AdapterResult and structured events, surfaces provider usage when available, and fails closed when requested capabilities are unobservable. Keep it opt-in and read-only-tools-only initially if that is the smallest accepted scope.",
+      "alternatives": [
+        "Shell calls Pi: loses structured capability and completion semantics.",
+        "Direct OpenAI-compatible endpoint: is not Pi integration.",
+        "Drogon-only adapter: creates a parallel runner integration."
+      ],
+      "compatibility": "Additive opt-in backend; existing adapters and recipes are unchanged. The adapter must tolerate documented JSONL additions, reject incomplete completion evidence, avoid Pi config/credential writes, and preserve execution-host ownership.",
+      "tests": [
+        "Recorded Pi JSONL fixtures cover success, tool calls, usage, model mismatch, malformed lines, abort/error, and missing completion.",
+        "Assert exact argv, provider/model, read-only allowlist, no-session behavior, and version gating.",
+        "Assert no network/config installation side effects.",
+        "Run one real Pi fixture only after the adapter and limits contract are integrated and verified."
+      ],
+      "decision_needed": "Approve upstream Pi adapter scope, supported Pi version/protocol range, exact provider/model requirement, and read-only-only versus full tool-surface scope.",
+      "resolution_status": "pending"
+    },
+    {
+      "id": "MNTU-SESSION-005",
+      "requirement": "The real session route must enforce at most six inference requests total, one concurrent request, zero automatic retries, 256 output tokens/request, 32 KiB input/request, and ten minutes total elapsed; it must fail closed when the selected adapter cannot enforce or observe a requested cap and must never silently fall back to cloud.",
+      "evidence": [
+        "Upstream RunOptions has maxParallel but no shared request/input/output-token/retry/elapsed budget.",
+        "Step maxRetries can increase total requests; ProcessRunner maxOutputBytes limits captured bytes rather than provider generation tokens.",
+        "HTTP Responses maps max_output_tokens, while the OpenAI-compatible chat path does not include it despite capability claims; CLI adapters do not expose a token cap.",
+        "There is no input-size check or shared child/retry budget; Pi has no direct output-token flag."
+      ],
+      "target_repo": "mentu-ai/mentu-recipes",
+      "proposal": "Add an optional shared run_limits/execution-budget contract for maximum inference requests, concurrency, input bytes, output tokens, automatic retries, and elapsed seconds. Reserve requests before adapter invocation, share the budget across child recipes and recovery attempts, emit structured limit-check/blocked events and counters, require adapter capability proof for every hard limit, reject unsupported routes before process start, add max_output_tokens to every supported HTTP request path, and report only provider-reported usage.",
+      "alternatives": [
+        "Test wrapper around Pi: outside the product runner and not a product guarantee.",
+        "Prompt instruction, captured-output byte limit, or post-hoc usage report: not enforceable.",
+        "Unbounded execution with warnings: violates the agreed acceptance contract.",
+        "New Drogon scheduler: a parallel runner."
+      ],
+      "compatibility": "Limits are optional for legacy runs; requested unsupported capabilities fail closed. Existing records remain readable with optional budget/counter fields. Budget ownership follows the execution host across native, WSL, SSH, folder workspaces, and mixed client/host versions.",
+      "tests": [
+        "Exhaust six requests across DAG, child steps, and retries; verify one-concurrent scheduling and zero automatic retries.",
+        "Test exact input/output boundaries, total timeout, unsupported-adapter refusal before start, usage accounting, and no cloud fallback.",
+        "Assert OpenAI-chat requests include max_output_tokens.",
+        "Drogon asserts unobservable routes are blocked and displayed counters come from runner evidence."
+      ],
+      "decision_needed": "Approve the generic bounded-execution contract and define UTF-8 input scope, system/tool-context accounting, request definition, elapsed-time scope, and unsupported-adapter behavior. Any temporary bridge needs separate explicit approval.",
+      "resolution_status": "pending"
+    }
+  ]
+}
