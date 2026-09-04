@@ -1,0 +1,48 @@
+{
+  "name": "drogon-dev-day",
+  "description": "Approved implementation graph for evolving Orca into Drogon without redesigning the application shell.",
+  "type": "compound",
+  "max_parallel": 1,
+  "steps": [],
+  "recipes": [
+    {
+      "label": "upstream-baseline",
+      "recipe": "drogon-00-upstream-baseline"
+    },
+    {
+      "label": "drogon-shell",
+      "recipe": "drogon-10-shell",
+      "depends_on": ["upstream-baseline"]
+    },
+    {
+      "label": "mentu-vertical-slice",
+      "recipe": "drogon-20-mentu-vertical-slice",
+      "depends_on": ["drogon-shell"]
+    },
+    {
+      "label": "quick-sessions",
+      "recipe": "drogon-30-quick-sessions",
+      "depends_on": ["drogon-shell"]
+    },
+    {
+      "label": "bots-responsibilities",
+      "recipe": "drogon-40-bots-responsibilities",
+      "depends_on": ["drogon-shell", "mentu-vertical-slice"]
+    },
+    {
+      "label": "meetings-bridge",
+      "recipe": "drogon-50-meetings-bridge",
+      "depends_on": ["drogon-shell"]
+    },
+    {
+      "label": "integration-demo",
+      "recipe": "drogon-90-integration-demo",
+      "depends_on": [
+        "mentu-vertical-slice",
+        "quick-sessions",
+        "bots-responsibilities",
+        "meetings-bridge"
+      ]
+    }
+  ]
+}

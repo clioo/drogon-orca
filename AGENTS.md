@@ -6,6 +6,10 @@ All UI work — layout, color, typography, spacing, component selection, UX beha
 
 Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
 
+## Mentu Recipes
+
+Mentu recipe JSON under `.mentu/recipes/` is the source of truth for repeatable implementation workflows. Before creating or editing recipes, use the installed `writing-recipes` skill; validate every changed recipe with `mentu-recipes check` and `mentu-recipes doctor --strict`. Run records under `.mentu/runs/` are execution evidence, not the formal Mentu Commitment Protocol unless the protocol records actually exist. The root `drogon-dev-day` recipe requires explicit user approval before execution.
+
 # Style
 
 ## Reuse Before Reimplementing

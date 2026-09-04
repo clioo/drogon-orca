@@ -1,0 +1,37 @@
+{
+  "name": "drogon-00-upstream-baseline",
+  "description": "Map Orca, Mentu Recipes, and Write That Down seams before product code changes.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "map-extension-seams",
+      "prompt_file": "drogon/00-upstream-baseline.md",
+      "completion_keyword": "DROGON_BASELINE_COMPLETE",
+      "expected_changes": [
+        ".mentu/reports/upstream-baseline.md",
+        ".mentu/reports/upstream-boundary.md"
+      ],
+      "timeout": 5400,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-baseline-contract",
+      "backend": "shell",
+      "depends_on": ["map-extension-seams"],
+      "prompt": "echo DROGON_BASELINE_VERIFIED",
+      "completion_keyword": "DROGON_BASELINE_VERIFIED",
+      "verify": {
+        "commands": [
+          "test -s .mentu/reports/upstream-baseline.md",
+          "test -s .mentu/reports/upstream-boundary.md",
+          "grep -Fq 'TabBarCreateEntry' .mentu/reports/upstream-baseline.md",
+          "grep -Fq 'WriteThatDownKit' .mentu/reports/upstream-baseline.md",
+          "grep -Fq 'Orca evolved' .mentu/reports/upstream-boundary.md"
+        ]
+      },
+      "timeout": 60
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "name": "drogon-10-shell",
+  "description": "Rename Orca to Drogon and add the minimum local-only product shell while preserving Orca UI.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "implement-thin-shell",
+      "prompt_file": "drogon/10-thin-shell.md",
+      "completion_keyword": "DROGON_SHELL_COMPLETE",
+      "expected_changes": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "resources/",
+        "config/",
+        "src/main/",
+        "src/preload/",
+        "src/shared/drogon-*",
+        "src/shared/top-level-view.ts",
+        "src/shared/ui-chrome-types.ts",
+        "src/renderer/src/app-shell/",
+        "src/renderer/src/components/Landing.tsx",
+        "src/renderer/src/components/settings/settings-setup-workflow-section-renderers.tsx",
+        "src/renderer/src/components/sidebar/SidebarNav.tsx",
+        "src/renderer/src/components/navigation/",
+        "src/renderer/src/components/drogon/",
+        "src/renderer/src/hooks/settings-navigation-capability-sections.ts",
+        "src/renderer/src/hooks/useSettingsNavigationMetadata.test.ts",
+        "src/renderer/src/lib/right-sidebar-visibility.ts",
+        "src/renderer/src/lib/titlebar-worktree-history-controls.ts",
+        "src/renderer/src/lib/worktree-nav-view-history-replay.ts",
+        "src/renderer/src/store/slices/ui/ui-slice-contract-core.ts",
+        "src/renderer/src/store/slices/ui/ui-slice-task-actions.ts",
+        "src/renderer/src/store/slices/ui/ui-slice-view-actions.ts",
+        "src/renderer/src/store/slices/worktree-nav-history.ts",
+        "src/renderer/src/i18n/"
+      ],
+      "timeout": 7200,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-thin-shell",
+      "backend": "shell",
+      "depends_on": ["implement-thin-shell"],
+      "prompt": "echo DROGON_SHELL_VERIFIED",
+      "completion_keyword": "DROGON_SHELL_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-product-mode.test.ts"
+        ]
+      },
+      "timeout": 1800
+    }
+  ]
+}

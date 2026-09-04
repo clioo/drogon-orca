@@ -1,0 +1,39 @@
+{
+  "name": "drogon-50-meetings-bridge",
+  "description": "Integrate Write That Down as an optional meeting capability and mount transcript folders as workspace-like objects.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "implement-meetings-bridge",
+      "prompt_file": "drogon/50-meetings-bridge.md",
+      "completion_keyword": "DROGON_MEETINGS_COMPLETE",
+      "expected_changes": [
+        "src/main/meetings/",
+        "src/preload/api/meeting-*",
+        "src/shared/drogon-meeting-*",
+        "src/renderer/src/components/meetings/",
+        "src/renderer/src/store/meetings/",
+        "src/renderer/src/app-shell/",
+        "src/renderer/src/i18n/"
+      ],
+      "timeout": 10800,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-meetings-bridge",
+      "backend": "shell",
+      "depends_on": ["implement-meetings-bridge"],
+      "prompt": "echo DROGON_MEETINGS_VERIFIED",
+      "completion_keyword": "DROGON_MEETINGS_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-meeting-contract.test.ts src/main/meetings/write-that-down-bridge.test.ts src/renderer/src/components/meetings/MeetingsPage.test.tsx"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

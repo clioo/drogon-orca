@@ -1,0 +1,39 @@
+{
+  "name": "drogon-90-integration-demo",
+  "description": "Close the implementation graph with cross-feature hardening, reproducible evidence, and the Dev Day journey.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "harden-integrated-product",
+      "prompt_file": "drogon/90-integration-demo.md",
+      "completion_keyword": "DROGON_INTEGRATION_COMPLETE",
+      "expected_changes": [
+        "src/",
+        "tests/",
+        "config/",
+        "README.md",
+        ".mentu/reports/demo-readiness.md"
+      ],
+      "timeout": 14400,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-integrated-product",
+      "backend": "shell",
+      "depends_on": ["harden-integrated-product"],
+      "prompt": "echo DROGON_INTEGRATION_VERIFIED",
+      "completion_keyword": "DROGON_INTEGRATION_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm run check:code-quality:changed",
+          "pnpm test",
+          "test -s .mentu/reports/demo-readiness.md"
+        ]
+      },
+      "timeout": 7200
+    }
+  ]
+}

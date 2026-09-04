@@ -1,0 +1,42 @@
+{
+  "name": "drogon-40-bots-responsibilities",
+  "description": "Add persistent Bots and responsibility ownership on top of Orca harnesses and scheduling.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "implement-bots-responsibilities",
+      "prompt_file": "drogon/40-bots-responsibilities.md",
+      "completion_keyword": "DROGON_BOTS_COMPLETE",
+      "expected_changes": [
+        "src/main/bots/",
+        "src/preload/api/bot-*",
+        "src/shared/drogon-bot-*",
+        "src/renderer/src/components/bots/",
+        "src/renderer/src/store/bots/",
+        "src/renderer/src/app-shell/",
+        "src/renderer/src/i18n/",
+        "src/main/persistence/scheduling-automations/",
+        "src/shared/automation-*",
+        "src/renderer/src/hooks/automation-*"
+      ],
+      "timeout": 10800,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-bots-responsibilities",
+      "backend": "shell",
+      "depends_on": ["implement-bots-responsibilities"],
+      "prompt": "echo DROGON_BOTS_VERIFIED",
+      "completion_keyword": "DROGON_BOTS_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-bot-contract.test.ts src/main/bots/bot-responsibility-owner.test.ts src/renderer/src/components/bots/BotsPage.test.tsx"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

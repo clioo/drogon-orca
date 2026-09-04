@@ -1,0 +1,55 @@
+{
+  "name": "drogon-20-mentu-vertical-slice",
+  "description": "Ship the Mentu-first vertical slice as a native Orca tab/pane with graph, run, evidence, and metrics modes.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "implement-mentu-runtime",
+      "prompt_file": "drogon/20-mentu-runtime.md",
+      "completion_keyword": "DROGON_MENTU_RUNTIME_COMPLETE",
+      "expected_changes": [
+        "src/main/mentu/",
+        "src/main/index.ts",
+        "src/preload/api/mentu-*",
+        "src/preload/index.ts",
+        "src/shared/mentu-*"
+      ],
+      "timeout": 7200,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "implement-native-recipe-pane",
+      "depends_on": ["implement-mentu-runtime"],
+      "prompt_file": "drogon/21-native-recipe-pane.md",
+      "completion_keyword": "DROGON_RECIPE_PANE_COMPLETE",
+      "expected_changes": [
+        "src/shared/tab-types.ts",
+        "src/renderer/src/components/mentu/",
+        "src/renderer/src/components/tab-bar/",
+        "src/renderer/src/components/tab-group/",
+        "src/renderer/src/store/",
+        "src/renderer/src/app-shell/",
+        "src/renderer/src/i18n/"
+      ],
+      "timeout": 10800,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-mentu-vertical-slice",
+      "backend": "shell",
+      "depends_on": ["implement-native-recipe-pane"],
+      "prompt": "echo DROGON_MENTU_VERIFIED",
+      "completion_keyword": "DROGON_MENTU_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-recipe-contract.test.ts src/main/mentu/mentu-runtime.test.ts src/renderer/src/components/mentu/RecipePane.test.tsx"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

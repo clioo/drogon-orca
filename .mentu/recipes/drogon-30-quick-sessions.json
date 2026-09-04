@@ -1,0 +1,39 @@
+{
+  "name": "drogon-30-quick-sessions",
+  "description": "Add Quick Session as a secondary path while retaining Orca's workspace-first flow.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "implement-quick-sessions",
+      "prompt_file": "drogon/30-quick-sessions.md",
+      "completion_keyword": "DROGON_QUICK_SESSIONS_COMPLETE",
+      "expected_changes": [
+        "src/main/quick-sessions/",
+        "src/preload/api/quick-session-*",
+        "src/shared/drogon-quick-session*",
+        "src/renderer/src/components/new-workspace/",
+        "src/renderer/src/store/folder-workspaces/",
+        "src/renderer/src/app-shell/",
+        "src/renderer/src/i18n/"
+      ],
+      "timeout": 7200,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-quick-sessions",
+      "backend": "shell",
+      "depends_on": ["implement-quick-sessions"],
+      "prompt": "echo DROGON_QUICK_SESSIONS_VERIFIED",
+      "completion_keyword": "DROGON_QUICK_SESSIONS_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-quick-session.test.ts src/renderer/src/components/new-workspace/DrogonQuickSession.test.tsx"
+        ]
+      },
+      "timeout": 1800
+    }
+  ]
+}
