@@ -59,4 +59,13 @@ describe('normalizeFolderWorkspaces host attribution', () => {
 
     expect(inherited.connectionId).toBe('ssh-group')
   })
+
+  it('keeps the ordinary fallback name instead of labeling every folder as a Quick Session', () => {
+    const [workspace] = normalizeFolderWorkspaces(
+      [{ id: 'ws-4', projectGroupId: 'group-1', name: '   ' }],
+      [folderGroup]
+    )
+
+    expect(workspace.name).toBe('Untitled workspace')
+  })
 })

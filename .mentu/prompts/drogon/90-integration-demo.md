@@ -15,4 +15,6 @@ Required outcome:
 
 Add a focused Electron journey at `tests/e2e/drogon-mentu-journey.spec.ts` using existing E2E fixtures and conventions. Add only the reliability gates justified by concrete regressions. Update `README.md` with a concise local setup/demo path and create `.mentu/reports/demo-readiness.md` listing exact commands run, outcomes, known gaps, and whether each evidence source is a run record or real protocol data.
 
+Safety boundary: automated validation must use disposable E2E repositories, an isolated HOME, and fake harness executables. Do not invoke a developer's real Codex/Claude/Pi installation, do not run unrelated workspace recipes as an exploratory check, and do not write sample artifacts into the Drogon checkout. The focused journey may execute only the recipe fixture it creates inside its disposable E2E workspace.
+
 Run `pnpm tc`, changed-file quality checks, focused feature tests, and the new E2E journey before completion. Do not claim unsupported platforms were tested. Output exactly `DROGON_INTEGRATION_COMPLETE` only when the report reflects real results.

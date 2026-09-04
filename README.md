@@ -26,6 +26,42 @@
   <img src="docs/assets/readme-hero.jpg" alt="Orca desktop app running agents in parallel worktrees, with the Orca mobile companion app in the corner" width="960" />
 </p>
 
+## Drogon Dev Day fork
+
+Drogon is a thin, local-first evolution of Orca. It deliberately keeps Orca's application shell,
+workspaces, terminals, tabs, splits, and scheduler while adding native Mentu Recipe tabs, Quick
+Sessions, persistent Bots with scheduled responsibilities, and an optional Write That Down meetings
+bridge.
+
+### Run the local build
+
+Install the repository dependencies and ensure a compatible `mentu-recipes` executable is on
+`PATH` (this branch is validated with `mentu-recipes 0.3.0`), then start the existing Electron
+development flow:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Write That Down remains a separate companion. Meetings reads its existing transcript root (or
+`WTD_OUTPUT_DIR` when explicitly configured) without copying its recorder, model, or transcript
+writer into Drogon.
+
+### Demo journey
+
+1. Open or create a normal workspace, use the tab `+` menu to open **Recipe**, edit a supported
+   node field, run it, and inspect **Evidence** and **Metrics**.
+2. Open **Bots**, create a persistent identity, launch its harness session, then add and run a
+   proactive responsibility backed by Orca Automations.
+3. Open **Meetings** to inspect the unavailable state or browse an existing Write That Down
+   transcript and open it as a read-only folder workspace.
+4. Use **New workspace → Start Quick Session** for the secondary scratch-session path.
+
+The deterministic, isolated Electron version of this journey is
+`tests/e2e/drogon-mentu-journey.spec.ts`; it uses fake harnesses and a disposable repository rather
+than invoking a developer's installed agents.
+
 ## Features
 
 <table>

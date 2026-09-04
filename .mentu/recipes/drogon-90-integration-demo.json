@@ -9,9 +9,11 @@
       "prompt_file": "drogon/90-integration-demo.md",
       "completion_keyword": "DROGON_INTEGRATION_COMPLETE",
       "expected_changes": [
-        "src/",
-        "tests/",
-        "config/",
+        "src/renderer/src/lib/worktree-activation-surface-caller-wiring.test.ts",
+        "src/renderer/src/runtime/use-worktree-runtime-target*",
+        "src/shared/folder-workspaces*",
+        "src/shared/drogon-quick-session.test.ts",
+        "tests/e2e/drogon-mentu-journey.spec.ts",
         "README.md",
         ".mentu/reports/demo-readiness.md"
       ],
@@ -30,6 +32,7 @@
           "pnpm tc",
           "pnpm run check:code-quality:changed",
           "pnpm test",
+          "pnpm exec playwright test tests/e2e/drogon-mentu-journey.spec.ts --config tests/playwright.config.ts --project electron-headless --workers=1",
           "test -s .mentu/reports/demo-readiness.md"
         ]
       },

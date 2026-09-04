@@ -69,9 +69,10 @@ describe('Drogon Quick Session identity', () => {
   })
 
   it('keeps a folder-backed quick session visible without inventing a project group', () => {
-    const normalized = normalizeFolderWorkspaces([workspace], [])
+    const normalized = normalizeFolderWorkspaces([{ ...workspace, name: '   ' }], [])
     expect(normalized).toHaveLength(1)
     expect(normalized[0]?.quickSession?.id).toBe('quick-1')
+    expect(normalized[0]?.name).toBe('Quick Session')
   })
 
   it('rejects blank workspace identities and contradictory local SSH ownership', () => {

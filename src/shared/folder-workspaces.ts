@@ -72,10 +72,7 @@ export function normalizeFolderWorkspaces(
     workspaces.push({
       id: rawId,
       projectGroupId: rawProjectGroupId,
-      name: normalizeFolderWorkspaceName(
-        raw.name,
-        group?.name ? `${group.name} workspace` : 'Quick Session'
-      ),
+      name: normalizeFolderWorkspaceName(raw.name, quickSession ? 'Quick Session' : undefined),
       folderPath,
       connectionId:
         typeof raw.connectionId === 'string'
