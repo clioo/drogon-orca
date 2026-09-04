@@ -1,6 +1,6 @@
 # Drogon implementation recipes
 
-Status: **proposed for maintainer approval; not executed**.
+Status: **approved; execution in progress**.
 
 These recipes target `mentu-recipes 0.3.0` and use the installed `codex` backend. They encode the product work as vertical slices while preserving Orca's existing UI and architecture. The root recipe is a serial compound DAG so independent-looking branches cannot race over commits in one shared checkout.
 
@@ -39,3 +39,11 @@ mentu-recipes run drogon-dev-day
 ```
 
 Do not run that command until the maintainer explicitly approves this graph. Formal Mentu Commitment Protocol records are out of scope unless a later recipe integrates the real protocol ledger; local run records must remain labeled as run evidence.
+
+The initial approved run was interrupted by write-boundary checks after producing audited commits. Its failed run records remain untouched as truthful evidence. Continue from those commits with:
+
+```sh
+mentu-recipes run drogon-dev-day-resume
+```
+
+The continuation graph replaces completed implementation nodes with deterministic checkpoints, then resumes the native Recipe pane, Bots, and integration work. The original `drogon-dev-day` recipe remains the clean-start graph.

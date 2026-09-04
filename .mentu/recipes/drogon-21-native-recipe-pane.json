@@ -1,0 +1,47 @@
+{
+  "name": "drogon-21-native-recipe-pane",
+  "description": "Continue from the committed Mentu runtime and add Recipe as a native Orca tab and pane.",
+  "type": "sequence",
+  "backend": "codex",
+  "steps": [
+    {
+      "label": "implement-native-recipe-pane",
+      "prompt_file": "drogon/21-native-recipe-pane.md",
+      "completion_keyword": "DROGON_RECIPE_PANE_COMPLETE",
+      "expected_changes": [
+        "src/shared/tab-types.ts",
+        "src/shared/workspace-session-schema.ts",
+        "src/shared/runtime-*",
+        "src/main/persistence/runtime-authored-workspace-session-fields.ts",
+        "src/renderer/src/components/mentu/",
+        "src/renderer/src/components/tab-bar/",
+        "src/renderer/src/components/tab-group/",
+        "src/renderer/src/components/TerminalTitlebarTabs.tsx",
+        "src/renderer/src/components/terminal-workspace-*",
+        "src/renderer/src/store/",
+        "src/renderer/src/app-shell/",
+        "src/renderer/src/hooks/",
+        "src/renderer/src/lib/",
+        "src/renderer/src/runtime/",
+        "src/renderer/src/i18n/"
+      ],
+      "timeout": 10800,
+      "max_retries": 1,
+      "retry_backoff_ms": 3000
+    },
+    {
+      "label": "verify-native-recipe-pane",
+      "backend": "shell",
+      "depends_on": ["implement-native-recipe-pane"],
+      "prompt": "echo DROGON_RECIPE_PANE_VERIFIED",
+      "completion_keyword": "DROGON_RECIPE_PANE_VERIFIED",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-recipe-contract.test.ts src/main/mentu/mentu-runtime.test.ts src/renderer/src/components/mentu/RecipePane.test.tsx"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

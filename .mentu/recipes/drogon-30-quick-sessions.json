@@ -9,11 +9,31 @@
       "prompt_file": "drogon/30-quick-sessions.md",
       "completion_keyword": "DROGON_QUICK_SESSIONS_COMPLETE",
       "expected_changes": [
-        "src/main/quick-sessions/",
-        "src/preload/api/quick-session-*",
+        "src/main/drogon-quick-session*",
+        "src/main/ipc/drogon-quick-session-*",
+        "src/main/ipc/repos/project-group-handlers.ts",
+        "src/main/persistence/loading-store/project-collection-operations.ts",
+        "src/main/persistence/restoring-sessions/folder-workspace-operations.ts",
+        "src/main/runtime/rpc/methods/folder-workspace.ts",
+        "src/main/runtime/runtime-project-group-controller.ts",
+        "src/main/runtime/runtime-repository-command-surface.ts",
+        "src/main/runtime/runtime-store-contract.ts",
+        "src/main/window/attach-main-window-services.ts",
+        "src/preload/api-types.ts",
+        "src/preload/api/drogon-quick-session-*",
+        "src/preload/index.ts",
         "src/shared/drogon-quick-session*",
+        "src/shared/folder-workspace-*",
+        "src/shared/folder-workspaces.ts",
+        "src/renderer/src/components/NewWorkspaceComposerModal.tsx",
         "src/renderer/src/components/new-workspace/",
+        "src/renderer/src/components/sidebar/",
+        "src/renderer/src/lib/folder-workspace-runtime-owner.ts",
+        "src/renderer/src/lib/launch-agent-in-new-tab.ts",
+        "src/renderer/src/lib/resolve-agent-launch-worktree*",
         "src/renderer/src/store/folder-workspaces/",
+        "src/renderer/src/store/repos/",
+        "src/renderer/src/store/slices/repos.ts",
         "src/renderer/src/app-shell/",
         "src/renderer/src/i18n/"
       ],
@@ -30,7 +50,7 @@
       "verify": {
         "commands": [
           "pnpm tc",
-          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-quick-session.test.ts src/renderer/src/components/new-workspace/DrogonQuickSession.test.tsx"
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-quick-session.test.ts src/main/drogon-quick-session-scratch.test.ts src/renderer/src/components/new-workspace/DrogonQuickSession.test.tsx src/renderer/src/lib/resolve-agent-launch-worktree.test.ts"
         ]
       },
       "timeout": 1800

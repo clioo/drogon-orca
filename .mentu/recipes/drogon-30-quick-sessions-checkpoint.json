@@ -1,0 +1,20 @@
+{
+  "name": "drogon-30-quick-sessions-checkpoint",
+  "description": "Verify the already committed Quick Sessions slice before continuing an interrupted implementation graph.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-committed-quick-sessions",
+      "prompt": "echo DROGON_QUICK_SESSIONS_CHECKPOINT_COMPLETE",
+      "completion_keyword": "DROGON_QUICK_SESSIONS_CHECKPOINT_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-quick-session.test.ts src/main/drogon-quick-session-scratch.test.ts src/renderer/src/components/new-workspace/DrogonQuickSession.test.tsx src/renderer/src/lib/resolve-agent-launch-worktree.test.ts"
+        ]
+      },
+      "timeout": 1800
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "drogon-20-mentu-runtime-checkpoint",
+  "description": "Verify the already committed Mentu runtime and truthful run-evidence boundary before building its native pane.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-committed-mentu-runtime",
+      "prompt": "echo DROGON_MENTU_RUNTIME_CHECKPOINT_COMPLETE",
+      "completion_keyword": "DROGON_MENTU_RUNTIME_CHECKPOINT_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-recipe-contract.test.ts src/main/mentu/mentu-runtime.test.ts"
+        ]
+      },
+      "timeout": 1800
+    }
+  ]
+}

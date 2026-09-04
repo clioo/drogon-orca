@@ -1,0 +1,20 @@
+{
+  "name": "drogon-50-meetings-checkpoint",
+  "description": "Verify the already committed optional Write That Down bridge before continuing an interrupted implementation graph.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-committed-meetings-bridge",
+      "prompt": "echo DROGON_MEETINGS_CHECKPOINT_COMPLETE",
+      "completion_keyword": "DROGON_MEETINGS_CHECKPOINT_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-meeting-contract.test.ts src/main/meetings/write-that-down-bridge.test.ts src/main/meetings/write-that-down-ipc.test.ts src/renderer/src/components/meetings/MeetingsPage.test.tsx src/renderer/src/components/meetings/meetings-page-runtime.test.ts"
+        ]
+      },
+      "timeout": 1800
+    }
+  ]
+}

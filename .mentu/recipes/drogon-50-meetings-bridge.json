@@ -10,10 +10,12 @@
       "completion_keyword": "DROGON_MEETINGS_COMPLETE",
       "expected_changes": [
         "src/main/meetings/",
-        "src/preload/api/meeting-*",
+        "src/main/window/attach-main-window-services.ts",
+        "src/preload/api-types.ts",
+        "src/preload/api/meetings-*",
+        "src/preload/index.ts",
         "src/shared/drogon-meeting-*",
         "src/renderer/src/components/meetings/",
-        "src/renderer/src/store/meetings/",
         "src/renderer/src/app-shell/",
         "src/renderer/src/i18n/"
       ],
@@ -30,7 +32,7 @@
       "verify": {
         "commands": [
           "pnpm tc",
-          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-meeting-contract.test.ts src/main/meetings/write-that-down-bridge.test.ts src/renderer/src/components/meetings/MeetingsPage.test.tsx"
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-meeting-contract.test.ts src/main/meetings/write-that-down-bridge.test.ts src/main/meetings/write-that-down-ipc.test.ts src/renderer/src/components/meetings/MeetingsPage.test.tsx src/renderer/src/components/meetings/meetings-page-runtime.test.ts"
         ]
       },
       "timeout": 2400

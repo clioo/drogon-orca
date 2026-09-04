@@ -1,0 +1,48 @@
+{
+  "name": "drogon-dev-day-resume",
+  "description": "Resume the approved Drogon graph from the audited commits left by the interrupted initial run.",
+  "type": "compound",
+  "max_parallel": 1,
+  "steps": [],
+  "recipes": [
+    {
+      "label": "drogon-shell-checkpoint",
+      "recipe": "drogon-10-shell-checkpoint"
+    },
+    {
+      "label": "mentu-runtime-checkpoint",
+      "recipe": "drogon-20-mentu-runtime-checkpoint",
+      "depends_on": ["drogon-shell-checkpoint"]
+    },
+    {
+      "label": "native-recipe-pane",
+      "recipe": "drogon-21-native-recipe-pane",
+      "depends_on": ["mentu-runtime-checkpoint"]
+    },
+    {
+      "label": "quick-sessions-checkpoint",
+      "recipe": "drogon-30-quick-sessions-checkpoint",
+      "depends_on": ["drogon-shell-checkpoint"]
+    },
+    {
+      "label": "bots-responsibilities",
+      "recipe": "drogon-40-bots-responsibilities",
+      "depends_on": ["drogon-shell-checkpoint", "native-recipe-pane"]
+    },
+    {
+      "label": "meetings-checkpoint",
+      "recipe": "drogon-50-meetings-checkpoint",
+      "depends_on": ["drogon-shell-checkpoint"]
+    },
+    {
+      "label": "integration-demo",
+      "recipe": "drogon-90-integration-demo",
+      "depends_on": [
+        "native-recipe-pane",
+        "quick-sessions-checkpoint",
+        "bots-responsibilities",
+        "meetings-checkpoint"
+      ]
+    }
+  ]
+}

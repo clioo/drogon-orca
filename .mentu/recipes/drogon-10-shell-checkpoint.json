@@ -1,0 +1,20 @@
+{
+  "name": "drogon-10-shell-checkpoint",
+  "description": "Verify the already committed Drogon thin shell before continuing an interrupted implementation graph.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-committed-thin-shell",
+      "prompt": "echo DROGON_SHELL_CHECKPOINT_COMPLETE",
+      "completion_keyword": "DROGON_SHELL_CHECKPOINT_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-product-mode.test.ts"
+        ]
+      },
+      "timeout": 1800
+    }
+  ]
+}
