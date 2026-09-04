@@ -130,6 +130,8 @@ export type Automation = {
   missedRunGraceMinutes: number
   createdAt: number
   updatedAt: number
+  /** Optional Bot owner; absent keeps older automation records wire-compatible. */
+  botId?: string
 }
 
 export type AutomationRun = {
@@ -198,6 +200,7 @@ export type AutomationCreateInput = {
   dtstart: number
   enabled?: boolean
   missedRunGraceMinutes?: number
+  botId?: string
 }
 
 export type AutomationUpdateInput = Partial<
@@ -220,6 +223,7 @@ export type AutomationUpdateInput = Partial<
     | 'dtstart'
     | 'enabled'
     | 'missedRunGraceMinutes'
+    | 'botId'
   >
 >
 

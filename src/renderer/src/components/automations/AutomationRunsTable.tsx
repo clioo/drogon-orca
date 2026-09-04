@@ -120,7 +120,12 @@ export function AutomationRunsTable({
                     onClick={() => onOpenRun(entry)}
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{entry.row.automation.name}</div>
+                      <div className="flex items-center gap-1.5 truncate font-medium">
+                        <span className="truncate">{entry.row.automation.name}</span>
+                        {entry.row.automation.botId ? (
+                          <Badge variant="outline">Bot-owned</Badge>
+                        ) : null}
+                      </div>
                       <div className="mt-0.5 truncate text-xs text-muted-foreground">
                         {entry.run.title}
                       </div>

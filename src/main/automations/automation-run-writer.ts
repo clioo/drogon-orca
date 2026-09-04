@@ -2,6 +2,36 @@ import type { Store } from '../persistence'
 import type { PublishAutomationsChanged } from '../../shared/runtime-client-events'
 import type { AutomationDispatchResult, AutomationRun } from '../../shared/automations-types'
 
+function recordBotRun(
+  store: Store,
+  automation: Parameters<Store['createAutomationRun']>[0],
+  run: AutomationRun
+): void {
+  if (!automation.botId || !store.getBot || !store.recordBotResponsibilityRun) {
+    return
+  }
+  const bot = store.getBot(automation.botId)
+  const responsibility = bot?.responsibilities.find(
+    (candidate) =>
+      candidate.kind === 'scheduled' &&
+      candidate.trigger.kind === 'scheduled' &&
+      candidate.trigger.automationId === automation.id
+  )
+  if (!responsibility) {
+    return
+  }
+  store.recordBotResponsibilityRun({
+    botId: automation.botId,
+    responsibilityId: responsibility.id,
+    automationId: automation.id,
+    automationRunId: run.id,
+    startedAt: run.startedAt ?? run.createdAt,
+    endedAt: null,
+    recipe: responsibility.recipe,
+    hostObservation: null
+  })
+}
+
 export type AutomationRunWriter = {
   createRun: Store['createAutomationRun']
   updateRun: Store['updateAutomationRun']
@@ -28,6 +58,7 @@ export function createAutomationRunWriter(
   return {
     createRun: (automation, scheduledFor, trigger): AutomationRun => {
       const run = store.createAutomationRun(automation, scheduledFor, trigger)
+      recordBotRun(store, automation, run)
       announce(automation.id, 'run')
       return run
     },

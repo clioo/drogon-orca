@@ -36,6 +36,7 @@ export type AutomationListItemSelector =
 
 export type AutomationListItem = {
   automationId: string
+  botId?: string
   selector: AutomationListItemSelector
   usageSummary?: AutomationUsageSummary | null
 }
@@ -252,7 +253,8 @@ export function projectAutomationList(
     scopedAutomations.push(automation)
     items.push({
       automationId: automation.id,
-      selector
+      selector,
+      ...(automation.botId ? { botId: automation.botId } : {})
     })
   }
   // Keep usage lookups after projection, matching the previous staged pipeline's ordering.

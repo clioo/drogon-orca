@@ -24,7 +24,7 @@ const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
 const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
-const DrogonProductSectionPage = lazy(() => import('../components/drogon/DrogonProductSectionPage'))
+const BotsPage = lazy(() => import('../components/bots/BotsPage'))
 const MeetingsPage = lazy(() => import('../components/meetings/MeetingsPage'))
 const Terminal = lazy(() => import('../components/Terminal'))
 
@@ -78,7 +78,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}
-      {activeView === 'bots' ? <DrogonProductSectionPage section={activeView} /> : null}
+      {activeView === 'bots' ? <BotsPage /> : null}
       {activeView === 'meetings' ? <MeetingsPage /> : null}
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
         <WorktreeCreationPanel
