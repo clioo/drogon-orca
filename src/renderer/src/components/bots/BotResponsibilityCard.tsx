@@ -39,12 +39,12 @@ export function BotResponsibilityCard({
               ) : null}
             </CardTitle>
             <CardDescription className="mt-2">
-              {bot.displayIdentity.title ?? 'Persistent Drogon identity'}
+              {bot.displayIdentity.title ?? bot.instructions || 'Ready for a purpose'}
               {bot.displayIdentity.handle ? ` · @${bot.displayIdentity.handle}` : ''}
             </CardDescription>
             <Button className="mt-3" variant="outline" size="sm" onClick={onLaunch}>
               <Play />
-              Launch session
+              Open session
             </Button>
           </div>
           <Button variant="ghost" size="sm" onClick={onDelete}>
@@ -67,7 +67,7 @@ export function BotResponsibilityCard({
           <div>
             <p className="text-xs text-muted-foreground">Session</p>
             <p className="mt-1 font-medium">
-              {bot.currentSession ? 'Active and rotatable' : 'No session yet'}
+              {bot.currentSession ? 'Session linked' : 'No session yet'}
             </p>
           </div>
         </div>
@@ -98,9 +98,7 @@ export function BotResponsibilityCard({
                 </Button>
               ) : (
                 <span className="text-muted-foreground">
-                  {responsibility.trigger.kind === 'reactive' && responsibility.trigger.event
-                    ? `Waiting for ${responsibility.trigger.event}`
-                    : 'Event adapter not connected'}
+                  Event adapter not connected
                 </span>
               )}
             </div>
@@ -110,7 +108,7 @@ export function BotResponsibilityCard({
             Add responsibility
           </Button>
         </div>
-        <div className="border-t border-border pt-4">
+        {botHistory.length ? <div className="border-t border-border pt-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium">Responsibility history</p>
@@ -139,7 +137,7 @@ export function BotResponsibilityCard({
               ))}
             </div>
           ) : null}
-        </div>
+        </div> : null}
       </CardContent>
     </Card>
   )

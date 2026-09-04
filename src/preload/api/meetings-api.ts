@@ -5,6 +5,7 @@ import type {
 } from '../../shared/drogon-meeting-contract'
 
 export type MeetingsApi = {
+  selectRoot?: (args?: { harnessPolicy?: DrogonHarnessModelPolicy }) => Promise<WriteThatDownMeetingsSnapshot | null>
   list: (args?: {
     harnessPolicy?: DrogonHarnessModelPolicy
   }) => Promise<WriteThatDownMeetingsSnapshot>

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { app, dialog, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import {
   buildDrogonMeetingWorkspace,
@@ -10,6 +10,7 @@ import {
 } from '../../shared/drogon-meeting-contract'
 import type { TuiAgent } from '../../shared/tui-agent'
 import { isTuiAgent } from '../../shared/tui-agent-config'
+import { readMeetingTranscriptRoot, saveMeetingTranscriptRoot } from './meeting-transcript-root'
 import { notifyReposChanged } from '../ipc/repos/repos-changed-notification'
 import { isTrustedUIRenderer } from '../ipc/ui'
 import { buildWriteThatDownAvailability } from './write-that-down-availability'
@@ -42,6 +43,7 @@ export type WriteThatDownBridgeOptions = {
   maxTranscriptBytes?: number
   fileSystem?: BridgeFileSystem
   store?: MeetingWorkspaceStore
+  transcriptRoot?: () => string | null
 }
 
 const DEFAULT_HARNESS_POLICY = selectDrogonHarnessModelPolicy({ defaultTuiAgent: 'codex' })
@@ -83,7 +85,7 @@ export function createWriteThatDownBridge(options: WriteThatDownBridgeOptions = 
       isInstalled(),
       readWriteThatDownConfiguration(fileSystem, homeDirectory, configPath, environment)
     ])
-    const transcriptRoot = configuration.outputDir
+    const transcriptRoot = options.transcriptRoot?.() ?? configuration.outputDir
     const transcriptRootState = await inspectReadableDirectory(fileSystem, transcriptRoot)
     const [model, transcripts] = await Promise.all([
       inspectWriteThatDownModel(fileSystem, configuration, homeDirectory),
@@ -159,9 +161,21 @@ export function registerWriteThatDownBridgeHandlers(
   mainWindow: BrowserWindow,
   store: MeetingWorkspaceStore
 ): void {
-  const bridge = createWriteThatDownBridge({ store })
+  const rootConfigPath = () => join(app.getPath('userData'), 'drogon-meetings.json')
+  const bridge = createWriteThatDownBridge({ store, transcriptRoot: () => readMeetingTranscriptRoot(rootConfigPath()) })
   ipcMain.removeHandler('meetings:list')
   ipcMain.removeHandler('meetings:mount')
+  ipcMain.removeHandler('meetings:select-root')
+  ipcMain.handle('meetings:select-root', async (event, rawArgs: unknown) => {
+    assertTrustedMeetingSender(event)
+    const args = ListArgsSchema.parse(rawArgs ?? {})
+    const selected = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose transcript folder', buttonLabel: 'Use folder', properties: ['openDirectory']
+    })
+    if (selected.canceled || !selected.filePaths[0]) return null
+    saveMeetingTranscriptRoot(rootConfigPath(), selected.filePaths[0])
+    return bridge.listMeetings(args?.harnessPolicy)
+  })
   ipcMain.handle('meetings:list', (event, rawArgs: unknown) => {
     assertTrustedMeetingSender(event)
     const args = ListArgsSchema.parse(rawArgs ?? {})

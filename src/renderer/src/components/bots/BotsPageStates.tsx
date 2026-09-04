@@ -21,8 +21,7 @@ export function BotsEmptyState({ onCreate }: { onCreate: () => void }): React.JS
       <Bot className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden />
       <p className="text-sm font-medium text-foreground">No Bots yet</p>
       <p className="mx-auto mt-1 max-w-lg text-sm leading-6 text-muted-foreground">
-        Create a persistent identity with its own instructions, memories, harness policy, and
-        responsibilities.
+        Give a character a purpose. Its identity and memory stay with you across sessions.
       </p>
       <Button className="mt-4" onClick={onCreate}>
         <Plus />

@@ -9,6 +9,7 @@ import type {
 } from '../../../../shared/drogon-bot-contract'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { isTuiAgent } from '../../../../shared/tui-agent-config'
+import { drogonBotDisplayName } from '../../../../shared/drogon-bot-characters'
 import {
   EMPTY_BOT_FORM,
   EMPTY_RESPONSIBILITY_FORM,
@@ -80,12 +81,14 @@ export function useBotsPageController(props: BotsPageControllerProps) {
         !(event.target instanceof HTMLInputElement) &&
         !(event.target instanceof HTMLTextAreaElement)
       ) {
-        closeBotsPage()
+        if (showBotForm) setShowBotForm(false)
+        else if (showResponsibilityForm) setShowResponsibilityForm(false)
+        else closeBotsPage()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [closeBotsPage])
+  }, [closeBotsPage, showBotForm, showResponsibilityForm])
 
   const harnesses = useMemo<readonly TuiAgent[]>(
     () => snapshot?.availableHarnesses ?? [],
@@ -101,6 +104,7 @@ export function useBotsPageController(props: BotsPageControllerProps) {
     snapshot?.bots.find((bot) => bot.id === selectedBotId) ?? snapshot?.bots[0] ?? null
 
   const createBot = async (): Promise<void> => {
+    if (busy) return
     if (!harnesses.includes(botForm.harness)) {
       setActionError('Install or refresh a supported harness before creating a Bot.')
       return
@@ -108,14 +112,14 @@ export function useBotsPageController(props: BotsPageControllerProps) {
     setBusy(true)
     setActionError(null)
     try {
-      await (props.createBot ?? ((input) => window.api.bots.create(input)))({
+      const created = await (props.createBot ?? ((input) => window.api.bots.create(input)))({
         characterPreset: botForm.preset,
         displayIdentity: {
-          displayName: botForm.displayName,
+          displayName: drogonBotDisplayName(botForm.displayName, botForm.preset),
           handle: botForm.handle || null,
           title: botForm.title || null
         },
-        harnessPolicy: { defaultHarness: botForm.harness, explicitModel: null },
+        harnessPolicy: { defaultHarness: botForm.harness, explicitModel: botForm.model.trim() || null },
         instructions: botForm.instructions,
         memories: botForm.memories
           .split('\n')
@@ -124,6 +128,7 @@ export function useBotsPageController(props: BotsPageControllerProps) {
         responsibilities: [],
         currentSession: null
       })
+      setSelectedBotId(created.id)
       setShowBotForm(false)
       setBotForm({ ...EMPTY_BOT_FORM, harness: harnesses[0] ?? botForm.harness })
       await load()

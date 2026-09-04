@@ -29,6 +29,7 @@ import {
   getCrashReportSubmitWarningNotice
 } from './crash-report-submit-notice'
 import { useCrashReportCopy } from './use-crash-report-copy'
+import { DROGON_PRODUCT_MODE } from '../../../../shared/drogon-product-mode'
 
 function formatSummary(report: CrashReportRecord): string {
   if (isReactErrorBoundaryReport(report)) {
@@ -45,8 +46,8 @@ function getDialogTitle(report: CrashReportRecord | null): string {
     return 'Report a crash'
   }
   return report && isReactErrorBoundaryReport(report)
-    ? 'Orca hit a recoverable UI error'
-    : 'Orca closed unexpectedly'
+    ? `${DROGON_PRODUCT_MODE.displayName} hit a recoverable UI error`
+    : `${DROGON_PRODUCT_MODE.displayName} closed unexpectedly`
 }
 
 function getDialogDescription(report: CrashReportRecord | null): string {
@@ -64,7 +65,7 @@ function getNotesPlaceholder(report: CrashReportRecord | null): string {
   }
   return report && isReactErrorBoundaryReport(report)
     ? 'Optional: what were you doing before this UI error?'
-    : 'Optional: what were you doing before Orca closed?'
+    : `Optional: what were you doing before ${DROGON_PRODUCT_MODE.displayName} closed?`
 }
 
 type CrashReportDialogSurfaceProps = {
