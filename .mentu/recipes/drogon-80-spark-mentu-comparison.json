@@ -1,6 +1,6 @@
 {
   "name": "drogon-80-spark-mentu-comparison",
-  "description": "DRAFT, review and approval pending. After session acceptance, compare the same Pi and local Spark model on one frozen difficult synthetic repair task, with and without real Mentu. All inference exclusively on Spark. Equal bounded budgets, deterministic evaluation, no paid model judge, no repeated attempts without discussion.",
+  "description": "APPROVED; see session-mentu-approval.md. After session acceptance, compare the same Pi and local Spark model on one frozen difficult synthetic repair task, with and without real Mentu. All inference exclusively on Spark. Equal generous budgets: 128 requests and 90 minutes per arm. Deterministic evaluation, no paid model judge, no hidden repeated attempts.",
   "type": "sequence",
   "backend": "shell",
   "steps": [
@@ -35,7 +35,7 @@
           ".mentu/reports/spark-mentu-comparison/"
         ]
       },
-      "timeout": 2500,
+      "timeout": 11000,
       "max_retries": 0,
       "max_output_bytes": 2000000
     },

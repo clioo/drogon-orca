@@ -6,8 +6,26 @@ de 2026 en la conversación de trabajo de Drogon.
 Alcance: recipe `drogon-70-session-mentu-experience` y su comparación dependiente
 `drogon-80-spark-mentu-comparison`, con los planes y presupuestos ya revisados.
 La implementación puede usar Codex. Toda inferencia de aceptación local y de
-la comparación se limita a Pi y la DGX Spark. No se autoriza publicar PRs,
-crear forks o sustituir el runtime de Mentu sin discutir el cambio concreto.
+la comparación se limita a Pi y la DGX Spark.
+
+Ampliación aprobada el mismo día: «los PRs de mentu deben estar bien
+justificados y en inglés, hazlo, apruebo [...] setea tu goal para no estar
+dándote aprobaciones». Autoriza implementar las cinco mejoras propuestas,
+crear el fork necesario, abrir PRs en inglés con pruebas y justificación,
+integrar una revisión local fijada y continuar implementación y validación.
+No autoriza fusionar PRs ni descartar datos del usuario.
+El objetivo completo quedó activo; no se piden aprobaciones repetidas dentro
+de este alcance. Esta aprobación no sustituye la evidencia técnica pendiente.
+
+Ampliación posterior: «recuerda que puedes abusar de los tokens de la spark,
+no escatimes con ellos». Se aumenta el presupuesto local para permitir trabajo
+real: aceptación hasta 16 solicitudes, 2.048 tokens de salida por solicitud y
+20 minutos; comparación hasta 128 solicitudes, 8.192 tokens de salida por
+solicitud y 90 minutos por condición. Los cuerpos de entrada se limitan a
+64 KiB por solicitud / 1 MiB acumulado en aceptación y 96 KiB / 12 MiB por
+condición en comparación. Concurrencia uno, sin fallback de pago ni reintentos
+ocultos. Son techos, no un requisito de gastar todos los tokens; no se altera
+la igualdad de condiciones ni se repite hasta obtener un ganador.
 
 Se preparó un worktree exclusivo en la rama `codex/mentu-session-approved`.
 Su punto de partida conserva los 33 archivos pendientes del checkout original;

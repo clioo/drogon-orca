@@ -16,19 +16,19 @@ implementation recipe or its policy to make it pass.
 Also read .mentu/prompts/drogon/74-spark-mentu-comparison-harness.md and build
 that post-acceptance experiment harness under its declared paths. It has a
 separate policy and must not execute Spark requests during this step. Include
-its no-network tests in deterministic validation; do not expand the six-call
+its no-network tests in deterministic validation; do not expand the 16-call
 session smoke budget or confuse experimental quality scores with UI acceptance.
 
 Reuse the current Pi harness and process APIs and follow the approved upstream
-assessment. The installed runner has no native pi adapter: assess a native
-Mentu adapter or existing upstream capability before proposing a temporary
-shell bridge. Do not impose the workaround, invent a backend or label a direct
+assessment. The tested pinned runtime in .mentu/mentu-runtime-lock.json has a
+native Pi adapter and request-level budgets. Read its integrated validation
+report and use it, not the older global Homebrew runtime. Do not invent a backend or label a direct
 HTTP request Pi. New gaps require updating the declared upstream reports,
 marking needs-maintainer-decision and discussing the proposed PR before
 continuing dependent work. Any tool-using Pi child
 belongs to the approved execution host. Keep provider configuration per test
 process/profile, without rewriting the user's global models/auth files. Do not
-fork or install a different Mentu runtime without separate approval.
+fork or install an unrelated runtime; the documented pinned revision is already approved.
 
 Create tests/e2e/drogon-session-mentu.spec.ts and
 tests/e2e/drogon-session-mentu-spark.spec.ts, reusing existing fixtures. Neither
@@ -52,8 +52,8 @@ tool over a tiny fixture. Verify the resulting artifact deterministically and
 assert that the same real run is visible in panel and tab. A no-tools echo alone
 does not satisfy the final case. Never use fake harness scripts in this phase.
 
-Enforce at most six inference requests total, one concurrent, zero automatic
-retries, at most 256 output tokens and 32 KiB request input, and a ten-minute
+Enforce at most 16 inference requests total, one concurrent, zero automatic
+retries, at most 2048 output tokens and 64 KiB request input (1 MiB cumulative), and a twenty-minute
 overall deadline. Use an isolated counted/allowlisted test transport or another
 demonstrably enforced mechanism for BOTH probes and the Pi child. It may only
 forward to the configured Spark model endpoint. No cloud fallback or inherited
@@ -61,7 +61,8 @@ paid-provider credentials. Prove with local tests that excess requests, retries,
 wrong models and other providers are refused before forwarding. If current Pi
 cannot be constrained or observed, report BLOCKED rather than bypassing limits.
 
-Record forbidden load/stress/token-abuse scenarios as SKIPPED_LOCAL_SPARK.
+The user authorized generous Spark consumption; do not skip normal agent work
+as token abuse. Record load/stress/max-context scenarios as SKIPPED_LOCAL_SPARK.
 On a failed live prerequisite, preserve the failure evidence and stop. Do not
 retry the live phase automatically. Tests that could write product files run
 only in disposable fixtures; no actual PR comments, Bot schedules or external

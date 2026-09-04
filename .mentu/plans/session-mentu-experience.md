@@ -177,9 +177,10 @@ No marcar estas pruebas como validación de un modelo real.
 - Verificar el artefacto resultante de forma determinista y mostrar su run ID
   real en panel y pestaña. No falsear el harness ni sustituir el último caso por
   mocks, contratos o una llamada de chat independiente.
-- Límite total: seis solicitudes de inferencia como máximo, una concurrente,
-  cero reintentos automáticos, hasta 256 tokens de salida por solicitud y
-  entrada acotada a 32 KiB por solicitud. Tiempo máximo del conjunto: diez minutos.
+- Límite total: 16 solicitudes de inferencia como máximo, una concurrente,
+  cero reintentos automáticos, hasta 2.048 tokens de salida por solicitud y
+  entrada acotada a 64 KiB por solicitud / 1 MiB acumulado. Tiempo máximo del
+  conjunto: veinte minutos. Ampliación autorizada en el registro de aprobación.
   El límite de salida no es un presupuesto total de tokens; registrar consumo
   solo cuando el proveedor lo informe. Usar fixture mínimo y desactivar
   razonamiento adicional cuando el backend realmente lo soporte.
@@ -187,7 +188,8 @@ No marcar estas pruebas como validación de un modelo real.
   observar o limitar una ruta, bloquearla; no afirmar que está protegida.
 - Si falla salud, autenticación, catálogo, chat o Pi: registrar bloqueo y detener
   las inferencias. Nada de fallback a nube ni recuperación exploratoria automática.
-- Abuso/agotamiento de tokens, contexto máximo, benchmark, carga, stress,
+- Se permite el consumo amplio autorizado, sin obligación de agotarlo.
+  Contexto máximo, benchmark fuera de la comparación aprobada, carga, stress,
   concurrencia de modelos y tormentas de reintentos: `SKIPPED_LOCAL_SPARK`.
 
 ### Evidencia de cierre

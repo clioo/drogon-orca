@@ -1,6 +1,16 @@
-# Mentu en sesión: ejecución iniciada, decisión upstream pendiente
+# Mentu en sesión: mejoras upstream aprobadas y en implementación
 
-Estado: **BLOCKED — requiere una decisión del maintainer**.
+Estado: **IN PROGRESS — autorización upstream concedida**.
+
+El usuario aprobó explícitamente los PRs, su redacción en inglés y la revisión
+local fijada. Se creó el fork `clioo/mentu-recipes`; la base upstream
+`0e9f3d6c04597babb9c4543f92eeee4228662f27` pasa sus 42 pruebas. Ya está abierto
+el [PR de aprobación y recuperación](https://github.com/mentu-ai/mentu-recipes/pull/8),
+con 60 pruebas locales pasando, y el [PR de Pi y límites](https://github.com/mentu-ai/mentu-recipes/pull/9)
+con 56 pruebas. La revisión combinada instalada de forma aislada pasa 76 pruebas;
+las cinco carencias upstream están resueltas para continuar la implementación.
+Eso no completa la UI ni su aceptación. La evaluación que sigue documenta
+el punto en que se detuvo la primera ejecución, no una nueva solicitud de permiso.
 
 La aprobación del usuario permitió ejecutar la recipe real en un worktree
 aislado. El chequeo inicial pasó y la evaluación upstream terminó con cinco
@@ -10,22 +20,22 @@ con modelos locales. No se hizo inferencia en Spark durante esta ejecución.
 
 ## Decisión propuesta
 
-Preparar tres PRs en `mentu-ai/mentu-recipes`, con contratos aditivos y pruebas:
+Se agrupan las mejoras en dos PRs en `mentu-ai/mentu-recipes`, con contratos
+aditivos y pruebas. Aprobación y recuperación se revisan juntas porque una
+reanudación no puede eludir la garantía de ejecución aprobada:
 
 | Entrega | Alcance | Criterio principal |
 | --- | --- | --- |
-| Aprobación y ejecución única | Plan resuelto ligado a la aprobación; admisión e idempotencia en el host. | Un cambio invalida la aprobación y una solicitud repetida no duplica trabajo. |
+| Aprobación, ejecución única y recuperación | Plan resuelto ligado a la aprobación; idempotencia, huellas e identidad padre/hijo. | Un cambio invalida la aprobación; repetir o reanudar no duplica trabajo completado. |
 | Pi y límites verificables | Adaptador explícito de Pi, proveedor/modelo exactos y presupuestos compartidos. | Cada petición real queda acotada antes de enviarse; sin fallback a nube. |
-| Recuperación segura | Huellas de entradas, intentos y relaciones padre/hijo persistentes. | Reanudar no cambia lo aprobado ni repite silenciosamente un hijo completado. |
 
 Recomiendo mantener compatible la ejecución legacy y usar el nuevo modo
 controlado en Drogon. No añadir el Commitment Protocol, un ledger, un segundo
 scheduler ni nuevos servicios remotos como parte de estos cambios.
 
-La autorización pendiente incluye implementar y abrir esos PRs, y probar una
-revisión local fijada antes de retomar Drogon. No se publica ni instala nada
-upstream hasta obtenerla. La aprobación previa del plan no se registra como
-aprobación de estas propuestas nuevas.
+La nueva autorización incluye implementar y abrir esos PRs, y probar una
+revisión local fijada antes de retomar Drogon. El informe estructurado se
+actualizará únicamente cuando existan cambios integrados y pruebas reales.
 
 ## Precisiones de la revisión del informe
 
@@ -47,9 +57,9 @@ aprobación de estas propuestas nuevas.
 - Los estados `live`, `unverifiable`, `exited` son el contrato de host de Drogon,
   no una capacidad remota ya implementada por el runner público de Mentu.
   El runner instalado es macOS; rutas no soportadas deben seguir no disponibles.
-- Los dos presupuestos aprobados permanecen separados: seis solicitudes para
-  aceptación y hasta dieciséis por condición para la comparación posterior.
-  No se amplían para hacer pasar una prueba.
+- El usuario amplió expresamente los presupuestos: 16 solicitudes para
+  aceptación y hasta 128 por condición para la comparación posterior. Siguen
+  separados e iguales entre condiciones; no cambian después de ver resultados.
 
 ## Evidencia revisada
 

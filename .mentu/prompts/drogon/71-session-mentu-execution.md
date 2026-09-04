@@ -1,5 +1,14 @@
 Implement real authorization and execution for the session-native Mentu surface.
 
+The user approved upstream changes and installation; see the approval record
+and upstream-integrated-validation.md under .mentu/reports. The tested pinned
+runtime is specified in .mentu/mentu-runtime-lock.json and is on this recipe's
+explicit process PATH. Do not select a workspace-provided binary implicitly.
+Bind approval to the actual runner/Pi executable identities and the selected
+profile/explicit skill snapshots, in addition to the runner plan. The upstream
+digest does not freeze arbitrary tool-readable files. Preserve the runtime pin
+in the eventual packaged launch without replacing the user's global Mentu.
+
 Read AGENTS.md, docs/STYLEGUIDE.md, .mentu/plans/session-mentu-experience.md,
 docs/reference/ssh-execution-boundary.md and
 docs/reference/remote-wire-compatibility.md. Use the installed official Mentu

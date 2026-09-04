@@ -1,6 +1,24 @@
 # Session Mentu upstream assessment
 
-Status: **needs-maintainer-decision**
+Status: **clear for downstream implementation**, following the recorded approval.
+
+The five upstream gaps below were resolved in the isolated installed revision
+`6d111cd0e31daf98717cb490cd1ead971f0bdb54`, composing PRs #8 and #9 without merging
+upstream. See [integrated validation](upstream-integrated-validation.md),
+[actual test output](upstream-integrated-tests.txt), and the runtime lock file.
+All 76 combined tests passed, including real Pi against deterministic providers.
+The installed binary hash matches the lock. No live model acceptance is claimed.
+
+Drogon's UI, application-side profile/runtime binding and final acceptance
+remain implementation work. The runner is local macOS only, does not freeze
+arbitrary tool-readable files, and is not an OS sandbox. The user also expanded
+Spark budgets; the current limits are in the approved plans and approval record.
+
+## Original assessment, retained as historical rationale
+
+The remainder records the initial 0.3.0 assessment before the approval and PRs.
+Its statements about pending decisions or absent implementations are historical,
+not the current execution status. The structured report includes each resolution.
 
 This is an upstream capability assessment for the session experience. It is not a
 Commitment Protocol record, cryptographic proof of consent, or an implementation

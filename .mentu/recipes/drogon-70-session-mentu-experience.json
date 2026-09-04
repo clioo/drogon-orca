@@ -1,6 +1,6 @@
 {
   "name": "drogon-70-session-mentu-experience",
-  "description": "DRAFT, explicit approval required. Assess Mentu upstream gaps with the maintainer, implement session sidebar/+ integration and authorization, verify real bounded Pi/Spark acceptance, then run the matched Spark-only comparison. Unresolved upstream gaps block dependent work. Codex implements; all comparison inference stays on Spark. Bots chat/events excluded.",
+  "description": "APPROVED; see session-mentu-approval.md. Assess Mentu upstream gaps, implement session sidebar/+ integration and authorization, verify real Pi/Spark acceptance, then run the matched Spark-only comparison with the expanded approved budget. Unverified upstream gaps block dependent work. Codex implements; all comparison inference stays on Spark. Bots chat/events excluded.",
   "type": "sequence",
   "backend": "shell",
   "steps": [
@@ -229,7 +229,7 @@
           ".mentu/reports/session-mentu/"
         ]
       },
-      "timeout": 660,
+      "timeout": 1320,
       "max_retries": 0,
       "max_output_bytes": 2000000
     },
@@ -289,7 +289,7 @@
           ".mentu/reports/spark-mentu-comparison/"
         ]
       },
-      "timeout": 3600,
+      "timeout": 12000,
       "max_retries": 0,
       "max_output_bytes": 2000000
     }

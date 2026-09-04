@@ -1,5 +1,9 @@
 Implement the session-native Mentu surface, not a Bot profile or new app shell.
 
+The existing upstream decisions are approved: read the approval record and
+upstream-integrated-validation.md under .mentu/reports. Do not reopen those
+same five decisions; the tested pinned revision is in .mentu/mentu-runtime-lock.json.
+
 Read AGENTS.md, docs/STYLEGUIDE.md, PRODUCT.md, the official installed
 writing-recipes and mentu-navigator skills, and
 .mentu/plans/session-mentu-experience.md completely. This plan is the acceptance

@@ -1,5 +1,13 @@
 Assess Mentu extension needs before implementing the session experience.
 
+Execution update: the user approved upstream work and generous Spark budgets.
+Read .mentu/reports/session-mentu-approval.md, upstream-integrated-validation.md
+in that reports directory, and .mentu/mentu-runtime-lock.json first. The five
+previous gaps have implemented, tested local resolutions. Reuse that evidence;
+do not repeat broad repository research or ask again for the recorded approval.
+Verify the pinned binary, exact revision and focused contracts. Product UI
+acceptance is still pending and must not be claimed by this assessment.
+
 Read AGENTS.md, .mentu/plans/session-mentu-experience.md and the installed
 official Mentu writing-recipes, reading-run-records and navigator skills.
 Investigate the current installed capabilities and official upstream source;

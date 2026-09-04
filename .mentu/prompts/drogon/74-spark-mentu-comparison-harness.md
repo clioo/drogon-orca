@@ -2,7 +2,7 @@ Build the deterministic paired-experiment harness; do not run inference here.
 
 Read .mentu/plans/spark-mentu-comparison.md completely and use the official
 Mentu writing-recipes and reading-run-records skills plus Electron/Playwright
-CDP. This is a post-acceptance experiment, not the six-call smoke test. Its
+CDP. This is a post-acceptance experiment, not the 16-call smoke test. Its
 limited benchmark exception is authorized only for this comparison.
 
 Deliver config/scripts/drogon-spark-mentu-comparison.mjs with prepare, run,

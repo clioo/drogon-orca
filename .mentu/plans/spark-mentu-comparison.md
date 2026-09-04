@@ -1,9 +1,9 @@
 # Comparación local: con Mentu y sin Mentu
 
-Estado: **diseño; no ejecutado**. El usuario solicitó ejecutar esta comparación
+Estado: **aprobado; no ejecutado**. El usuario solicitó ejecutar esta comparación
 después de completar y verificar la integración de Mentu en la sesión. No se
-adelanta a esa dependencia ni autoriza iniciar el plan de implementación que
-sigue pendiente de aprobación. Recipe independiente:
+adelanta a esa dependencia. La aprobación y ampliación de presupuesto están
+registradas en `.mentu/reports/session-mentu-approval.md`. Recipe independiente:
 `drogon-80-spark-mentu-comparison`, también enlazada al final de la recipe 70.
 
 ## Pregunta
@@ -67,26 +67,27 @@ de caché/temperatura; no afirmar que la inferencia sea determinista.
 
 ## Presupuesto específico, igual por brazo
 
-- Hasta dieciséis solicitudes de inferencia, una concurrente y veinte minutos.
-- Hasta 1.536 tokens de salida por solicitud; cuerpo de entrada de hasta 64 KiB
-  por solicitud y 512 KiB acumulados. Registrar tokens reales si se informan;
+- Hasta 128 solicitudes de inferencia, una concurrente y 90 minutos.
+- Hasta 8.192 tokens de salida por solicitud; cuerpo de entrada de hasta 96 KiB
+  por solicitud y 12 MiB acumulados. Registrar tokens reales si se informan;
   los límites de bytes no equivalen a un límite exacto de tokens de entrada.
-- El contador del brazo Mentu es global a todos sus pasos y sesiones, no dieciséis
+- El contador del brazo Mentu es global a todos sus pasos y sesiones, no 128
   solicitudes nuevas por paso. Los reintentos/autocorrecciones del agente consumen
   ese mismo presupuesto. Cero reintentos automáticos de transporte o del runner.
 - Mantener presupuesto persistente al reiniciar, bloquear solicitudes excedidas
   antes de enviarlas y prohibir cualquier endpoint/modelo distinto del acordado.
 - Salud/catálogo no consumen inferencia. Como máximo una comprobación breve
-  adicional compartida de chat, contada por separado; techo del piloto: treinta
-  y tres solicitudes de inferencia. No recalentar con llamadas ocultas.
+  adicional compartida de chat, contada por separado; techo del piloto: 257
+  solicitudes de inferencia. No recalentar con llamadas ocultas.
 - Al agotar presupuesto: conservar resultado parcial y medirlo como tal. No
   aumentar límites, cambiar modelo ni repetir el piloto hasta obtener un ganador.
 - Sin máximo contexto, pruebas de capacidad, carga, stress, tormentas de reintentos
   ni uso simultáneo del modelo. No cambiar configuración global del usuario.
 
-Esta es una excepción concreta a la prohibición anterior de benchmarks en
-Spark, solicitada posteriormente por el usuario. No cambia los límites del
-smoke test de la integración ni autoriza otros benchmarks.
+El usuario aprobó expresamente un presupuesto generoso en Spark el 4 de
+septiembre de 2026. Sustituye los antiguos límites de 16 solicitudes y 1.536
+tokens de salida; no obliga a agotarlos ni autoriza otros benchmarks. La
+aceptación tiene su propio presupuesto, ampliado por la misma instrucción.
 
 ## Evaluación sin un juez de IA
 
