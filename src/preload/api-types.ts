@@ -36,6 +36,7 @@ import type { BitbucketApi, HostedReviewApi } from './api/hosted-review-api'
 import type { JiraApi } from './api/jira-api'
 import type { LinearApi } from './api/linear-api'
 import type { MobileApi } from './api/mobile-api'
+import type { MeetingsApi } from './api/meetings-api'
 import type { MentuApi } from './api/mentu-api'
 import type { NativeChatApi } from './api/native-chat-api'
 import type { OnboardingApi, StarNagApi } from './api/onboarding-api'
@@ -152,6 +153,7 @@ export type PreloadApi = {
   plugins: PluginsApi
   agentStatus: AgentStatusApi
   mobile: MobileApi
+  meetings: MeetingsApi
   speech: SpeechApi
   mentu: MentuApi
 }
