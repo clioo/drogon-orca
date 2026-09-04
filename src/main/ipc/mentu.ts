@@ -1,0 +1,57 @@
+import { ipcMain } from 'electron'
+import { mentuRuntime } from '../mentu/mentu-runtime'
+import { isTrustedUIRenderer } from './ui'
+import type {
+  MentuCheckRequest,
+  MentuDoctorRequest,
+  MentuRecipeReference,
+  MentuResumeRequest,
+  MentuRetryStepRequest,
+  MentuRunRequest,
+  MentuWorkspaceTarget
+} from '../../shared/mentu-recipe-contract'
+
+function handleMentuIpc<Args extends unknown[], Result>(
+  channel: string,
+  listener: (...args: Args) => Result
+): void {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!isTrustedUIRenderer(event.sender)) {
+      throw new Error('Unauthorized Mentu IPC sender')
+    }
+    return listener(...(args as Args))
+  })
+}
+
+export function registerMentuHandlers(): void {
+  const channels = [
+    'mentu:capability',
+    'mentu:listRecipes',
+    'mentu:loadRecipe',
+    'mentu:check',
+    'mentu:doctor',
+    'mentu:run',
+    'mentu:resume',
+    'mentu:retryStep',
+    'mentu:readRun'
+  ] as const
+  for (const channel of channels) {
+    ipcMain.removeHandler(channel)
+  }
+
+  handleMentuIpc('mentu:capability', (target?: MentuWorkspaceTarget) =>
+    mentuRuntime.detectCapability(target)
+  )
+  handleMentuIpc('mentu:listRecipes', (target: MentuWorkspaceTarget) =>
+    mentuRuntime.discoverRecipes(target)
+  )
+  handleMentuIpc('mentu:loadRecipe', (args: MentuRecipeReference) =>
+    mentuRuntime.loadRecipe(args.workspace, args.recipe)
+  )
+  handleMentuIpc('mentu:check', (args: MentuCheckRequest) => mentuRuntime.check(args))
+  handleMentuIpc('mentu:doctor', (args: MentuDoctorRequest) => mentuRuntime.doctor(args))
+  handleMentuIpc('mentu:run', (args: MentuRunRequest) => mentuRuntime.run(args))
+  handleMentuIpc('mentu:resume', (args: MentuResumeRequest) => mentuRuntime.resume(args))
+  handleMentuIpc('mentu:retryStep', (args: MentuRetryStepRequest) => mentuRuntime.retryStep(args))
+  handleMentuIpc('mentu:readRun', (args: MentuResumeRequest) => mentuRuntime.readRun(args))
+}

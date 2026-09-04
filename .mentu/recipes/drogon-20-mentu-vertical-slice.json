@@ -9,8 +9,14 @@
       "prompt_file": "drogon/20-mentu-runtime.md",
       "completion_keyword": "DROGON_MENTU_RUNTIME_COMPLETE",
       "expected_changes": [
+        "src/main/ipc/mentu.ts",
+        "src/main/ipc/register-core-handlers/register-core-handlers.ts",
+        "src/main/ipc/register-core-handlers/register-core-handlers.test.ts",
         "src/main/mentu/",
         "src/main/index.ts",
+        "src/main/runtime/rpc/methods/index.ts",
+        "src/main/runtime/rpc/methods/mentu.ts",
+        "src/preload/api-types.ts",
         "src/preload/api/mentu-*",
         "src/preload/index.ts",
         "src/shared/mentu-*"
