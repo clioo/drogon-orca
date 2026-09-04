@@ -30,7 +30,4 @@ export type BotsApi = {
     responsibilityRun: DrogonBotResponsibilityRun
     automationRun: AutomationRun | null
   }>
-  recordResponsibilityRun: (
-    input: Omit<DrogonBotResponsibilityRun, 'id'>
-  ) => Promise<DrogonBotResponsibilityRun>
 }

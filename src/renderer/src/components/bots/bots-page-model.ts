@@ -1,20 +1,24 @@
+import type { DrogonBotCharacterPreset } from '../../../../shared/drogon-bot-contract'
+import { drogonBotCharacterGuidance } from '../../../../shared/drogon-bot-prompt'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 
 export const PRESETS = [
   { value: 'none', label: 'No character preset' },
   { value: 'arya', label: 'Arya-inspired' },
   { value: 'tyrion', label: 'Tyrion-inspired' },
-  { value: 'samwell', label: 'Samwell-inspired' },
-  { value: 'daenerys', label: 'Daenerys-inspired' }
+  { value: 'jon-snow', label: 'Jon Snow-inspired' },
+  { value: 'daenerys', label: 'Daenerys-inspired' },
+  { value: 'varys', label: 'Varys-inspired' },
+  { value: 'ned-stark', label: 'Ned Stark-inspired' },
+  { value: 'samwell', label: 'Samwell-inspired' }
 ] as const
 
 export type BotForm = {
   displayName: string
   handle: string
   title: string
-  preset: (typeof PRESETS)[number]['value']
+  preset: DrogonBotCharacterPreset
   harness: TuiAgent
-  explicitModel: string
   instructions: string
   memories: string
 }
@@ -35,7 +39,6 @@ export const EMPTY_BOT_FORM: BotForm = {
   title: '',
   preset: 'none',
   harness: 'codex',
-  explicitModel: '',
   instructions: '',
   memories: ''
 }
@@ -48,4 +51,19 @@ export const EMPTY_RESPONSIBILITY_FORM: ResponsibilityForm = {
   projectId: '',
   rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
   dtstart: ''
+}
+
+export function applyBotCharacterPreset(
+  form: BotForm,
+  preset: DrogonBotCharacterPreset
+): Partial<BotForm> {
+  const knownGuidance = PRESETS.map((entry) => drogonBotCharacterGuidance(entry.value)).filter(
+    Boolean
+  )
+  const guidance = drogonBotCharacterGuidance(preset) ?? ''
+  const shouldApplyGuidance = !form.instructions.trim() || knownGuidance.includes(form.instructions)
+  return {
+    preset,
+    ...(shouldApplyGuidance ? { instructions: guidance } : {})
+  }
 }

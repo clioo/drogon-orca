@@ -12,6 +12,7 @@ import type { PersistedState } from '../../shared/persisted-state-types'
 import type { Store } from '../persistence'
 import type { WriteFlushBarrierOperations } from '../persistence/loading-store/write-flush-barriers'
 import { createAutomationRunWriter } from '../automations/automation-run-writer'
+import { resolveBotAutomationDispatchContext } from './bot-automation-dispatch-context'
 
 function makeBot() {
   const value = normalizeDrogonBot({
@@ -102,6 +103,30 @@ describe('Bot responsibility ownership', () => {
     expect(migrated.state.automations[0]).not.toHaveProperty('botId')
   })
 
+  it('repairs mismatched owners and drops responsibilities whose automation is gone', () => {
+    const secondBot = {
+      ...makeBot(),
+      id: 'bot-2',
+      responsibilities: [
+        {
+          ...makeBot().responsibilities[0],
+          id: 'responsibility-2',
+          trigger: { kind: 'scheduled' as const, automationId: 'missing-automation' }
+        }
+      ]
+    }
+    const migrated = migrateDrogonBotAutomationOwners({
+      bots: [makeBot(), secondBot],
+      automations: [{ ...automation, botId: 'bot-2' }],
+      automationRuns: [],
+      botResponsibilityRuns: []
+    })
+
+    expect(migrated.state.automations[0]).toMatchObject({ botId: 'bot-1' })
+    expect(migrated.state.bots?.[0]?.responsibilities).toHaveLength(1)
+    expect(migrated.state.bots?.[1]?.responsibilities).toHaveLength(0)
+  })
+
   it('persists a Bot mutation and rotates its session through the persistence domain', () => {
     const state = {
       bots: [],
@@ -136,7 +161,7 @@ describe('Bot responsibility ownership', () => {
     expect(flush).toHaveBeenCalled()
   })
 
-  it('creates one scheduled responsibility as an Orca-owned automation', async () => {
+  it('creates a scheduled responsibility as an Orca-owned automation', async () => {
     let currentBot = { ...makeBot(), responsibilities: [] }
     const automation = { id: 'automation-2' } as unknown as Automation
     const createAutomation = vi.fn(() => automation)
@@ -167,7 +192,8 @@ describe('Bot responsibility ownership', () => {
     expect(createAutomation).toHaveBeenCalledWith(
       expect.objectContaining({
         botId: 'bot-1',
-        agentId: 'codex'
+        agentId: 'codex',
+        prompt: expect.stringContaining('Persistent Drogon Bot identity')
       })
     )
     expect(result.responsibility.trigger).toEqual({
@@ -199,5 +225,100 @@ describe('Bot responsibility ownership', () => {
         hostObservation: null
       })
     )
+  })
+
+  it('closes Bot history when the linked automation reaches a final status', () => {
+    const responsibilityRun = {
+      id: 'bot-run-1',
+      botId: 'bot-1',
+      responsibilityId: 'responsibility-1',
+      automationId: 'automation-1',
+      automationRunId: 'run-1',
+      startedAt: 4,
+      endedAt: null,
+      recipe: null,
+      hostObservation: null
+    }
+    const recordBotResponsibilityRun = vi.fn()
+    const store = {
+      updateAutomationRun: vi.fn(
+        () => ({ ...run, status: 'completed' }) as unknown as AutomationRun
+      ),
+      listBotResponsibilityRuns: () => [responsibilityRun],
+      recordBotResponsibilityRun,
+      automationChangeSelector: vi.fn()
+    } as unknown as Store
+
+    createAutomationRunWriter(store, null).updateRun({ runId: 'run-1', status: 'completed' })
+
+    expect(recordBotResponsibilityRun).toHaveBeenCalledWith(
+      expect.objectContaining({ automationRunId: 'run-1', endedAt: expect.any(Number) })
+    )
+  })
+
+  it('refuses to manually fake execution of a reactive responsibility', async () => {
+    const reactiveBot = {
+      ...makeBot(),
+      responsibilities: [
+        {
+          ...makeBot().responsibilities[0],
+          kind: 'reactive' as const,
+          trigger: { kind: 'reactive' as const, event: 'pull-request.opened' }
+        }
+      ]
+    }
+    const service = new BotService({ getBot: () => reactiveBot } as unknown as Store, {
+      runNow: vi.fn()
+    })
+
+    await expect(service.runResponsibility('bot-1', 'responsibility-1')).rejects.toThrow(
+      'connected event adapter'
+    )
+  })
+
+  it('hydrates current Bot identity and memory into every scheduled dispatch', () => {
+    const currentBot = {
+      ...makeBot(),
+      instructions: 'Use the current standing instructions.',
+      memories: ['The release branch changed.']
+    }
+    const hydrated = resolveBotAutomationDispatchContext(
+      { getBot: () => currentBot },
+      { ...automation, botId: 'bot-1', prompt: 'stale prompt', agentId: 'claude' }
+    )
+
+    expect(hydrated.agentId).toBe('codex')
+    expect(hydrated.prompt).toContain('Use the current standing instructions.')
+    expect(hydrated.prompt).toContain('The release branch changed.')
+    expect(hydrated.prompt).toContain('Daily watch')
+  })
+
+  it('keeps scheduler history idempotent and rejects invented automation runs', () => {
+    const state = {
+      bots: [makeBot()],
+      automations: [{ ...automation, botId: 'bot-1' }],
+      automationRuns: [run],
+      botResponsibilityRuns: []
+    } as unknown as PersistedState
+    const persistence = new BotPersistence({ state }, {
+      flush: vi.fn()
+    } as unknown as WriteFlushBarrierOperations)
+    const input = {
+      botId: 'bot-1',
+      responsibilityId: 'responsibility-1',
+      automationId: 'automation-1',
+      automationRunId: 'run-1',
+      startedAt: 4,
+      endedAt: null,
+      recipe: null,
+      hostObservation: null
+    } as const
+
+    const first = persistence.recordBotResponsibilityRun(input)
+    expect(persistence.recordBotResponsibilityRun(input).id).toBe(first.id)
+    expect(persistence.listBotResponsibilityRuns()).toHaveLength(1)
+    expect(() =>
+      persistence.recordBotResponsibilityRun({ ...input, automationRunId: 'invented-run' })
+    ).toThrow('existing automation run')
   })
 })

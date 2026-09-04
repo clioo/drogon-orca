@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  assertAtMostOneScheduledResponsibility,
   normalizeDrogonBot,
   normalizeDrogonBotRecipeLink,
   linkDrogonBotMentuRun
 } from './drogon-bot-contract'
 import { rotateDrogonBotSession } from './drogon-bot-session'
+import { buildDrogonBotOperatingPrompt, drogonBotCharacterGuidance } from './drogon-bot-prompt'
+import { normalizeDrogonBotResponsibilityRun } from './drogon-bot-run-normalization'
 
 function bot() {
   const normalized = normalizeDrogonBot({
@@ -34,6 +35,21 @@ describe('Drogon Bot contract', () => {
     expect(normalized.characterPreset).toBe('tyrion')
   })
 
+  it('turns a character preset, standing instructions, and memory into real session context', () => {
+    const prompt = buildDrogonBotOperatingPrompt(bot(), {
+      name: 'Review architecture',
+      instructions: 'Identify the smallest safe change.',
+      kind: 'reactive',
+      recipe: null
+    })
+
+    expect(drogonBotCharacterGuidance('tyrion')).toContain('Strategic')
+    expect(prompt).toContain('Name: Archivist')
+    expect(prompt).toContain('Strategic, incisive')
+    expect(prompt).toContain('The team prefers small changes.')
+    expect(prompt).toContain('Review architecture')
+  })
+
   it('rotates a session without changing Bot identity', () => {
     const rotated = rotateDrogonBotSession(bot(), {
       sessionId: 'session-2',
@@ -46,7 +62,7 @@ describe('Drogon Bot contract', () => {
     expect(rotated.currentSession?.harness).toBe('claude')
   })
 
-  it('enforces one proactive scheduled responsibility', () => {
+  it('preserves multiple proactive responsibilities for one persistent Bot', () => {
     const responsibility = {
       id: 'r1',
       name: 'Daily',
@@ -58,9 +74,18 @@ describe('Drogon Bot contract', () => {
       createdAt: 1,
       updatedAt: 1
     }
-    expect(() =>
-      assertAtMostOneScheduledResponsibility([responsibility, { ...responsibility, id: 'r2' }])
-    ).toThrow('only one scheduled')
+    const normalized = normalizeDrogonBot({
+      ...bot(),
+      responsibilities: [
+        responsibility,
+        {
+          ...responsibility,
+          id: 'r2',
+          trigger: { kind: 'scheduled', automationId: 'a2' }
+        }
+      ]
+    })
+    expect(normalized?.responsibilities).toHaveLength(2)
   })
 
   it('preserves actual Mentu recipe/run/evidence identifiers', () => {
@@ -90,6 +115,30 @@ describe('Drogon Bot contract', () => {
       linkDrogonBotMentuRun({ status: 'unavailable' } as Parameters<
         typeof linkDrogonBotMentuRun
       >[0])
+    ).toBeNull()
+  })
+
+  it('rejects malformed persisted responsibility evidence instead of trusting partial rows', () => {
+    expect(
+      normalizeDrogonBotResponsibilityRun({
+        id: 'history-1',
+        botId: 'bot-1',
+        responsibilityId: 'responsibility-1',
+        automationId: null,
+        automationRunId: null,
+        startedAt: 1,
+        endedAt: null,
+        recipe: null,
+        hostObservation: null
+      })
+    ).toMatchObject({ id: 'history-1', automationId: null })
+    expect(
+      normalizeDrogonBotResponsibilityRun({
+        id: 'history-2',
+        botId: 'bot-1',
+        responsibilityId: 'responsibility-1',
+        startedAt: 1
+      })
     ).toBeNull()
   })
 })

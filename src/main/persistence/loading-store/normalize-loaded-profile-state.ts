@@ -26,6 +26,8 @@ import {
 } from './normalize-loaded-state-collections'
 import { normalizeRetiredNameRegistryMap } from './retired-name-registry-normalization'
 import { hydrateWorktreeMetaAliasProjection } from './worktree-meta-alias-projection'
+import { normalizeDrogonBots } from '../../../shared/drogon-bot-contract'
+import { normalizeDrogonBotResponsibilityRuns } from '../../../shared/drogon-bot-run-normalization'
 
 export function normalizeLoadedProfileState(
   parsed: PersistedState,
@@ -106,6 +108,8 @@ export function normalizeLoadedProfileState(
     legacyPaneKeyAliasEntries: normalizeLegacyPaneKeyAliasEntries(parsed.legacyPaneKeyAliasEntries),
     automations: Array.isArray(parsed.automations) ? parsed.automations : [],
     automationRuns: normalizeLoadedAutomationRuns(parsed, markNeedsSave),
+    bots: normalizeDrogonBots(parsed.bots),
+    botResponsibilityRuns: normalizeDrogonBotResponsibilityRuns(parsed.botResponsibilityRuns),
     onboarding: normalizedOnboarding
   }
 }

@@ -6,6 +6,7 @@ import type {
   SshTarget
 } from './ssh-types'
 import type { Automation, AutomationRun } from './automations-types'
+import type { DrogonBot, DrogonBotResponsibilityRun } from './drogon-bot-contract'
 import type { MigrationUnsupportedPtyEntry } from './agent-status-types'
 import type { FeatureInteractionTelemetryBucketState } from './feature-interactions'
 import type { CodexResetCreditAttemptLedger } from './codex-reset-credit-attempt-ledger'
@@ -109,6 +110,10 @@ export type PersistedState = {
   legacyPaneKeyAliasEntries: LegacyPaneKeyAliasEntry[]
   automations: Automation[]
   automationRuns: AutomationRun[]
+  /** Persistent Drogon identities; optional on the wire for pre-Bot profiles. */
+  bots?: DrogonBot[]
+  /** Bot responsibility history retains links to the real automation/Mentu records. */
+  botResponsibilityRuns?: DrogonBotResponsibilityRun[]
   onboarding: OnboardingState
   /** Main-owned telemetry de-dupe marker; never exposed through PersistedUIState. */
   featureInteractionTelemetryBuckets?: FeatureInteractionTelemetryBucketState

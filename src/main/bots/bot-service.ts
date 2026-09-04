@@ -1,19 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import type { AutomationRun } from '../../shared/automations-types'
-import {
-  assertAtMostOneScheduledResponsibility,
-  type DrogonBot,
-  type DrogonBotCreateInput,
-  type DrogonBotHistoryEntry,
-  type DrogonBotRecipeLink,
-  type DrogonBotResponsibility,
-  type DrogonBotResponsibilityCreateInput,
-  type DrogonBotResponsibilityRun,
-  type DrogonBotSession,
-  type DrogonBotUpdateInput,
-  type DrogonBotsSnapshot
+import type {
+  DrogonBot,
+  DrogonBotCreateInput,
+  DrogonBotHistoryEntry,
+  DrogonBotRecipeLink,
+  DrogonBotResponsibility,
+  DrogonBotResponsibilityCreateInput,
+  DrogonBotResponsibilityRun,
+  DrogonBotSession,
+  DrogonBotUpdateInput,
+  DrogonBotsSnapshot
 } from '../../shared/drogon-bot-contract'
 import type { TuiAgent } from '../../shared/tui-agent'
+import { buildDrogonBotOperatingPrompt } from '../../shared/drogon-bot-prompt'
 import { botResponsibilityHistory } from './bot-responsibility-owner'
 import type { AutomationService } from '../automations/service'
 import type { Store } from '../persistence'
@@ -63,18 +63,21 @@ export class BotService {
       if (!input.schedule) {
         throw new Error('A scheduled responsibility needs a schedule.')
       }
-      if (bot.responsibilities.some((responsibility) => responsibility.kind === 'scheduled')) {
-        throw new Error('A Bot can have only one scheduled responsibility.')
-      }
     }
     const schedule = input.schedule
     const now = Date.now()
     const responsibilityId = randomUUID()
+    const responsibilityPrompt = {
+      name: input.name.trim() || 'Untitled responsibility',
+      instructions: input.instructions,
+      kind: input.kind,
+      recipe: input.recipe
+    }
     const automation =
       input.kind === 'scheduled'
         ? this.store.createAutomation({
             name: input.name,
-            prompt: input.instructions,
+            prompt: buildDrogonBotOperatingPrompt(bot, responsibilityPrompt),
             precheck: schedule?.precheck,
             agentId: bot.harnessPolicy.defaultHarness,
             projectId: schedule!.projectId,
@@ -108,7 +111,6 @@ export class BotService {
       const updatedBot = this.store.updateBot(botId, {
         responsibilities: [...bot.responsibilities, responsibility]
       })
-      assertAtMostOneScheduledResponsibility(updatedBot.responsibilities)
       return { bot: updatedBot, responsibility, automationId: automation?.id ?? null }
     } catch (error) {
       if (automation) {
@@ -132,6 +134,12 @@ export class BotService {
     if (!bot || !responsibility) {
       throw new Error('Bot responsibility not found.')
     }
+    if (!responsibility.enabled) {
+      throw new Error('Disabled Bot responsibilities cannot be run.')
+    }
+    if (responsibility.kind === 'reactive') {
+      throw new Error('Reactive responsibilities run only when a connected event adapter fires.')
+    }
     let automationRun: AutomationRun | null = null
     const automationId =
       responsibility.trigger.kind === 'scheduled' ? responsibility.trigger.automationId : null
@@ -154,6 +162,7 @@ export class BotService {
   recordResponsibilityRun(
     input: Omit<DrogonBotResponsibilityRun, 'id'>
   ): DrogonBotResponsibilityRun {
+    const recorded = this.store.recordBotResponsibilityRun(input)
     if (input.recipe) {
       const bot = this.store.getBot(input.botId)
       const responsibility = bot?.responsibilities.find(
@@ -169,7 +178,7 @@ export class BotService {
         })
       }
     }
-    return this.store.recordBotResponsibilityRun(input)
+    return recorded
   }
 
   listHistory(botId?: string): DrogonBotHistoryEntry[] {

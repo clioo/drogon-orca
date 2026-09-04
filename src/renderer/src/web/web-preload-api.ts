@@ -52,6 +52,21 @@ import { createWebWorkspaceSessionApi } from './preload-api/web-workspace-sessio
 import { createWorktreesApi } from './preload-api/web-worktrees-api'
 import { readStoredWebRuntimeEnvironment } from './web-runtime-environment'
 
+function createWebBotsApi(): PreloadApi['bots'] {
+  const unavailable = async (): Promise<never> => {
+    throw new Error('Bots are available only in the Drogon desktop app on this version.')
+  }
+  return {
+    list: unavailable,
+    create: unavailable,
+    update: unavailable,
+    delete: unavailable,
+    rotateSession: unavailable,
+    createResponsibility: unavailable,
+    runResponsibility: unavailable
+  }
+}
+
 export function installWebPreloadApi(): void {
   webRuntimeState.activeEnvironment = readStoredWebRuntimeEnvironment()
   const webWindow = window as unknown as { __ORCA_WEB_CLIENT__?: boolean }
@@ -79,6 +94,7 @@ function createWebPreloadApi(): Partial<PreloadApi> {
     nativeChat: createWebNativeChatApi(),
     runtimeEnvironments: createRuntimeEnvironmentsApi(),
     repos: createReposApi(),
+    bots: createWebBotsApi(),
     worktrees: createWorktreesApi(),
     fs: createFileApi(),
     git: createGitApi(),

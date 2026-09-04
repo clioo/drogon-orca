@@ -1,0 +1,21 @@
+{
+  "name": "drogon-40-bots-responsibilities-checkpoint",
+  "description": "Verify the committed persistent Bots, scheduler ownership, session launch, and responsibility history before integration hardening.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-committed-bots-responsibilities",
+      "prompt": "echo DROGON_BOTS_CHECKPOINT_COMPLETE",
+      "completion_keyword": "DROGON_BOTS_CHECKPOINT_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm tc",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-bot-contract.test.ts src/main/bots/bot-responsibility-owner.test.ts src/main/ipc/bot-schemas.test.ts src/main/persistence-bot-automation.test.ts src/renderer/src/components/bots/BotsPage.test.tsx src/renderer/src/lib/launch-drogon-bot-session.test.ts",
+          "pnpm run check:max-lines-ratchet"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

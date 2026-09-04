@@ -15,32 +15,42 @@ export function migrateDrogonBotAutomationOwners(state: BotResponsibilityState):
   state: BotResponsibilityState
   changed: boolean
 } {
-  const botIds = new Set((state.bots ?? []).map((bot) => bot.id))
+  const automationIds = new Set((state.automations ?? []).map((automation) => automation.id))
   const responsibilityOwners = new Map<string, string>()
-  for (const bot of state.bots ?? []) {
-    for (const responsibility of bot.responsibilities) {
-      if (responsibility.trigger.kind === 'scheduled') {
-        responsibilityOwners.set(responsibility.trigger.automationId, bot.id)
-      }
-    }
-  }
   let changed = false
+  const bots = (state.bots ?? []).map((bot) => {
+    const responsibilities = bot.responsibilities.filter((responsibility) => {
+      if (responsibility.trigger.kind !== 'scheduled') {
+        return true
+      }
+      const automationId = responsibility.trigger.automationId
+      const currentOwner = responsibilityOwners.get(automationId)
+      if (!automationIds.has(automationId) || (currentOwner && currentOwner !== bot.id)) {
+        return false
+      }
+      responsibilityOwners.set(automationId, bot.id)
+      return true
+    })
+    if (responsibilities.length === bot.responsibilities.length) {
+      return bot
+    }
+    changed = true
+    return { ...bot, responsibilities }
+  })
   const automations = (state.automations ?? []).map((automation) => {
-    if (automation.botId && !botIds.has(automation.botId)) {
+    const owner = responsibilityOwners.get(automation.id)
+    if (owner && automation.botId !== owner) {
+      changed = true
+      return { ...automation, botId: owner }
+    }
+    if (automation.botId && !owner) {
       changed = true
       const { botId: _botId, ...unowned } = automation
       return unowned
     }
-    if (!automation.botId) {
-      const owner = responsibilityOwners.get(automation.id)
-      if (owner) {
-        changed = true
-        return { ...automation, botId: owner }
-      }
-    }
     return automation
   })
-  return { state: { ...state, automations }, changed }
+  return { state: { ...state, bots, automations }, changed }
 }
 
 export function assertBotResponsibilityOwner(

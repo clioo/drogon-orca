@@ -11,22 +11,32 @@
       "expected_changes": [
         "src/main/bots/",
         "src/main/automations/",
+        "src/main/ipc/bot-*",
+        "src/main/ipc/bots.ts",
         "src/main/ipc/automations.ts",
+        "src/main/ipc/register-core-handlers/",
         "src/main/window/attach-main-window-services.ts",
+        "src/main/persistence/",
+        "src/main/persistence-*",
         "src/preload/api-types.ts",
         "src/preload/api/bot-*",
+        "src/preload/api/bots-*",
         "src/preload/index.ts",
         "src/shared/drogon-bot-*",
         "src/shared/automations-types.ts",
+        "src/shared/constants.ts",
+        "src/shared/pane-agent-identity-inventory.test.ts",
+        "src/shared/persisted-state-types.ts",
         "src/renderer/src/components/bots/",
         "src/renderer/src/components/automations/",
-        "src/renderer/src/store/bots/",
         "src/renderer/src/store/",
         "src/renderer/src/app-shell/",
         "src/renderer/src/i18n/",
-        "src/main/persistence/scheduling-automations/",
-        "src/shared/automation-*",
-        "src/renderer/src/hooks/automation-*"
+        "src/renderer/src/hooks/automation-*",
+        "src/renderer/src/lib/agent-launch-routing-caller-census.test.ts",
+        "src/renderer/src/lib/launch-drogon-bot-session*",
+        "src/renderer/src/web/",
+        "src/shared/automation-*"
       ],
       "timeout": 10800,
       "max_retries": 1,
@@ -41,7 +51,8 @@
       "verify": {
         "commands": [
           "pnpm tc",
-          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-bot-contract.test.ts src/main/bots/bot-responsibility-owner.test.ts src/renderer/src/components/bots/BotsPage.test.tsx"
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/drogon-bot-contract.test.ts src/main/bots/bot-responsibility-owner.test.ts src/main/ipc/bot-schemas.test.ts src/main/persistence-bot-automation.test.ts src/renderer/src/components/bots/BotsPage.test.tsx src/renderer/src/lib/launch-drogon-bot-session.test.ts",
+          "pnpm run check:max-lines-ratchet"
         ]
       },
       "timeout": 2400

@@ -1,6 +1,19 @@
 import type { Store } from '../persistence'
 import type { PublishAutomationsChanged } from '../../shared/runtime-client-events'
-import type { AutomationDispatchResult, AutomationRun } from '../../shared/automations-types'
+import {
+  isFinalAutomationRunStatus,
+  type Automation,
+  type AutomationDispatchResult,
+  type AutomationRun
+} from '../../shared/automations-types'
+
+function preserveAutomationExecution(action: () => void): void {
+  try {
+    action()
+  } catch (error) {
+    console.warn('[automations] Bot responsibility history could not be updated:', error)
+  }
+}
 
 function recordBotRun(
   store: Store,
@@ -10,26 +23,55 @@ function recordBotRun(
   if (!automation.botId || !store.getBot || !store.recordBotResponsibilityRun) {
     return
   }
-  const bot = store.getBot(automation.botId)
-  const responsibility = bot?.responsibilities.find(
-    (candidate) =>
-      candidate.kind === 'scheduled' &&
-      candidate.trigger.kind === 'scheduled' &&
-      candidate.trigger.automationId === automation.id
-  )
-  if (!responsibility) {
+  const botId = automation.botId
+  preserveAutomationExecution(() => {
+    const bot = store.getBot(botId)
+    const responsibility = bot?.responsibilities.find(
+      (candidate) =>
+        candidate.kind === 'scheduled' &&
+        candidate.trigger.kind === 'scheduled' &&
+        candidate.trigger.automationId === automation.id
+    )
+    if (!responsibility) {
+      return
+    }
+    store.recordBotResponsibilityRun({
+      botId,
+      responsibilityId: responsibility.id,
+      automationId: automation.id,
+      automationRunId: run.id,
+      startedAt: run.startedAt ?? run.createdAt,
+      endedAt: isFinalAutomationRunStatus(run.status) ? Date.now() : null,
+      recipe: responsibility.recipe,
+      hostObservation: null
+    })
+  })
+}
+
+function finishBotRun(store: Store, run: AutomationRun): void {
+  if (
+    !isFinalAutomationRunStatus(run.status) ||
+    typeof store.listBotResponsibilityRuns !== 'function' ||
+    typeof store.recordBotResponsibilityRun !== 'function'
+  ) {
     return
   }
-  store.recordBotResponsibilityRun({
-    botId: automation.botId,
-    responsibilityId: responsibility.id,
-    automationId: automation.id,
-    automationRunId: run.id,
-    startedAt: run.startedAt ?? run.createdAt,
-    endedAt: null,
-    recipe: responsibility.recipe,
-    hostObservation: null
+  preserveAutomationExecution(() => {
+    const link = store
+      .listBotResponsibilityRuns()
+      .find((candidate) => candidate.automationRunId === run.id)
+    if (!link || link.endedAt !== null) {
+      return
+    }
+    const { id: _id, ...input } = link
+    store.recordBotResponsibilityRun({ ...input, endedAt: Date.now() })
   })
+}
+
+function automationForRun(store: Store, run: AutomationRun): Automation | null {
+  return typeof store.listAutomations === 'function'
+    ? (store.listAutomations().find((automation) => automation.id === run.automationId) ?? null)
+    : null
 }
 
 export type AutomationRunWriter = {
@@ -64,12 +106,18 @@ export function createAutomationRunWriter(
     },
     updateRun: (result: AutomationDispatchResult): AutomationRun => {
       const run = store.updateAutomationRun(result)
+      finishBotRun(store, run)
       announce(run.automationId, result.usage ? 'usage' : 'run')
       return run
     },
     repeatSkip: (automationId, error, scheduledFor): AutomationRun | null => {
       const run = store.recordRepeatedAutomationSkip(automationId, error, scheduledFor)
       if (run) {
+        const automation = automationForRun(store, run)
+        if (automation) {
+          recordBotRun(store, automation, run)
+        }
+        finishBotRun(store, run)
         announce(automationId, 'run')
       }
       return run

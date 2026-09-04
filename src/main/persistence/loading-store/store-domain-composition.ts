@@ -42,6 +42,7 @@ import {
   AutomationPersistence,
   installAutomationPersistenceContext
 } from './automation-persistence'
+import { BotPersistence, installBotPersistenceContext } from './bot-persistence'
 import {
   MobileTabSelectionPersistence,
   installMobileTabSelectionPersistenceContext
@@ -81,6 +82,7 @@ export type StoreDomains = {
   metadata: MetadataLineageOperations
   projects: ProjectCollectionOperations
   automations: AutomationPersistence
+  bots: BotPersistence
   mobileTabSelections: MobileTabSelectionPersistence
   sparsePresets: SparsePresetPersistence
   ptyBindings: PtyBindingPersistenceOperations
@@ -97,6 +99,7 @@ export const STORE_DOMAIN_OPERATION_CLASSES = [
   MobileTabSelectionPersistence,
   SparsePresetPersistence,
   AutomationPersistence,
+  BotPersistence,
   MetadataLineageOperations,
   ProfilePreferences,
   SessionHostPartitionOperations,
@@ -116,6 +119,7 @@ export function installStoreDomainContexts(target: object, domains: StoreDomains
   installMobileTabSelectionPersistenceContext(target, domains.mobileTabSelections)
   installSparsePresetPersistenceContext(target, domains.sparsePresets)
   installAutomationPersistenceContext(target, domains.automations)
+  installBotPersistenceContext(target, domains.bots)
   installMetadataLineageOperationsContext(target, domains.metadata)
   installProfilePreferencesContext(target, domains.preferences)
   installSessionHostPartitionOperationsContext(target, domains.sessions)
@@ -149,6 +153,7 @@ export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
   const metadata = new MetadataLineageOperations(runtime, scheduling, sessions)
   const projects = new ProjectCollectionOperations(runtime, repos, scheduling, metadata)
   const automations = new AutomationPersistence(runtime, flushBarriers, preferences)
+  const bots = new BotPersistence(runtime, flushBarriers)
   const mobileTabSelections = new MobileTabSelectionPersistence(runtime, scheduling)
   const sparsePresets = new SparsePresetPersistence(runtime, scheduling)
   const ptyBindings = new PtyBindingPersistenceOperations(runtime, sessions)
@@ -177,6 +182,7 @@ export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
     metadata,
     projects,
     automations,
+    bots,
     mobileTabSelections,
     sparsePresets,
     ptyBindings,

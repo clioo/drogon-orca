@@ -25,8 +25,8 @@
       "depends_on": ["drogon-shell-checkpoint"]
     },
     {
-      "label": "bots-responsibilities",
-      "recipe": "drogon-40-bots-responsibilities",
+      "label": "bots-responsibilities-checkpoint",
+      "recipe": "drogon-40-bots-responsibilities-checkpoint",
       "depends_on": ["drogon-shell-checkpoint", "native-recipe-pane"]
     },
     {
@@ -40,7 +40,7 @@
       "depends_on": [
         "native-recipe-pane",
         "quick-sessions-checkpoint",
-        "bots-responsibilities",
+        "bots-responsibilities-checkpoint",
         "meetings-checkpoint"
       ]
     }

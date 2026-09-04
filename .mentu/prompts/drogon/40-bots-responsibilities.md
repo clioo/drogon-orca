@@ -7,7 +7,8 @@ Required behavior:
 - A Bot is a persistent typed identity with character preset, display identity, harness/model policy, instructions, memories, and responsibilities. Harness sessions may rotate without changing Bot identity.
 - Add a Bots route/page inside the established Drogon/Orca shell and style it with existing components and tokens.
 - Keep Game of Thrones flavor light and optional; character presets must not alter the global visual system.
-- Support reactive responsibilities and one proactive scheduled responsibility.
+- Support reactive and proactive scheduled responsibilities. The Dev Day journey must exercise at
+  least one proactive responsibility, but the data model must not impose a one-per-Bot limit.
 - Reuse Orca scheduling and automation execution. Do not create another scheduler or ask the harness to own scheduling.
 - Add an explicit Bot owner/reference to automation data using backward-compatible optional fields and migrations. Bot-owned work appears in both Bot responsibility history and existing automation administration where appropriate.
 - Bind supported harnesses through existing discovery and launch contracts. Store harness default separately from an explicit model selection.

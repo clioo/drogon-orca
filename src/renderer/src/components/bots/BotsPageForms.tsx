@@ -4,7 +4,12 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { getAgentLabel } from '@/lib/agent-catalog'
 import type { TuiAgent } from '../../../../shared/tui-agent'
-import { PRESETS, type BotForm, type ResponsibilityForm } from './bots-page-model'
+import {
+  applyBotCharacterPreset,
+  PRESETS,
+  type BotForm,
+  type ResponsibilityForm
+} from './bots-page-model'
 
 export function BotFormCard({
   form,
@@ -58,9 +63,12 @@ export function BotFormCard({
           Character preset{' '}
           <span className="font-normal text-muted-foreground">(optional flavor)</span>
           <select
+            aria-label="Character preset"
             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             value={form.preset}
-            onChange={(event) => onChange({ preset: event.target.value as BotForm['preset'] })}
+            onChange={(event) =>
+              onChange(applyBotCharacterPreset(form, event.target.value as BotForm['preset']))
+            }
           >
             {PRESETS.map((preset) => (
               <option key={preset.value} value={preset.value}>
@@ -72,27 +80,34 @@ export function BotFormCard({
         <label className="space-y-1.5 text-xs font-medium">
           Default harness
           <select
+            aria-label="Default harness"
             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             value={form.harness}
             onChange={(event) => onChange({ harness: event.target.value as TuiAgent })}
+            disabled={!harnesses.length}
           >
-            {harnesses.map((harness) => (
-              <option key={harness} value={harness}>
-                {getAgentLabel(harness)}
-              </option>
-            ))}
+            {harnesses.length ? (
+              harnesses.map((harness) => (
+                <option key={harness} value={harness}>
+                  {getAgentLabel(harness)}
+                </option>
+              ))
+            ) : (
+              <option value={form.harness}>No supported harness detected</option>
+            )}
           </select>
           <span className="block font-normal text-muted-foreground">
-            Uses Orca&apos;s detected harness launch contract.
+            {harnesses.length
+              ? "Uses Orca's detected harness launch contract."
+              : 'Install or refresh a supported harness before creating a Bot.'}
           </span>
         </label>
         <label className="space-y-1.5 text-xs font-medium">
-          Explicit model <span className="font-normal text-muted-foreground">(optional)</span>
-          <Input
-            value={form.explicitModel}
-            onChange={(event) => onChange({ explicitModel: event.target.value })}
-            placeholder="gpt-5.5"
-          />
+          Model
+          <Input aria-label="Model" value="Harness default" disabled />
+          <span className="block font-normal text-muted-foreground">
+            Specific models appear only when the harness reports them deterministically.
+          </span>
         </label>
         <label className="space-y-1.5 text-xs font-medium sm:col-span-2">
           Instructions
@@ -114,7 +129,10 @@ export function BotFormCard({
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={busy || !form.displayName.trim()}>
+          <Button
+            onClick={onSubmit}
+            disabled={busy || !form.displayName.trim() || !harnesses.length}
+          >
             {busy ? 'Saving…' : 'Save Bot'}
           </Button>
         </div>
@@ -221,7 +239,12 @@ export function ResponsibilityFormCard({
           </Button>
           <Button
             onClick={onSubmit}
-            disabled={busy || !form.name.trim() || !form.instructions.trim()}
+            disabled={
+              busy ||
+              !form.name.trim() ||
+              !form.instructions.trim() ||
+              (form.kind === 'scheduled' && (!form.projectId.trim() || !form.rrule.trim()))
+            }
           >
             {busy ? 'Saving…' : 'Save responsibility'}
           </Button>

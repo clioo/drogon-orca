@@ -4,7 +4,15 @@ import type { MentuRunReadResult } from './mentu-run-contract'
 import type { SetupDecision } from './worktree/create-types'
 import { isTuiAgent } from './tui-agent-config'
 
-export type DrogonBotCharacterPreset = 'none' | 'arya' | 'tyrion' | 'samwell' | 'daenerys'
+export type DrogonBotCharacterPreset =
+  | 'none'
+  | 'arya'
+  | 'tyrion'
+  | 'jon-snow'
+  | 'daenerys'
+  | 'varys'
+  | 'ned-stark'
+  | 'samwell'
 
 export type DrogonBotDisplayIdentity = {
   displayName: string
@@ -182,7 +190,10 @@ function normalizeResponsibility(value: unknown, now: number): DrogonBotResponsi
     return null
   }
   const trigger = candidate.trigger as Record<string, unknown> | undefined
-  if (kind === 'scheduled' && typeof trigger?.automationId !== 'string') {
+  if (
+    trigger?.kind !== kind ||
+    (kind === 'scheduled' && typeof trigger.automationId !== 'string')
+  ) {
     return null
   }
   return {
@@ -243,13 +254,19 @@ export function normalizeDrogonBot(value: unknown): DrogonBot | null {
     characterPreset:
       candidate.characterPreset === 'arya' ||
       candidate.characterPreset === 'tyrion' ||
+      candidate.characterPreset === 'jon-snow' ||
       candidate.characterPreset === 'samwell' ||
-      candidate.characterPreset === 'daenerys'
+      candidate.characterPreset === 'daenerys' ||
+      candidate.characterPreset === 'varys' ||
+      candidate.characterPreset === 'ned-stark'
         ? candidate.characterPreset
         : 'none',
     displayIdentity: {
       displayName,
-      handle: typeof identity?.handle === 'string' ? identity.handle.trim() || null : null,
+      handle:
+        typeof identity?.handle === 'string'
+          ? identity.handle.trim().replace(/^@+/, '') || null
+          : null,
       title: typeof identity?.title === 'string' ? identity.title.trim() || null : null
     },
     harnessPolicy: {
@@ -272,12 +289,4 @@ export function normalizeDrogonBots(value: unknown): DrogonBot[] {
   return Array.isArray(value)
     ? value.map(normalizeDrogonBot).filter((bot): bot is DrogonBot => bot !== null)
     : []
-}
-
-export function assertAtMostOneScheduledResponsibility(
-  responsibilities: readonly DrogonBotResponsibility[]
-): void {
-  if (responsibilities.filter((responsibility) => responsibility.kind === 'scheduled').length > 1) {
-    throw new Error('A Bot can have only one scheduled responsibility.')
-  }
 }

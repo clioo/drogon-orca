@@ -109,6 +109,7 @@ export function createAutomation(
     nextRunAt: nextAutomationOccurrenceAfter(input.rrule, input.dtstart, now),
     missedRunPolicy: 'run_once_within_grace',
     missedRunGraceMinutes: input.missedRunGraceMinutes ?? 720,
+    ...(input.botId ? { botId: input.botId } : {}),
     createdAt: now,
     updatedAt: now
   }
@@ -263,6 +264,13 @@ export function deleteAutomation(
   operations.state.automationRuns = (operations.state.automationRuns ?? []).filter(
     (entry) => entry.automationId !== id
   )
+  operations.state.bots = (operations.state.bots ?? []).map((bot) => ({
+    ...bot,
+    responsibilities: bot.responsibilities.filter(
+      (responsibility) =>
+        responsibility.trigger.kind !== 'scheduled' || responsibility.trigger.automationId !== id
+    )
+  }))
   // Why: the automation and its unfinished runs were pinning their workspace; both are gone (#17775).
   invalidateLocalWorktreeMetadataPruneInputs()
   operations.flush()

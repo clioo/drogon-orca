@@ -41,6 +41,7 @@ import { hasStateBackup } from './backup-recovery-rotation'
 import { prepareLoadedTerminalSettings } from './prepare-loaded-terminal-settings'
 import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { normalizeLoadedProfileState } from './normalize-loaded-profile-state'
+import { migrateDrogonBotAutomationOwners } from '../../bots/bot-responsibility-owner'
 
 type PersistenceStartupDetails = Record<string, unknown> | (() => Record<string, unknown>)
 
@@ -247,6 +248,12 @@ export class LoadedStateParsingOperations {
       sshTargets: automationOwnerMigration.sshTargets,
       sshTargetGenerationCounter: automationOwnerMigration.sshTargetGenerationCounter
     }
+
+    const botOwnerMigration = migrateDrogonBotAutomationOwners(result)
+    if (botOwnerMigration.changed) {
+      this.runtime.loadNeedsSave = true
+    }
+    result = { ...result, ...botOwnerMigration.state }
 
     const folderScopeConnectionMigration = backfillFolderScopeConnectionIds({
       ...result,

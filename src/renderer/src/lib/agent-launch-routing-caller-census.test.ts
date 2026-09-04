@@ -7,7 +7,9 @@ const REPO_ROOT = join(import.meta.dirname, '../../../..')
 const CENSUS_FILE = 'src/renderer/src/lib/agent-launch-routing-caller-census.test.ts'
 
 const LAUNCH_AGENT_IN_NEW_TAB_CALLERS = [
+  'src/renderer/src/components/NewWorkspaceComposerModal.tsx',
   'src/renderer/src/components/dashboard/launch-dashboard-agent.ts',
+  'src/renderer/src/components/meetings/meetings-page-runtime.ts',
   'src/renderer/src/components/right-sidebar/runSourceControlAgentActionStart.ts',
   'src/renderer/src/components/right-sidebar/source-control/ai/recovery-launch.ts',
   'src/renderer/src/components/right-sidebar/source-control/sync/use-git-history-commit-actions.ts',
@@ -17,6 +19,7 @@ const LAUNCH_AGENT_IN_NEW_TAB_CALLERS = [
   'src/renderer/src/components/use-terminal-create-actions.ts',
   'src/renderer/src/lib/fix-checks-agent-launch.ts',
   'src/renderer/src/lib/launch-agent-session-continuation.ts',
+  'src/renderer/src/lib/launch-drogon-bot-session.ts',
   'src/renderer/src/lib/run-quick-command-in-new-tab.ts'
 ]
 

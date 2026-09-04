@@ -81,14 +81,23 @@ export function BotResponsibilityCard({
               <Badge variant="outline">
                 {responsibility.kind === 'scheduled' ? 'scheduled' : 'reactive'}
               </Badge>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`Run ${responsibility.name}`}
-                onClick={() => onRunResponsibility(responsibility.id)}
-              >
-                <Play />
-              </Button>
+              {responsibility.kind === 'scheduled' ? (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`Run ${responsibility.name}`}
+                  disabled={!responsibility.enabled}
+                  onClick={() => onRunResponsibility(responsibility.id)}
+                >
+                  <Play />
+                </Button>
+              ) : (
+                <span className="text-muted-foreground">
+                  {responsibility.trigger.kind === 'reactive' && responsibility.trigger.event
+                    ? `Waiting for ${responsibility.trigger.event}`
+                    : 'Event adapter not connected'}
+                </span>
+              )}
             </div>
           ))}
           <Button variant="outline" size="sm" onClick={onAddResponsibility}>

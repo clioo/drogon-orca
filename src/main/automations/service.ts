@@ -3,7 +3,6 @@ import type { Store } from '../persistence'
 import {
   isFinalAutomationRunStatus,
   type Automation,
-  type AutomationDispatchRequest,
   type AutomationDispatchResult,
   type AutomationPrecheckResult,
   type AutomationRun
@@ -30,6 +29,7 @@ import type {
   AutomationsChangedPayload,
   PublishAutomationsChanged
 } from '../../shared/runtime-client-events'
+import { resolveBotAutomationDispatchContext } from '../bots/bot-automation-dispatch-context'
 
 const DEFAULT_TICK_MS = 60 * 1000
 
@@ -305,10 +305,11 @@ export class AutomationService {
         error: target.error
       })
     }
+    const dispatchAutomation = resolveBotAutomationDispatchContext(this.store, automation)
     if (!this.canDispatchToRenderer()) {
       if (this.headlessDispatcher) {
         return await runHeadlessAutomationDispatch({
-          automation,
+          automation: dispatchAutomation,
           run,
           target,
           dispatcher: this.headlessDispatcher,
@@ -331,12 +332,11 @@ export class AutomationService {
       workspaceId: automation.workspaceId,
       error: null
     })
-    const payload: AutomationDispatchRequest = {
-      automation,
+    this.webContents?.send('automations:dispatchRequested', {
+      automation: dispatchAutomation,
       run: updated,
       dispatchToken: createAutomationDispatchToken(automation.id, updated.id)
-    }
-    this.webContents?.send('automations:dispatchRequested', payload)
+    })
     return updated
   }
 }
