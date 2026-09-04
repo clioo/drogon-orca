@@ -13,5 +13,7 @@
   "sha256": "61bd355fcf1b4fa924c35d1909c7038f88791f187cb343f8cd9ace75211f2d29",
   "pi_version_tested": "0.84.1",
   "node_version_tested": "26.0.0",
+  "additional_pi_fixture_node_versions_tested": ["24.19.0"],
+  "additional_pi_fixture_evidence": ".mentu/reports/session-mentu-boundary-adjustment.md",
   "selection": "Explicit process PATH for the approved recipe; not automatic workspace trust or a global installation."
 }

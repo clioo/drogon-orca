@@ -22,6 +22,7 @@ import { normalizeBrowserPageZoomLevel } from '../../../shared/browser-page-zoom
 import { normalizeFeatureTipIds } from '../../../shared/feature-tips'
 import { normalizeContextualTourIds } from '../../../shared/contextual-tours'
 import { normalizeFeatureInteractions } from '../../../shared/feature-interactions'
+import { normalizeMentuSessionStates } from '../../../shared/mentu-session-state-types'
 import { mergeWorkspaceCleanupUIState } from '../../../shared/workspace-cleanup-ui-state'
 import { persistedUIValuesEqual } from '../../../shared/persisted-ui-equality'
 import {
@@ -190,7 +191,10 @@ export function updatePersistedUI(
             operations.state.ui?.featureInteractions,
             sanitizedUpdates.featureInteractions
           )
-        : normalizeFeatureInteractions(operations.state.ui?.featureInteractions)
+        : normalizeFeatureInteractions(operations.state.ui?.featureInteractions),
+    mentuSessionStatesByKey: normalizeMentuSessionStates(
+      sanitizedUpdates.mentuSessionStatesByKey ?? operations.state.ui?.mentuSessionStatesByKey
+    )
   }
   if (persistedUIValuesEqual(previousUI, nextUI)) {
     if (activeViewChanged) {

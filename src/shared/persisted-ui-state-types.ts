@@ -25,6 +25,7 @@ import type {
 } from './ui-chrome-types'
 import type { WorkspaceStatusDefinition } from './worktree/types'
 import type { PersistedAutomationHostFilter } from './automation-host-filter'
+import type { MentuSessionStatesByKey } from './mentu-session-state-types'
 
 export type PersistedUIState = {
   lastActiveRepoId: string | null
@@ -138,6 +139,8 @@ export type PersistedUIState = {
   activityClearedAtByPaneKey?: Record<string, number>
   /** Per-paneKey turn stamps the user explicitly marked unread; persisted so a manual unread survives restart the way acks and cutoffs do. Renderer-owned via ui:set. */
   manuallyUnreadTurnsByPaneKey?: Record<string, number>
+  /** Client-owned Mentu selection and unsaved source projections, keyed by execution host/workspace/session. */
+  mentuSessionStatesByKey?: MentuSessionStatesByKey
   /** User-hidden setup-guide sidebar entry; a reversible declutter pref (Help menu stays available), not completion. */
   setupGuideSidebarDismissed?: boolean
   /** One-shot marker for the browser setup-guide milestone; profiles missing it are evaluated once in the renderer (completion needs runtime probes). */

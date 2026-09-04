@@ -1,5 +1,16 @@
 Implement the session-native Mentu surface, not a Bot profile or new app shell.
 
+Resume note: attempt 1 was deliberately stopped after the implementation needed
+client UI persistence seams outside its original write boundary. The partial
+changes are preserved in the current checkpoint; they are not tested or complete.
+Read .mentu/reports/session-mentu-boundary-adjustment.md and continue from them.
+The recipe now declares the exact shared types, client-local pairing filters,
+UI persistence writer/read/update and corresponding tests that this feature
+needs. Keep them pairing-local. Before every edit, confirm the path is within
+expected_changes; do not silently cross it again. There is no new upstream gap
+or missing user approval in this boundary correction. Finish the existing
+controller/session identity and both surfaces; do not restart broad research.
+
 The existing upstream decisions are approved: read the approval record and
 upstream-integrated-validation.md under .mentu/reports. Do not reopen those
 same five decisions; the tested pinned revision is in .mentu/mentu-runtime-lock.json.

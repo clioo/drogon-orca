@@ -14,9 +14,7 @@
     {
       "label": "assess-mentu-upstream-gaps",
       "backend": "codex",
-      "depends_on": [
-        "require-approved-clean-checkout"
-      ],
+      "depends_on": ["require-approved-clean-checkout"],
       "prompt_file": "drogon/69-mentu-upstream-assessment.md",
       "completion_keyword": "DROGON_MENTU_UPSTREAM_ASSESSMENT_COMPLETE",
       "expected_changes": [
@@ -39,9 +37,7 @@
     {
       "label": "implement-session-surface",
       "backend": "codex",
-      "depends_on": [
-        "assess-mentu-upstream-gaps"
-      ],
+      "depends_on": ["assess-mentu-upstream-gaps"],
       "prompt_file": "drogon/70-session-mentu-surface.md",
       "completion_keyword": "DROGON_SESSION_MENTU_SURFACE_COMPLETE",
       "expected_changes": [
@@ -60,6 +56,19 @@
         "src/shared/tab-types.ts",
         "src/shared/workspace-session-*",
         "src/shared/runtime-tab-*",
+        "src/shared/ui-chrome-types.ts",
+        "src/shared/persisted-ui-state-types.ts",
+        "src/shared/constants.ts",
+        "src/shared/pairing-local-ui-fields.ts",
+        "src/shared/pairing-local-ui-fields.test.ts",
+        "src/main/persistence/applying-settings/ui-state-read.ts",
+        "src/main/persistence/applying-settings/ui-state-update.ts",
+        "src/main/runtime/rpc/methods/client-ui-schemas.ts",
+        "src/main/runtime/rpc/methods/client-ui-pairing-local-fields.test.ts",
+        "src/renderer/src/app-shell/use-persisted-ui-writer.ts",
+        "src/renderer/src/web/preload-api/web-preference-normalization.ts",
+        "src/renderer/src/web/web-preload-api-ui.test.ts",
+        "src/renderer/src/web/web-ui-pairing-state.test-fixture.ts",
         ".mentu/reports/session-mentu-upstream.md",
         ".mentu/reports/session-mentu-upstream.json"
       ],
@@ -84,6 +93,19 @@
           "src/shared/tab-types.ts",
           "src/shared/workspace-session-*",
           "src/shared/runtime-tab-*",
+          "src/shared/ui-chrome-types.ts",
+          "src/shared/persisted-ui-state-types.ts",
+          "src/shared/constants.ts",
+          "src/shared/pairing-local-ui-fields.ts",
+          "src/shared/pairing-local-ui-fields.test.ts",
+          "src/main/persistence/applying-settings/ui-state-read.ts",
+          "src/main/persistence/applying-settings/ui-state-update.ts",
+          "src/main/runtime/rpc/methods/client-ui-schemas.ts",
+          "src/main/runtime/rpc/methods/client-ui-pairing-local-fields.test.ts",
+          "src/renderer/src/app-shell/use-persisted-ui-writer.ts",
+          "src/renderer/src/web/preload-api/web-preference-normalization.ts",
+          "src/renderer/src/web/web-preload-api-ui.test.ts",
+          "src/renderer/src/web/web-ui-pairing-state.test-fixture.ts",
           ".mentu/reports/session-mentu-upstream.md",
           ".mentu/reports/session-mentu-upstream.json"
         ]
@@ -95,9 +117,7 @@
     {
       "label": "implement-authorized-execution",
       "backend": "codex",
-      "depends_on": [
-        "implement-session-surface"
-      ],
+      "depends_on": ["implement-session-surface"],
       "prompt_file": "drogon/71-session-mentu-execution.md",
       "completion_keyword": "DROGON_SESSION_MENTU_EXECUTION_COMPLETE",
       "expected_changes": [
@@ -135,9 +155,7 @@
     {
       "label": "prepare-acceptance-harness",
       "backend": "codex",
-      "depends_on": [
-        "implement-authorized-execution"
-      ],
+      "depends_on": ["implement-authorized-execution"],
       "prompt_file": "drogon/72-session-mentu-validation.md",
       "completion_keyword": "DROGON_SESSION_MENTU_HARNESS_COMPLETE",
       "expected_changes": [
@@ -189,22 +207,16 @@
     },
     {
       "label": "verify-deterministic-journey",
-      "depends_on": [
-        "prepare-acceptance-harness"
-      ],
+      "depends_on": ["prepare-acceptance-harness"],
       "prompt": "set -eu\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nnode config/scripts/drogon-mentu-session-validation.mjs deterministic\necho DROGON_SESSION_MENTU_DETERMINISTIC_COMPLETE",
       "completion_keyword": "DROGON_SESSION_MENTU_DETERMINISTIC_COMPLETE",
-      "expected_changes": [
-        ".mentu/reports/session-mentu/"
-      ],
+      "expected_changes": [".mentu/reports/session-mentu/"],
       "verify": {
         "commands": [
           "node -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'",
           "node config/scripts/drogon-mentu-session-validation.mjs verify-deterministic"
         ],
-        "git_clean_outside": [
-          ".mentu/reports/session-mentu/"
-        ]
+        "git_clean_outside": [".mentu/reports/session-mentu/"]
       },
       "timeout": 7200,
       "max_retries": 0,
@@ -212,22 +224,16 @@
     },
     {
       "label": "verify-live-pi-spark-journey",
-      "depends_on": [
-        "verify-deterministic-journey"
-      ],
+      "depends_on": ["verify-deterministic-journey"],
       "prompt": "set -eu\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nnode config/scripts/drogon-mentu-session-validation.mjs live\necho DROGON_SESSION_MENTU_LIVE_COMPLETE",
       "completion_keyword": "DROGON_SESSION_MENTU_LIVE_COMPLETE",
-      "expected_changes": [
-        ".mentu/reports/session-mentu/"
-      ],
+      "expected_changes": [".mentu/reports/session-mentu/"],
       "verify": {
         "commands": [
           "node -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'",
           "node config/scripts/drogon-mentu-session-validation.mjs verify-live"
         ],
-        "git_clean_outside": [
-          ".mentu/reports/session-mentu/"
-        ]
+        "git_clean_outside": [".mentu/reports/session-mentu/"]
       },
       "timeout": 1320,
       "max_retries": 0,
@@ -236,23 +242,17 @@
     {
       "label": "review-real-evidence",
       "backend": "codex",
-      "depends_on": [
-        "verify-live-pi-spark-journey"
-      ],
+      "depends_on": ["verify-live-pi-spark-journey"],
       "prompt_file": "drogon/73-session-mentu-evidence.md",
       "completion_keyword": "DROGON_SESSION_MENTU_EVIDENCE_COMPLETE",
-      "expected_changes": [
-        ".mentu/reports/session-mentu-readiness.md"
-      ],
+      "expected_changes": [".mentu/reports/session-mentu-readiness.md"],
       "verify": {
         "commands": [
           "node -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'",
           "node config/scripts/drogon-mentu-session-validation.mjs verify-all",
           "node config/scripts/drogon-mentu-session-validation.mjs verify-report"
         ],
-        "git_clean_outside": [
-          ".mentu/reports/session-mentu-readiness.md"
-        ]
+        "git_clean_outside": [".mentu/reports/session-mentu-readiness.md"]
       },
       "timeout": 7200,
       "max_retries": 0,
@@ -260,9 +260,7 @@
     },
     {
       "label": "verify-final-acceptance",
-      "depends_on": [
-        "review-real-evidence"
-      ],
+      "depends_on": ["review-real-evidence"],
       "prompt": "set -eu\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nnode config/scripts/drogon-mentu-session-validation.mjs verify-all\nnode config/scripts/drogon-mentu-session-validation.mjs verify-report\necho DROGON_SESSION_MENTU_ACCEPTANCE_COMPLETE",
       "completion_keyword": "DROGON_SESSION_MENTU_ACCEPTANCE_COMPLETE",
       "timeout": 180,
@@ -273,21 +271,13 @@
     },
     {
       "label": "compare-with-and-without-mentu",
-      "depends_on": [
-        "verify-final-acceptance"
-      ],
+      "depends_on": ["verify-final-acceptance"],
       "prompt": "set -eu\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nmentu-recipes run drogon-80-spark-mentu-comparison\nnode config/scripts/drogon-spark-mentu-comparison.mjs verify\necho DROGON_SPARK_MENTU_COMPARISON_COMPLETE",
       "completion_keyword": "DROGON_SPARK_MENTU_COMPARISON_COMPLETE",
-      "expected_changes": [
-        ".mentu/reports/spark-mentu-comparison/"
-      ],
+      "expected_changes": [".mentu/reports/spark-mentu-comparison/"],
       "verify": {
-        "commands": [
-          "node config/scripts/drogon-spark-mentu-comparison.mjs verify"
-        ],
-        "git_clean_outside": [
-          ".mentu/reports/spark-mentu-comparison/"
-        ]
+        "commands": ["node config/scripts/drogon-spark-mentu-comparison.mjs verify"],
+        "git_clean_outside": [".mentu/reports/spark-mentu-comparison/"]
       },
       "timeout": 12000,
       "max_retries": 0,

@@ -24,6 +24,14 @@ const StringArray = z.array(z.string())
 const FeatureTipIds = z.array(z.custom(isFeatureTipId, { message: 'Unknown feature tip id' }))
 const UnknownRecord = z.record(z.string(), z.unknown())
 const UnknownRecordArray = z.array(UnknownRecord)
+const MentuSessionState = z
+  .object({
+    selectedPath: NullableString,
+    mode: z.enum(['graph', 'run', 'evidence', 'metrics']),
+    draftSourceByPath: z.record(z.string(), z.string())
+  })
+  .strict()
+const MentuSessionStatesByKey = z.record(z.string(), MentuSessionState)
 type StaticRightSidebarTab = (typeof STATIC_RIGHT_SIDEBAR_TABS)[number]
 // Derived from the shared union so a new card property cannot drift out of the
 // client schema — it previously omitted 'cli' and rejected the whole payload.
@@ -39,7 +47,8 @@ const STATIC_RIGHT_SIDEBAR_TABS = [
   'pr-checks',
   'source-control',
   'checks',
-  'ports'
+  'ports',
+  'mentu'
 ] as const
 // Plugin panels are open-ended `plugin:<publisher>.<id>/<panel>` keys, so the
 // schema validates their shape rather than enumerating them.
@@ -185,6 +194,7 @@ const UiUpdateFields = z
     acknowledgedAgentsByPaneKey: z.record(z.string(), z.number().finite()).optional(),
     activityClearedAtByPaneKey: z.record(z.string(), z.number().finite()).optional(),
     manuallyUnreadTurnsByPaneKey: z.record(z.string(), z.number().finite()).optional(),
+    mentuSessionStatesByKey: MentuSessionStatesByKey.optional(),
     browserDefaultUrl: NullableString.optional(),
     browserDefaultSearchEngine: z
       .enum(['google', 'duckduckgo', 'bing', 'kagi'])
