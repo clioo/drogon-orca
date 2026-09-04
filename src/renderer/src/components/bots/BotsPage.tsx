@@ -68,7 +68,7 @@ export default function BotsPage(props: BotsPageProps = {}): React.JSX.Element {
             <h2 className="text-base font-semibold">Your Bots</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               Bots keep their identity and memory across harness sessions. Optional character
-              presets suggest a working style without changing Orca&apos;s visual system.
+              presets suggest a working style without changing Drogon&apos;s visual system.
             </p>
           </div>
           {actionError ? (

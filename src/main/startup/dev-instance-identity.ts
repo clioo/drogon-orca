@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../shared/app-identity'
+import { DROGON_PRODUCT_MODE } from '../../shared/drogon-product-mode'
 
+// Keep the legacy Electron identity for persisted paths, safeStorage, and OS
+// integration while presenting Drogon everywhere the user sees a product name.
 const BASE_APP_NAME = 'Orca'
 const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
+const PRODUCT_DISPLAY_NAME = DROGON_PRODUCT_MODE.displayName
 const MAX_LABEL_LENGTH = 80
 
 export type DevInstanceIdentity = AppIdentity & {
@@ -13,6 +17,8 @@ export type DevInstanceIdentity = AppIdentity & {
   // per-branch `name`) so every dev instance shares one Keychain key instead of
   // creating a new one per branch and re-prompting. Distinct from prod's 'Orca'.
   appName: string
+  // Applied after Electron has resolved the stable safeStorage identity.
+  displayAppName: string
 }
 
 /**
@@ -67,8 +73,9 @@ export function getDevInstanceIdentity(
 ): DevInstanceIdentity {
   if (!isDev) {
     return {
-      name: BASE_APP_NAME,
+      name: PRODUCT_DISPLAY_NAME,
       appName: BASE_APP_NAME,
+      displayAppName: PRODUCT_DISPLAY_NAME,
       isDev: false,
       devLabel: null,
       devBranch: null,
@@ -86,7 +93,8 @@ export function getDevInstanceIdentity(
     cleanEnvValue(path.basename(repoRoot ?? process.cwd()))
   const devLabel = cleanEnvValue(env.ORCA_DEV_INSTANCE_LABEL) ?? formatLabel(branch, worktreeName)
   const dockTitle =
-    cleanEnvValue(env.ORCA_DEV_DOCK_TITLE) ?? `${BASE_APP_NAME}: ${branch ?? devLabel ?? 'dev'}`
+    cleanEnvValue(env.ORCA_DEV_DOCK_TITLE) ??
+    `${PRODUCT_DISPLAY_NAME}: ${branch ?? devLabel ?? 'dev'}`
 
   return {
     name: dockTitle,
@@ -94,6 +102,7 @@ export function getDevInstanceIdentity(
     // branches; the per-branch identity still shows via `name` (window title,
     // app menu, renderer label).
     appName: `${BASE_APP_NAME} Dev`,
+    displayAppName: `${PRODUCT_DISPLAY_NAME} Dev`,
     isDev: true,
     devLabel,
     devBranch: branch,

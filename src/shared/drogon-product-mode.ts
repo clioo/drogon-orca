@@ -17,6 +17,35 @@ export const DROGON_PRODUCT_MODE = {
   }
 } as const satisfies DrogonProductMode
 
+const UPSTREAM_PRODUCT_NAME_PATTERN = /\bOrca\b/g
+
+/**
+ * Projects inherited user-facing copy into the Drogon product brand without
+ * renaming compatibility identifiers such as `orca`, `ORCA_*`, or `orca://`.
+ */
+export function applyDrogonProductBrand(value: string): string {
+  return value.replace(UPSTREAM_PRODUCT_NAME_PATTERN, DROGON_PRODUCT_MODE.displayName)
+}
+
+/**
+ * Brands translation resources before i18next interpolates user or runtime
+ * values. This keeps an actual project, host, or account named "Orca" intact.
+ */
+export function applyDrogonProductBrandToCatalog<T>(value: T): T {
+  if (typeof value === 'string') {
+    return applyDrogonProductBrand(value) as T
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => applyDrogonProductBrandToCatalog(entry)) as T
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, applyDrogonProductBrandToCatalog(entry)])
+    ) as T
+  }
+  return value
+}
+
 export function isDrogonProductSurfaceVisible(surface: DrogonProductSurface): boolean {
   return DROGON_PRODUCT_MODE.surfaceVisibility[surface]
 }

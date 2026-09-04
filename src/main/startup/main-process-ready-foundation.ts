@@ -94,10 +94,10 @@ export async function initializeReadyFoundation(): Promise<void> {
     throw new Error('Development identity is unavailable')
   }
   electronApp.setAppUserModelId(identity.appUserModelId)
-  // Why: names the app menu/About panel. Dev already applied this pre-ready (see the
-  // safeStorage note above); this call stays unconditional so packaged builds keep their
-  // existing post-ready rename, which lands after the Keychain name is already resolved.
-  app.setName(identity.appName)
+  // Why: pre-ready `appName` remains the stable compatibility identity used by
+  // safeStorage. Once ready, Electron can show the Drogon product label without
+  // moving that key or any already-captured persistence paths.
+  app.setName(identity.displayAppName)
   updateGpuAccelerationAboutPanel()
   // Why: managed WSL launchers live outside the Windows app bundle, so keep their launcher/bridge contract synced across app updates.
   state.managedWslCliReconciliationStatus = 'pending'

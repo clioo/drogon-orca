@@ -172,6 +172,20 @@ async function throwRecoverableUiErrorDetails(page: Page): Promise<void> {
   )
 }
 
+async function expectDrogonPresentationCopy(page: Page): Promise<void> {
+  await expect(page.locator('body')).not.toContainText(/\bOrca\b/)
+  const upstreamBrandAttributes = await page
+    .locator('[aria-label], [title], [placeholder]')
+    .evaluateAll((nodes) =>
+      nodes.flatMap((node) =>
+        ['aria-label', 'title', 'placeholder']
+          .map((attribute) => node.getAttribute(attribute))
+          .filter((value): value is string => Boolean(value && /\bOrca\b/.test(value)))
+      )
+    )
+  expect(upstreamBrandAttributes).toEqual([])
+}
+
 test('takes a workspace session through the Drogon Dev Day journey', async ({
   orcaPage,
   electronApp
@@ -180,6 +194,13 @@ test('takes a workspace session through the Drogon Dev Day journey', async ({
   await expect(orcaPage.getByRole('button', { name: 'Sessions', exact: true })).toBeVisible()
   await waitForSessionReady(orcaPage)
   await waitForActiveWorktree(orcaPage)
+  await expectDrogonPresentationCopy(orcaPage)
+
+  await orcaPage.evaluate(() => window.__store?.getState().openSettingsPage())
+  await expect(orcaPage.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
+  await expectDrogonPresentationCopy(orcaPage)
+  await orcaPage.getByRole('button', { name: 'Back to app', exact: true }).click()
+  await expect(orcaPage.getByRole('button', { name: 'Sessions', exact: true })).toBeVisible()
 
   await orcaPage.getByRole('button', { name: 'New workspace', exact: true }).click()
   const workspaceDialog = orcaPage.getByRole('dialog', { name: /Create (Workspace|Worktree)/i })
@@ -257,6 +278,7 @@ test('takes a workspace session through the Drogon Dev Day journey', async ({
   const botCard = orcaPage.getByRole('listitem').filter({ hasText: 'Dev Day Bot' })
   await botCard.getByRole('button', { name: 'Launch session', exact: true }).click()
   await expect(botCard).toContainText('Active and rotatable')
+  await expectDrogonPresentationCopy(orcaPage)
 
   await orcaPage.getByRole('button', { name: 'Add responsibility', exact: true }).click()
   await orcaPage.getByRole('textbox', { name: 'Name' }).fill('Daily workspace check')
@@ -333,6 +355,7 @@ test('takes a workspace session through the Drogon Dev Day journey', async ({
   await expect(
     orcaPage.locator('[data-tab-id]').filter({ hasText: '10-15_5min.md' }).first()
   ).toBeVisible({ timeout: 15_000 })
+  await expectDrogonPresentationCopy(orcaPage)
 
   await orcaPage.getByRole('button', { name: 'New workspace', exact: true }).click()
   const quickDialog = orcaPage.getByRole('dialog', { name: /Create (Workspace|Worktree)/i })

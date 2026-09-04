@@ -1,9 +1,10 @@
-import { Bot, CalendarClock, Play, Plus, Zap } from 'lucide-react'
+import { CalendarClock, Play, Plus, Zap } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getAgentLabel } from '@/lib/agent-catalog'
 import type { DrogonBot, DrogonBotsSnapshot } from '../../../../shared/drogon-bot-contract'
+import { DrogonBotAvatar } from './DrogonBotAvatar'
 
 export function BotResponsibilityCard({
   bot,
@@ -27,7 +28,11 @@ export function BotResponsibilityCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <Bot className="size-4 text-muted-foreground" aria-hidden />
+              <DrogonBotAvatar
+                preset={bot.characterPreset}
+                alt={`${bot.displayIdentity.displayName} avatar`}
+                className="size-9"
+              />
               <span className="truncate">{bot.displayIdentity.displayName}</span>
               {bot.characterPreset !== 'none' ? (
                 <Badge variant="outline">{bot.characterPreset}</Badge>

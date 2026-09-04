@@ -56,7 +56,7 @@ function notInstalledStatus(overrides: Partial<CliInstallStatus> = {}): CliInsta
     state: 'not_installed',
     currentTarget: null,
     unsupportedReason: null,
-    detail: 'Register /usr/local/bin/orca to use Orca from the terminal.',
+    detail: 'Register /usr/local/bin/orca to use Drogon from the terminal.',
     ...overrides
   }
 }

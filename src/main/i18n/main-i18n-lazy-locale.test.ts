@@ -36,6 +36,12 @@ describe('main-i18n lazy locale loading', () => {
     expect(translateMain('missing.main.key', 'Fallback copy')).toBe('Fallback copy')
     expect(translateMain('menu.file', 'File')).toBe('File')
     expect(translateMain('menu.settings', 'Settings')).toBe('Settings')
+    expect(translateMain('missing.product.label', 'Open Orca')).toBe('Open Drogon')
+    expect(
+      translateMain('missing.product.interpolation', 'Open {{value0}} in Orca', {
+        value0: 'Orca'
+      })
+    ).toBe('Open Orca in Drogon')
   })
 
   it('lazy-loads the Spanish catalog before changeLanguage resolves', async () => {
@@ -84,7 +90,7 @@ describe('main-i18n lazy locale loading', () => {
     ])
 
     await setMainUiLanguage(id)
-    expect(translateMain('menu.file', 'File')).toBe('Arquivo Orca')
+    expect(translateMain('menu.file', 'File')).toBe('Arquivo Drogon')
 
     setMainPluginLanguagePacks([])
     expect(await setMainUiLanguage(id)).toBe('en')

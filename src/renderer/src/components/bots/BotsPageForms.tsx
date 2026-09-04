@@ -10,6 +10,7 @@ import {
   type BotForm,
   type ResponsibilityForm
 } from './bots-page-model'
+import { DrogonBotAvatar } from './DrogonBotAvatar'
 
 export function BotFormCard({
   form,
@@ -62,20 +63,27 @@ export function BotFormCard({
         <label className="space-y-1.5 text-xs font-medium">
           Character preset{' '}
           <span className="font-normal text-muted-foreground">(optional flavor)</span>
-          <select
-            aria-label="Character preset"
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            value={form.preset}
-            onChange={(event) =>
-              onChange(applyBotCharacterPreset(form, event.target.value as BotForm['preset']))
-            }
-          >
-            {PRESETS.map((preset) => (
-              <option key={preset.value} value={preset.value}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Character preset"
+              className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              value={form.preset}
+              onChange={(event) =>
+                onChange(applyBotCharacterPreset(form, event.target.value as BotForm['preset']))
+              }
+            >
+              {PRESETS.map((preset) => (
+                <option key={preset.value} value={preset.value}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+            <DrogonBotAvatar
+              preset={form.preset}
+              alt="Selected character avatar"
+              className="size-9"
+            />
+          </div>
         </label>
         <label className="space-y-1.5 text-xs font-medium">
           Default harness
@@ -98,7 +106,7 @@ export function BotFormCard({
           </select>
           <span className="block font-normal text-muted-foreground">
             {harnesses.length
-              ? "Uses Orca's detected harness launch contract."
+              ? "Uses Drogon's detected harness launch contract."
               : 'Install or refresh a supported harness before creating a Bot.'}
           </span>
         </label>
@@ -159,7 +167,7 @@ export function ResponsibilityFormCard({
       <CardHeader className="border-b">
         <CardTitle className="text-sm">Add responsibility</CardTitle>
         <CardDescription>
-          Reactive work responds to an event. Scheduled work is persisted as an Orca automation and
+          Reactive work responds to an event. Scheduled work is persisted as a Drogon automation and
           uses the existing scheduler.
         </CardDescription>
       </CardHeader>
@@ -228,7 +236,7 @@ export function ResponsibilityFormCard({
                 placeholder="FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
               />
               <span className="block font-normal text-muted-foreground">
-                The existing Orca automation scheduler owns proactive execution.
+                The existing Drogon automation scheduler owns proactive execution.
               </span>
             </label>
           </>

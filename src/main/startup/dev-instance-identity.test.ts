@@ -4,8 +4,9 @@ import { getDevInstanceIdentity, shouldApplyPreReadyAppName } from './dev-instan
 describe('dev-instance-identity', () => {
   it('keeps packaged identity stable', () => {
     expect(getDevInstanceIdentity(false, {})).toMatchObject({
-      name: 'Orca',
+      name: 'Drogon',
       appName: 'Orca',
+      displayAppName: 'Drogon',
       isDev: false,
       devLabel: null,
       dockBadgeLabel: null,
@@ -23,6 +24,8 @@ describe('dev-instance-identity', () => {
     expect(a.appName).toBe('Orca Dev')
     expect(b.appName).toBe('Orca Dev')
     expect(a.appName).not.toBe('Orca')
+    expect(a.displayAppName).toBe('Drogon Dev')
+    expect(b.displayAppName).toBe('Drogon Dev')
   })
 
   it('never renames a packaged build before ready', () => {
@@ -50,7 +53,7 @@ describe('dev-instance-identity', () => {
       devWorktreeName: 'dev-indicator',
       devRepoRoot: '/repo/worktrees/dev-indicator'
     })
-    expect(identity.name).toBe('Orca: nwparker/dev-indicator')
+    expect(identity.name).toBe('Drogon: nwparker/dev-indicator')
     expect(identity.dockBadgeLabel).toBeNull()
     expect(identity.appUserModelId).toMatch(/^com\.stablyai\.orca\.dev\.[a-f0-9]{10}$/)
   })
@@ -63,7 +66,7 @@ describe('dev-instance-identity', () => {
     })
 
     expect(identity.devLabel).toBe('payment-ui @ feature/billing-shell')
-    expect(identity.name).toBe('Orca: feature/billing-shell')
+    expect(identity.name).toBe('Drogon: feature/billing-shell')
     expect(identity.dockBadgeLabel).toBeNull()
   })
 
@@ -75,7 +78,7 @@ describe('dev-instance-identity', () => {
     })
 
     expect(identity.devLabel).toBe('manual label')
-    expect(identity.name).toBe('Orca: feature/other')
+    expect(identity.name).toBe('Drogon: feature/other')
     expect(identity.dockBadgeLabel).toBeNull()
   })
 })
