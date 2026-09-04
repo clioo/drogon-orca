@@ -20,7 +20,17 @@ const CharacterPreset = z.enum([
   'daenerys',
   'varys',
   'ned-stark',
-  'samwell'
+  'samwell',
+  'cersei',
+  'jaime',
+  'sansa',
+  'bran',
+  'brienne',
+  'the-hound',
+  'melisandre',
+  'robb',
+  'oberyn',
+  'hodor'
 ])
 
 const Session = z

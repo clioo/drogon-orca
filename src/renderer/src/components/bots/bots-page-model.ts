@@ -10,7 +10,17 @@ export const PRESETS = [
   { value: 'daenerys', label: 'Daenerys-inspired' },
   { value: 'varys', label: 'Varys-inspired' },
   { value: 'ned-stark', label: 'Ned Stark-inspired' },
-  { value: 'samwell', label: 'Samwell-inspired' }
+  { value: 'samwell', label: 'Samwell-inspired' },
+  { value: 'cersei', label: 'Cersei-inspired' },
+  { value: 'jaime', label: 'Jaime-inspired' },
+  { value: 'sansa', label: 'Sansa-inspired' },
+  { value: 'bran', label: 'Bran-inspired' },
+  { value: 'brienne', label: 'Brienne-inspired' },
+  { value: 'the-hound', label: 'The Hound-inspired' },
+  { value: 'melisandre', label: 'Melisandre-inspired' },
+  { value: 'robb', label: 'Robb Stark-inspired' },
+  { value: 'oberyn', label: 'Oberyn-inspired' },
+  { value: 'hodor', label: 'Hodor-inspired' }
 ] as const
 
 export type BotForm = {

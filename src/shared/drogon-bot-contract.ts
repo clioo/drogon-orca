@@ -13,6 +13,16 @@ export type DrogonBotCharacterPreset =
   | 'varys'
   | 'ned-stark'
   | 'samwell'
+  | 'cersei'
+  | 'jaime'
+  | 'sansa'
+  | 'bran'
+  | 'brienne'
+  | 'the-hound'
+  | 'melisandre'
+  | 'robb'
+  | 'oberyn'
+  | 'hodor'
 
 export type DrogonBotDisplayIdentity = {
   displayName: string
@@ -258,7 +268,17 @@ export function normalizeDrogonBot(value: unknown): DrogonBot | null {
       candidate.characterPreset === 'samwell' ||
       candidate.characterPreset === 'daenerys' ||
       candidate.characterPreset === 'varys' ||
-      candidate.characterPreset === 'ned-stark'
+      candidate.characterPreset === 'ned-stark' ||
+      candidate.characterPreset === 'cersei' ||
+      candidate.characterPreset === 'jaime' ||
+      candidate.characterPreset === 'sansa' ||
+      candidate.characterPreset === 'bran' ||
+      candidate.characterPreset === 'brienne' ||
+      candidate.characterPreset === 'the-hound' ||
+      candidate.characterPreset === 'melisandre' ||
+      candidate.characterPreset === 'robb' ||
+      candidate.characterPreset === 'oberyn' ||
+      candidate.characterPreset === 'hodor'
         ? candidate.characterPreset
         : 'none',
     displayIdentity: {

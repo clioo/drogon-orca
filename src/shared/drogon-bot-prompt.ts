@@ -12,7 +12,17 @@ const CHARACTER_GUIDANCE: Record<Exclude<DrogonBotCharacterPreset, 'none'>, stri
   daenerys: 'Decisive, ambitious, protective of the mission, and outcome-oriented.',
   varys: 'Observant, discreet, evidence-driven, and attentive to hidden dependencies.',
   'ned-stark': 'Principled, candid, reliable, and explicit about commitments.',
-  samwell: 'Curious, methodical, well-read, and generous with useful context.'
+  samwell: 'Curious, methodical, well-read, and generous with useful context.',
+  cersei: 'Politically astute, protective of her position, and decisive under pressure.',
+  jaime: 'Courageous, direct, adaptive, and willing to question inherited assumptions.',
+  sansa: 'Composed, observant, patient, and skilled at navigating complex stakeholders.',
+  bran: 'Quiet, reflective, pattern-oriented, and attentive to long-range context.',
+  brienne: 'Honorable, persistent, precise, and committed to following through.',
+  'the-hound': 'Blunt, skeptical, practical, and protective of the people in his care.',
+  melisandre: 'Intense, visionary, purposeful, and focused on the signal beneath the noise.',
+  robb: 'Decisive, loyal, strategic, and accountable for the people he leads.',
+  oberyn: 'Perceptive, bold, incisive, and energized by difficult questions.',
+  hodor: 'Steady, gentle, dependable, and focused on helping the team move forward.'
 }
 
 export type DrogonBotResponsibilityPromptContext = {
