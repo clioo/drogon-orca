@@ -9,6 +9,14 @@ import { normalizeWorkspaceLinkedItem } from '../../../shared/workspace-linked-i
 import { isWorkspaceLinkedItemSourceContextMatch } from '../../../shared/workspace-linked-item-source-context'
 import { folderWorkspaceKey } from '../../../shared/workspace-scope'
 import { removeWorkspaceSessionOwner } from './session-owner-removal'
+import {
+  buildDrogonQuickSessionWorkspace,
+  isDrogonQuickSession,
+  markDrogonQuickSessionUnavailable,
+  promoteDrogonQuickSessionWorkspace,
+  type DrogonQuickSessionStatus
+} from '../../../shared/drogon-quick-session'
+import type { ExecutionHostId } from '../../../shared/execution-host'
 
 export type FolderWorkspaceMutationOperations = {
   state: PersistedState
@@ -101,6 +109,65 @@ export class FolderWorkspacePersistenceOperations {
       updatedAt: now
     }
     this.state.folderWorkspaces = [workspace, ...(this.state.folderWorkspaces ?? [])]
+    this.scheduleSave()
+    return workspace
+  }
+
+  createDrogonQuickSessionWorkspace(input: {
+    id: string
+    name?: string | null
+    folderPath: string
+    projectGroupId?: string | null
+    connectionId?: string | null
+    executionHostId: ExecutionHostId
+    agent: NonNullable<FolderWorkspace['createdWithAgent']>
+  }): FolderWorkspace {
+    const workspace = buildDrogonQuickSessionWorkspace({
+      ...input,
+      agent: input.agent
+    })
+    this.state.folderWorkspaces = [workspace, ...(this.state.folderWorkspaces ?? [])]
+    this.scheduleSave()
+    return workspace
+  }
+
+  updateDrogonQuickSessionStatus(
+    id: string,
+    status: Extract<DrogonQuickSessionStatus, 'active' | 'unavailable'>
+  ): FolderWorkspace | null {
+    const workspace = this.getFolderWorkspace(id)
+    if (!workspace?.quickSession || workspace.quickSession.status === 'promoted') {
+      return workspace ?? null
+    }
+    const updated =
+      status === 'unavailable'
+        ? markDrogonQuickSessionUnavailable(workspace)
+        : {
+            ...workspace,
+            quickSession: { ...workspace.quickSession, status: 'active', updatedAt: Date.now() },
+            updatedAt: Date.now()
+          }
+    Object.assign(workspace, updated)
+    this.scheduleSave()
+    return workspace
+  }
+
+  promoteDrogonQuickSession(
+    id: string,
+    input: { projectGroupId: string; name?: string | null }
+  ): FolderWorkspace | null {
+    const workspace = this.getFolderWorkspace(id)
+    const group = (this.state.projectGroups ?? []).find(
+      (entry) => entry.id === input.projectGroupId
+    )
+    if (!workspace || !isDrogonQuickSession(workspace) || !group) {
+      return null
+    }
+    const promoted = promoteDrogonQuickSessionWorkspace(workspace, input)
+    if (promoted === workspace) {
+      return workspace
+    }
+    Object.assign(workspace, promoted)
     this.scheduleSave()
     return workspace
   }

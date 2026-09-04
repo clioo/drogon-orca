@@ -1,4 +1,5 @@
 import type { ExecutionHostId } from './execution-host'
+import type { DrogonQuickSession } from './drogon-quick-session'
 import type { TaskSourceContext } from './task-source-context'
 import type { TuiAgent } from './tui-agent'
 import type { DiffComment } from './diff-comment-types'
@@ -23,6 +24,8 @@ export type FolderWorkspace = {
   connectionId?: string | null
   /** Renderer-owned host stamp for host-qualified folder catalogs. */
   executionHostId?: ExecutionHostId | null
+  /** Optional durable identity for an Orca-owned scratch session. */
+  quickSession?: DrogonQuickSession
   /** Authenticated client that created this workspace. Missing means unknown legacy origin. */
   creatorProvenance?: WorkspaceCreatorProvenance
   linkedTask: WorkspaceLinkedItem | null

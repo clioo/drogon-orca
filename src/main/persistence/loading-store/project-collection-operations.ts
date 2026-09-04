@@ -137,6 +137,26 @@ export class ProjectCollectionOperations {
     return getFolderWorkspaceOperations(this).createFolderWorkspace(input)
   }
 
+  createDrogonQuickSessionWorkspace(
+    input: Parameters<FolderWorkspacePersistenceOperations['createDrogonQuickSessionWorkspace']>[0]
+  ): FolderWorkspace {
+    return getFolderWorkspaceOperations(this).createDrogonQuickSessionWorkspace(input)
+  }
+
+  updateDrogonQuickSessionStatus(
+    id: string,
+    status: Parameters<FolderWorkspacePersistenceOperations['updateDrogonQuickSessionStatus']>[1]
+  ): FolderWorkspace | null {
+    return getFolderWorkspaceOperations(this).updateDrogonQuickSessionStatus(id, status)
+  }
+
+  promoteDrogonQuickSession(
+    id: string,
+    input: Parameters<FolderWorkspacePersistenceOperations['promoteDrogonQuickSession']>[1]
+  ): FolderWorkspace | null {
+    return getFolderWorkspaceOperations(this).promoteDrogonQuickSession(id, input)
+  }
+
   updateFolderWorkspace(
     id: string,
     updates: Parameters<FolderWorkspacePersistenceOperations['updateFolderWorkspace']>[1]

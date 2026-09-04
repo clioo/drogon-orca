@@ -13,6 +13,17 @@ import {
 import { getSshFilesystemProvider } from '../providers/ssh-filesystem-dispatch'
 import type { RuntimeStore } from './runtime-store-contract'
 import { folderWorkspaceKey } from '../../shared/workspace-scope'
+import { getProjectGroupSubtreeIds } from '../../shared/project-groups'
+import type {
+  DrogonQuickSessionCreateInput,
+  DrogonQuickSessionPromoteInput
+} from '../../shared/drogon-quick-session'
+import { isDrogonQuickSession } from '../../shared/drogon-quick-session'
+import {
+  cleanupDrogonQuickSessionScratch,
+  createDrogonQuickSessionWorkspace,
+  restoreDrogonQuickSessions
+} from '../drogon-quick-session'
 
 type RuntimeProjectGroupDependencies = {
   getStore: () => RuntimeStore | null
@@ -98,6 +109,16 @@ export class RuntimeProjectGroupController {
     if (!store?.deleteProjectGroup) {
       throw new Error('runtime_unavailable')
     }
+    const deletedGroupIds = getProjectGroupSubtreeIds(store.getProjectGroups?.() ?? [], groupId)
+    for (const workspace of store.getFolderWorkspaces?.() ?? []) {
+      if (
+        deletedGroupIds.has(workspace.projectGroupId) &&
+        workspace.quickSession &&
+        isDrogonQuickSession(workspace)
+      ) {
+        await cleanupDrogonQuickSessionScratch(workspace.quickSession)
+      }
+    }
     const deleted = store.deleteProjectGroup(groupId)
     if (deleted) {
       this.deps.notifyReposChanged()
@@ -160,6 +181,57 @@ export class RuntimeProjectGroupController {
     })
     this.deps.notifyReposChanged()
     return workspace
+  }
+
+  async createDrogonQuickSession(input: DrogonQuickSessionCreateInput): Promise<FolderWorkspace> {
+    const store = this.deps.getStore()
+    if (!store) {
+      throw new Error('runtime_unavailable')
+    }
+    const workspace = await createDrogonQuickSessionWorkspace(store, input)
+    this.deps.notifyReposChanged()
+    return workspace
+  }
+
+  async restoreDrogonQuickSessions(): Promise<FolderWorkspace[]> {
+    const store = this.deps.getStore()
+    if (!store) {
+      throw new Error('runtime_unavailable')
+    }
+    const workspaces = await restoreDrogonQuickSessions(store)
+    if (workspaces.length > 0) {
+      this.deps.notifyReposChanged()
+    }
+    return workspaces
+  }
+
+  async promoteDrogonQuickSession(
+    input: DrogonQuickSessionPromoteInput
+  ): Promise<FolderWorkspace | null> {
+    const store = this.deps.getStore()
+    if (!store?.promoteDrogonQuickSession) {
+      throw new Error('runtime_unavailable')
+    }
+    const workspace = store
+      .getFolderWorkspaces?.()
+      .find((entry) => entry.id === input.folderWorkspaceId)
+    const group = store.getProjectGroups?.().find((entry) => entry.id === input.projectGroupId)
+    if (
+      !workspace ||
+      !isDrogonQuickSession(workspace) ||
+      !group ||
+      (group.connectionId?.trim() || null) !== workspace.quickSession?.connectionId
+    ) {
+      return null
+    }
+    const promoted = store.promoteDrogonQuickSession(input.folderWorkspaceId, {
+      projectGroupId: input.projectGroupId,
+      name: input.name
+    })
+    if (promoted) {
+      this.deps.notifyReposChanged()
+    }
+    return promoted
   }
 
   async getFolderPathStatus(
@@ -230,6 +302,9 @@ export class RuntimeProjectGroupController {
         await this.deps.teardownFolderWorkspacePtys(worktreeId, connectionId)
       }
       this.deps.cleanupRemovedFolderWorkspaceState(worktreeId)
+      if (workspace.quickSession && isDrogonQuickSession(workspace)) {
+        await cleanupDrogonQuickSessionScratch(workspace.quickSession)
+      }
     }
     const deleted = store.removeFolderWorkspace(folderWorkspaceId)
     if (deleted) {

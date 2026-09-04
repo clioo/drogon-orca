@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import type { useAppStore } from '@/store'
 import type { Repo } from '../../../../shared/repo-types'
+import type { FolderWorkspace } from '../../../../shared/folder-workspace-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../shared/worktree/types'
 import {
   createWorktreeContextMenuDeleteIntent,
@@ -22,6 +23,8 @@ export function useWorktreeContextMenuCommands(args: {
   folderWorkspaceId: string | null
   isMultiContext: boolean
   moveProjectToGroup: ReturnType<typeof useAppStore.getState>['moveProjectToGroup']
+  promoteDrogonQuickSession: ReturnType<typeof useAppStore.getState>['promoteDrogonQuickSession']
+  folderWorkspace: FolderWorkspace | null
   onAssignWorkspaceStatus?: (worktreeIds: readonly string[], status: string) => void
   openModal: ReturnType<typeof useAppStore.getState>['openModal']
   repo: Repo | null | undefined
@@ -91,6 +94,21 @@ export function useWorktreeContextMenuCommands(args: {
       void args.moveProjectToGroup(args.repo.id, null)
     }
   }, [args])
+  const handlePromoteDrogonQuickSession = useCallback(
+    (projectGroupId: string) => {
+      if (!args.folderWorkspace) {
+        return
+      }
+      args.setMenuOpenState(false)
+      void args
+        .promoteDrogonQuickSession(
+          { folderWorkspaceId: args.folderWorkspace.id, projectGroupId },
+          { executionHostId: args.worktree.hostId }
+        )
+        .catch((error) => console.error('Failed to promote Quick Session:', error))
+    },
+    [args]
+  )
   const handleAssignWorkspaceStatus = useCallback(
     (status: string) => {
       args.setMenuOpenState(false)
@@ -171,6 +189,7 @@ export function useWorktreeContextMenuCommands(args: {
     handleCreateGroupFromRepo,
     handleDelete,
     handleMoveProjectToGroup,
+    handlePromoteDrogonQuickSession,
     handleOpenParent,
     handleRemoveProjectFromGroup,
     handleRename,

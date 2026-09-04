@@ -5,6 +5,7 @@ import { normalizeStoredTaskSourceContext } from './task-source-context'
 import { normalizeWorkspaceLinkedItem } from './workspace-linked-item'
 import { isWorkspaceLinkedItemSourceContextMatch } from './workspace-linked-item-source-context'
 import { normalizeWorkspaceCreatorProvenance } from './workspace-creator-provenance'
+import { normalizeDrogonQuickSession } from './drogon-quick-session'
 
 export function normalizeFolderWorkspaceName(
   name: string | null | undefined,
@@ -35,16 +36,24 @@ export function normalizeFolderWorkspaces(
       continue
     }
     const raw = candidate as Partial<FolderWorkspace>
+    const rawId = typeof raw.id === 'string' ? raw.id : ''
+    const rawFolderPath = typeof raw.folderPath === 'string' ? raw.folderPath : ''
+    const rawProjectGroupId = typeof raw.projectGroupId === 'string' ? raw.projectGroupId : ''
+    const quickSession = normalizeDrogonQuickSession(
+      raw.quickSession,
+      rawId,
+      rawFolderPath,
+      raw.connectionId
+    )
     if (
-      typeof raw.id !== 'string' ||
-      raw.id.trim().length === 0 ||
-      seen.has(raw.id) ||
-      typeof raw.projectGroupId !== 'string' ||
-      !folderGroups.has(raw.projectGroupId)
+      rawId.trim().length === 0 ||
+      seen.has(rawId) ||
+      rawProjectGroupId.trim().length === 0 ||
+      (!folderGroups.has(rawProjectGroupId) && quickSession === null)
     ) {
       continue
     }
-    const group = folderGroups.get(raw.projectGroupId)
+    const group = folderGroups.get(rawProjectGroupId)
     const folderPath =
       typeof raw.folderPath === 'string' && raw.folderPath.trim().length > 0
         ? raw.folderPath
@@ -56,14 +65,17 @@ export function normalizeFolderWorkspaces(
     const linkedTask = normalizeWorkspaceLinkedItem(raw.linkedTask)
     const linkedTaskSourceContext = normalizeStoredTaskSourceContext(raw.linkedTaskSourceContext)
     const creatorProvenance = normalizeWorkspaceCreatorProvenance(raw.creatorProvenance)
-    seen.add(raw.id)
+    seen.add(rawId)
     // Why: `executionHostId` is deliberately NOT persisted. It is a fetch-time renderer
     // stamp that can name a `runtime:*` authority the desktop store does not own, and it
     // carries no generation to fence on. `connectionId` below is the durable pin main projects from.
     workspaces.push({
-      id: raw.id,
-      projectGroupId: raw.projectGroupId,
-      name: normalizeFolderWorkspaceName(raw.name),
+      id: rawId,
+      projectGroupId: rawProjectGroupId,
+      name: normalizeFolderWorkspaceName(
+        raw.name,
+        group?.name ? `${group.name} workspace` : 'Quick Session'
+      ),
       folderPath,
       connectionId:
         typeof raw.connectionId === 'string'
@@ -72,6 +84,7 @@ export function normalizeFolderWorkspaces(
             ? null
             : (group?.connectionId ?? null),
       ...(creatorProvenance ? { creatorProvenance } : {}),
+      ...(quickSession ? { quickSession } : {}),
       linkedTask,
       linkedTaskSourceContext: isWorkspaceLinkedItemSourceContextMatch(
         linkedTask,

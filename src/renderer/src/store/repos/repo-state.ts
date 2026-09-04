@@ -25,6 +25,10 @@ import type {
   FolderWorkspacePathStatusRequest
 } from '../../../../shared/folder-workspace-path-status'
 import type { ExecutionHostId } from '../../../../shared/execution-host'
+import type {
+  DrogonQuickSessionCreateInput,
+  DrogonQuickSessionPromoteInput
+} from '../../../../shared/drogon-quick-session'
 
 export const ERROR_TOAST_DURATION = 60_000
 
@@ -207,6 +211,11 @@ export type RepoSlice = {
     },
     options?: FolderWorkspacePathStatusRouteOptions
   ) => Promise<FolderWorkspace | null>
+  createDrogonQuickSession: (args: DrogonQuickSessionCreateInput) => Promise<FolderWorkspace | null>
+  promoteDrogonQuickSession: (
+    args: DrogonQuickSessionPromoteInput,
+    options?: { executionHostId?: ExecutionHostId }
+  ) => Promise<boolean>
   getFolderWorkspacePathStatusCacheKey: (
     request: FolderWorkspacePathStatusRequest,
     options?: FolderWorkspacePathStatusRouteOptions

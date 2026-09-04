@@ -7,6 +7,9 @@ import { WorkspaceLinkedItemSchema } from '../../../../shared/workspace-linked-i
 import { isWorkspaceLinkedItemSourceContextMatch } from '../../../../shared/workspace-linked-item-source-context'
 import { resolveRpcWorkspaceCreatorProvenance } from '../workspace-creator-context'
 import { DiffCommentSchema } from '../../../../shared/diff-comment-schema'
+import { isDrogonQuickSessionHost } from '../../../../shared/drogon-quick-session'
+import { normalizeExecutionHostId } from '../../../../shared/execution-host'
+import type { TuiAgent } from '../../../../shared/tui-agent'
 
 const FolderWorkspaceLinkedTask = WorkspaceLinkedItemSchema.nullable()
 
@@ -70,6 +73,27 @@ const FolderWorkspaceSelector = z.object({
   folderWorkspaceId: requiredString('Missing folder workspace id')
 })
 
+const DrogonQuickSessionCreate = z.object({
+  name: OptionalString.nullable().optional(),
+  projectGroupId: OptionalString.nullable().optional(),
+  connectionId: OptionalString.nullable().optional(),
+  executionHostId: z.string().transform((value, ctx) => {
+    const hostId = normalizeExecutionHostId(value)
+    if (!hostId || !isDrogonQuickSessionHost(hostId)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid execution host id' })
+      return z.NEVER
+    }
+    return hostId
+  }),
+  agent: z.string().refine((value): value is TuiAgent => isTuiAgent(value))
+})
+
+const DrogonQuickSessionPromote = z.object({
+  folderWorkspaceId: requiredString('Missing folder workspace id'),
+  projectGroupId: requiredString('Missing project group id'),
+  name: OptionalString.nullable().optional()
+})
+
 const FolderWorkspacePathStatus = z.discriminatedUnion('scope', [
   z.object({
     scope: z.literal('folder-workspace'),
@@ -102,6 +126,27 @@ export const FOLDER_WORKSPACE_METHODS: RpcMethod[] = [
         ...params,
         creatorProvenance: resolveRpcWorkspaceCreatorProvenance(context)
       })
+    })
+  }),
+  defineMethod({
+    name: 'drogonQuickSession.create',
+    params: DrogonQuickSessionCreate,
+    handler: async (params, { runtime }) => ({
+      folderWorkspace: await runtime.createDrogonQuickSession(params)
+    })
+  }),
+  defineMethod({
+    name: 'drogonQuickSession.restore',
+    params: null,
+    handler: async (_params, { runtime }) => ({
+      folderWorkspaces: await runtime.restoreDrogonQuickSessions()
+    })
+  }),
+  defineMethod({
+    name: 'drogonQuickSession.promote',
+    params: DrogonQuickSessionPromote,
+    handler: async (params, { runtime }) => ({
+      folderWorkspace: await runtime.promoteDrogonQuickSession(params)
     })
   }),
   defineMethod({

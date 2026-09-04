@@ -18,6 +18,7 @@ import type { Repo } from './repo-types'
 import { isPathInsideOrEqual } from './cross-platform-path'
 import { getProjectGroupSubtreeIds } from './project-groups'
 import { parseExecutionHostId } from './execution-host'
+import { getDrogonQuickSessionExecutionHostId } from './drogon-quick-session'
 
 export type FolderWorkspaceHostState = {
   folderWorkspaces: readonly FolderWorkspace[]
@@ -100,7 +101,7 @@ export function resolveFolderWorkspaceHost(
   if (!workspace) {
     return { kind: 'missing' }
   }
-  const explicitHost = parseExecutionHostId(workspace.executionHostId)
+  const explicitHost = parseExecutionHostId(getDrogonQuickSessionExecutionHostId(workspace))
   if (explicitHost) {
     return explicitHost.kind === 'ssh'
       ? { kind: 'ssh', targetId: explicitHost.targetId }

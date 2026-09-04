@@ -39,6 +39,7 @@ import {
 } from '@/lib/agent-launch-routing'
 import { readLocalRuntimeCapabilities } from '@/runtime/local-runtime-capabilities'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/constants'
+import { resolveAgentLaunchWorktree } from '@/lib/resolve-agent-launch-worktree'
 
 export type LaunchAgentInNewTabArgs = {
   agent: TuiAgent
@@ -105,7 +106,7 @@ function launchAgentInNewTabInternal(
     onPromptDelivered
   } = args
   const store = useAppStore.getState()
-  const worktree = store.allWorktrees?.().find((entry: { id: string }) => entry.id === worktreeId)
+  const worktree = resolveAgentLaunchWorktree(store, worktreeId)
   const repo = worktree ? store.repos?.find((entry) => entry.id === worktree.repoId) : null
   // Why: `store.repos.find` is host-blind and the same repo id can exist on local, SSH and runtime
   // hosts, so the row it returns can belong to a different host than the worktree names (#11163).

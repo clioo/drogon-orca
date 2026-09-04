@@ -7,6 +7,11 @@ import {
 } from '../../../../../../shared/workspace-statuses'
 import { ALL_GROUP_KEY, getPRLaneKey } from './group-keys'
 import type { WorktreeGroupBy } from './row-types'
+import {
+  DROGON_QUICK_SESSION_PROJECT_GROUP_ID,
+  getDrogonQuickSessionExecutionHostId,
+  isDrogonQuickSession
+} from '../../../../../../shared/drogon-quick-session'
 
 /** A folder workspace paired with the project group that owns it. The pair is
  *  carried through grouping because FolderWorkspaceRow needs a non-optional
@@ -14,6 +19,40 @@ import type { WorktreeGroupBy } from './row-types'
 export type RenderableFolderWorkspace = {
   folderWorkspace: FolderWorkspace
   projectGroup: ProjectGroup
+}
+
+export function addDrogonQuickSessionProjectGroup(
+  projectGroups: readonly ProjectGroup[],
+  folderWorkspaces: readonly FolderWorkspace[]
+): ProjectGroup[] {
+  if (projectGroups.some((group) => group.id === DROGON_QUICK_SESSION_PROJECT_GROUP_ID)) {
+    return [...projectGroups]
+  }
+  const quickWorkspace = folderWorkspaces.find(
+    (workspace) =>
+      isDrogonQuickSession(workspace) &&
+      workspace.projectGroupId === DROGON_QUICK_SESSION_PROJECT_GROUP_ID
+  )
+  if (!quickWorkspace) {
+    return [...projectGroups]
+  }
+  return [
+    ...projectGroups,
+    {
+      id: DROGON_QUICK_SESSION_PROJECT_GROUP_ID,
+      name: 'Quick Sessions',
+      parentPath: quickWorkspace.folderPath,
+      connectionId: quickWorkspace.connectionId ?? null,
+      executionHostId: getDrogonQuickSessionExecutionHostId(quickWorkspace),
+      parentGroupId: null,
+      createdFrom: 'manual',
+      tabOrder: Number.MAX_SAFE_INTEGER,
+      isCollapsed: false,
+      color: null,
+      createdAt: quickWorkspace.createdAt,
+      updatedAt: quickWorkspace.updatedAt
+    }
+  ]
 }
 
 /**

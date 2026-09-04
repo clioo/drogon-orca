@@ -10,6 +10,7 @@ import { createFolderPathStatusActions } from '../folder-workspaces/folder-path-
 import { createNestedRepositoryActions } from '../project-groups/nested-repository-operations'
 import { createProjectGroupMutationActions } from '../project-groups/project-group-mutations'
 import { createFolderWorkspaceMutationActions } from '../folder-workspaces/folder-workspace-mutations'
+import { createDrogonQuickSessionMutationActions } from '../folder-workspaces/drogon-quick-session-mutations'
 import { createRepoAddActions } from '../repos/repo-add-actions'
 import { createProjectHostSetupActions } from '../projects/project-host-setup-actions'
 import { createRepoRemovalActions } from '../repos/repo-removal'
@@ -27,6 +28,7 @@ export const createRepoSlice: StateCreator<AppState, [], [], RepoSlice> = (set, 
   const nestedRepositoryOperations = createNestedRepositoryActions(set, get)
   const projectGroupMutations = createProjectGroupMutationActions(set, get)
   const folderWorkspaceMutations = createFolderWorkspaceMutationActions(set, get)
+  const drogonQuickSessionMutations = createDrogonQuickSessionMutationActions(set, get)
   const repoAddActions = createRepoAddActions(set, get)
   const projectHostSetupActions = createProjectHostSetupActions(set, get)
   const repoRemoval = createRepoRemovalActions(set, get)
@@ -62,6 +64,8 @@ export const createRepoSlice: StateCreator<AppState, [], [], RepoSlice> = (set, 
     importNestedRepos: nestedRepositoryOperations.importNestedRepos,
     createProjectGroup: projectGroupMutations.createProjectGroup,
     createFolderWorkspace: folderWorkspaceMutations.createFolderWorkspace,
+    createDrogonQuickSession: drogonQuickSessionMutations.createDrogonQuickSession,
+    promoteDrogonQuickSession: drogonQuickSessionMutations.promoteDrogonQuickSession,
     updateFolderWorkspace: folderWorkspaceMutations.updateFolderWorkspace,
     deleteFolderWorkspace: folderWorkspaceMutations.deleteFolderWorkspace,
     updateProjectGroup: projectGroupMutations.updateProjectGroup,

@@ -12,7 +12,6 @@ import {
   hasSleepableWorkspaceActivity,
   useWorkspaceLineageMenuActions
 } from './workspace-lineage-menu-actions'
-import { parseWorkspaceKey } from '../../../../shared/workspace-scope'
 import { getDeleteStateForWorktreeHost } from './worktree-delete-state-host-match'
 import {
   CLOSE_ALL_CONTEXT_MENUS_EVENT,
@@ -31,6 +30,7 @@ import {
 import { useWorktreeContextMenuCommands } from './use-worktree-context-menu-commands'
 import { useWorktreeParentPickerTransition } from './use-worktree-parent-picker-transition'
 import { useWorktreeContextMenuSecondaryActions } from './use-worktree-context-menu-secondary-actions'
+import { useDrogonQuickSessionMenuContext } from './use-drogon-quick-session-menu-context'
 
 export type WorktreeContextMenuProps = {
   worktree: Worktree
@@ -127,9 +127,7 @@ export function useWorktreeContextMenuModel({
   const contextMenuOpenedAtRef = useRef<number | null>(null)
   const activeContextWorktrees = menuOpen ? contextWorktrees : effectiveSelectedWorktrees
   const isMultiContext = activeContextWorktrees.length > 1
-  const workspaceScope = parseWorkspaceKey(worktree.id)
-  const folderWorkspaceId =
-    workspaceScope?.type === 'folder' ? workspaceScope.folderWorkspaceId : null
+  const quickSessionContext = useDrogonQuickSessionMenuContext(worktree.id)
   const sleepableWorktrees = useMemo(
     () =>
       activeContextWorktrees.filter((item) =>
@@ -290,6 +288,7 @@ export function useWorktreeContextMenuModel({
     handleCreateGroupFromRepo,
     handleDelete,
     handleMoveProjectToGroup,
+    handlePromoteDrogonQuickSession,
     handleOpenParent,
     handleRemoveProjectFromGroup,
     handleRename,
@@ -302,7 +301,7 @@ export function useWorktreeContextMenuModel({
     batchDeleteWorktrees,
     createGroupDialogActiveRef,
     createProjectGroup,
-    folderWorkspaceId,
+    ...quickSessionContext,
     isMultiContext,
     moveProjectToGroup,
     onAssignWorkspaceStatus,
@@ -374,7 +373,7 @@ export function useWorktreeContextMenuModel({
     developerMenuRevealed,
     eligibleParentCount,
     effectiveSelectedWorktrees,
-    folderWorkspaceId,
+    ...quickSessionContext,
     handleAssignWorkspaceStatus,
     handleCloseAutoFocus,
     handleCloseTerminals,
@@ -383,6 +382,7 @@ export function useWorktreeContextMenuModel({
     handleCreateGroupFromRepo,
     handleDelete,
     handleMoveProjectToGroup,
+    handlePromoteDrogonQuickSession,
     handleOpenParent,
     handleOpenParentPicker,
     handleParentPickerOpenChange,

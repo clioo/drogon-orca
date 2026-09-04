@@ -5,6 +5,7 @@ import { SwitchIndicator } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { translate } from '@/i18n/i18n'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
+import { DrogonQuickSession } from './DrogonQuickSession'
 
 type NewWorkspaceComposerFooterProps = Pick<
   NewWorkspaceComposerCardProps,
@@ -16,6 +17,9 @@ type NewWorkspaceComposerFooterProps = Pick<
   | 'createDisabled'
   | 'creating'
   | 'primaryActionLabel'
+  | 'onCreateQuickSession'
+  | 'quickSessionDisabled'
+  | 'quickSessionCreating'
 > & {
   submitShortcutModifierLabel: string
 }
@@ -29,6 +33,9 @@ export function NewWorkspaceComposerFooter({
   createDisabled,
   creating,
   primaryActionLabel,
+  onCreateQuickSession,
+  quickSessionDisabled,
+  quickSessionCreating,
   submitShortcutModifierLabel
 }: NewWorkspaceComposerFooterProps): React.JSX.Element {
   return (
@@ -75,6 +82,7 @@ export function NewWorkspaceComposerFooter({
           disabled={createDisabled}
           size="sm"
           className="text-xs"
+          data-primary-action="workspace-session"
         >
           {creating ? <LoaderCircle className="size-4 animate-spin" /> : null}
           {primaryActionLabel}
@@ -83,6 +91,13 @@ export function NewWorkspaceComposerFooter({
             <CornerDownLeft className="size-3" />
           </span>
         </Button>
+        {onCreateQuickSession ? (
+          <DrogonQuickSession
+            onCreate={onCreateQuickSession}
+            disabled={quickSessionDisabled}
+            creating={quickSessionCreating}
+          />
+        ) : null}
       </div>
     </>
   )

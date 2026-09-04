@@ -47,6 +47,9 @@ export type RuntimeRepositoryCommandSurface = {
   deleteProjectGroup: RuntimeProjectGroupController['deleteGroup']
   moveProjectToGroup: RuntimeProjectGroupController['moveProject']
   createFolderWorkspace: RuntimeProjectGroupController['createFolderWorkspace']
+  createDrogonQuickSession: RuntimeProjectGroupController['createDrogonQuickSession']
+  restoreDrogonQuickSessions: RuntimeProjectGroupController['restoreDrogonQuickSessions']
+  promoteDrogonQuickSession: RuntimeProjectGroupController['promoteDrogonQuickSession']
   getFolderWorkspacePathStatus: RuntimeProjectGroupController['getFolderPathStatus']
   updateFolderWorkspace: RuntimeProjectGroupController['updateFolderWorkspace']
   deleteFolderWorkspace: RuntimeProjectGroupController['deleteFolderWorkspace']
@@ -122,6 +125,9 @@ export function installRuntimeRepositoryCommandSurface(
     deleteProjectGroup: groups.deleteGroup.bind(groups),
     moveProjectToGroup: groups.moveProject.bind(groups),
     createFolderWorkspace: groups.createFolderWorkspace.bind(groups),
+    createDrogonQuickSession: groups.createDrogonQuickSession.bind(groups),
+    restoreDrogonQuickSessions: groups.restoreDrogonQuickSessions.bind(groups),
+    promoteDrogonQuickSession: groups.promoteDrogonQuickSession.bind(groups),
     getFolderWorkspacePathStatus: groups.getFolderPathStatus.bind(groups),
     updateFolderWorkspace: groups.updateFolderWorkspace.bind(groups),
     deleteFolderWorkspace: groups.deleteFolderWorkspace.bind(groups),

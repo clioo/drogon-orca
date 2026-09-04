@@ -36,6 +36,7 @@ import { useOptionalShortcutLabel } from '@/hooks/useShortcutLabel'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import { WorktreeStatusMenuItems } from './WorktreeStatusMenuItems'
 import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
+import { DrogonQuickSessionPromotionMenu } from './DrogonQuickSessionPromotionMenu'
 import {
   CLOSE_ALL_CONTEXT_MENUS_EVENT,
   WORKTREE_CONTEXT_MENU_SCOPE_ATTR,
@@ -60,6 +61,7 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     developerMenuRevealed,
     eligibleParentCount,
     effectiveSelectedWorktrees,
+    folderWorkspace,
     folderWorkspaceId,
     handleAssignWorkspaceStatus,
     handleCloseAutoFocus,
@@ -68,6 +70,7 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     handleCreateGroupFromRepo,
     handleDelete,
     handleMoveProjectToGroup,
+    handlePromoteDrogonQuickSession,
     handleOpenParent,
     handleOpenParentPicker,
     handleRemoveParentLink,
@@ -162,6 +165,13 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
               {translate('auto.components.sidebar.WorktreeContextMenu.439fa94d53', 'Update')}
             </DropdownMenuItem>
           )}
+          <DrogonQuickSessionPromotionMenu
+            disabled={isDeleting}
+            folderWorkspace={folderWorkspace}
+            isMultiContext={isMultiContext}
+            onPromote={handlePromoteDrogonQuickSession}
+            projectGroups={projectGroups}
+          />
           <WorktreeStatusMenuItems
             contextWorkspaceStatus={contextWorkspaceStatus}
             deletingContext={deletingContext}

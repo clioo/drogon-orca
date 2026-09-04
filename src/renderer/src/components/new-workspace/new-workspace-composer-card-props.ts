@@ -93,6 +93,9 @@ export type NewWorkspaceComposerCardProps = {
   projectError: string | null
   creating: boolean
   onCreate: () => void
+  onCreateQuickSession?: () => void
+  quickSessionDisabled?: boolean
+  quickSessionCreating?: boolean
   note: string
   onNoteChange: (value: string) => void
   setupConfig: SetupConfig | null

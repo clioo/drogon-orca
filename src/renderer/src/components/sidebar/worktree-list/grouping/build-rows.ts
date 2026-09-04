@@ -30,6 +30,7 @@ import {
   buildPendingCreationRow
 } from './row-builders'
 import {
+  addDrogonQuickSessionProjectGroup,
   compareFolderWorkspacesForDisplay,
   getRenderableFolderWorkspaces
 } from './folder-workspace-lanes'
@@ -74,9 +75,13 @@ export function buildRows(
 ): Row[] {
   const result: Row[] = []
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
+  const projectGroupsForRows = addDrogonQuickSessionProjectGroup(projectGroups, folderWorkspaces)
   // Membership is decided once, above the groupBy switch: every mode renders the
   // same set of folder workspaces and only chooses where they land (#15362).
-  const renderableFolderWorkspaces = getRenderableFolderWorkspaces(folderWorkspaces, projectGroups)
+  const renderableFolderWorkspaces = getRenderableFolderWorkspaces(
+    folderWorkspaces,
+    projectGroupsForRows
+  )
   const cyclicLineageIds = nestLineage
     ? getCyclicProjectedWorktreeLineageIds(lineageById, worktreeMap)
     : new Set<string>()
@@ -228,7 +233,7 @@ export function buildRows(
     cyclicLineageIds
   }
 
-  if (groupBy !== 'repo' || projectGroups.length === 0) {
+  if (groupBy !== 'repo' || projectGroupsForRows.length === 0) {
     appendOrderedGroups(
       sectionContext,
       groupBy === 'repo' ? withRepoSectionDisplayLabels(orderedGroups) : orderedGroups
@@ -238,7 +243,7 @@ export function buildRows(
 
   appendProjectGroupSections(sectionContext, {
     orderedGroups,
-    projectGroups,
+    projectGroups: projectGroupsForRows,
     folderWorkspaces: renderableFolderWorkspaces,
     projectOrderBy,
     repoOrder

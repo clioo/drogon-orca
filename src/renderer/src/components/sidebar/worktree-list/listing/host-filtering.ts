@@ -9,6 +9,7 @@ import {
 import type { FolderWorkspacePathStatusRequest } from '../../../../../../shared/folder-workspace-path-status'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspace-types'
 import type { ProjectGroup } from '../../../../../../shared/project-group-types'
+import { getDrogonQuickSessionExecutionHostId } from '../../../../../../shared/drogon-quick-session'
 
 /** null means "no host filter" — every host is visible. */
 export function getVisibleSidebarHostIdSet(
@@ -73,11 +74,13 @@ export function getFolderWorkspaceExecutionHostIdForRows({
   projectGroup,
   defaultHostId
 }: {
-  folderWorkspace: Pick<FolderWorkspace, 'connectionId' | 'executionHostId'>
+  folderWorkspace: Pick<FolderWorkspace, 'connectionId' | 'executionHostId' | 'quickSession'>
   projectGroup: Pick<ProjectGroup, 'connectionId' | 'executionHostId'> | undefined
   defaultHostId: ExecutionHostId
 }): ExecutionHostId {
-  const explicitFolderHostId = normalizeExecutionHostId(folderWorkspace.executionHostId)
+  const explicitFolderHostId =
+    getDrogonQuickSessionExecutionHostId(folderWorkspace) ??
+    normalizeExecutionHostId(folderWorkspace.executionHostId)
   if (explicitFolderHostId) {
     return explicitFolderHostId
   }

@@ -14,6 +14,9 @@ import {
   parseProjectGroupIpcArgs
 } from './repo-ipc-arg-schemas'
 import { activeNestedRepoScans, runNestedRepoScanForIpc } from './nested-repo-scan-ipc'
+import { getProjectGroupSubtreeIds } from '../../../shared/project-groups'
+import { isDrogonQuickSession } from '../../../shared/drogon-quick-session'
+import { cleanupDrogonQuickSessionScratch } from '../../drogon-quick-session'
 
 export function registerProjectGroupHandlers(mainWindow: BrowserWindow, store: Store): void {
   ipcMain.handle('projectGroups:list', () => store.getProjectGroups())
@@ -48,12 +51,22 @@ export function registerProjectGroupHandlers(mainWindow: BrowserWindow, store: S
     return updated
   })
 
-  ipcMain.handle('projectGroups:delete', (_event, rawArgs: unknown): boolean => {
+  ipcMain.handle('projectGroups:delete', async (_event, rawArgs: unknown): Promise<boolean> => {
     const args = parseProjectGroupIpcArgs(
       ProjectGroupSelectorArgs,
       rawArgs,
       'invalid_project_group_delete_args'
     )
+    const deletedGroupIds = getProjectGroupSubtreeIds(store.getProjectGroups(), args.groupId)
+    for (const workspace of store.getFolderWorkspaces()) {
+      if (
+        deletedGroupIds.has(workspace.projectGroupId) &&
+        workspace.quickSession &&
+        isDrogonQuickSession(workspace)
+      ) {
+        await cleanupDrogonQuickSessionScratch(workspace.quickSession)
+      }
+    }
     const deleted = store.deleteProjectGroup(args.groupId)
     if (deleted) {
       notifyReposChanged(mainWindow)

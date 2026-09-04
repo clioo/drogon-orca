@@ -4,7 +4,6 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspace-types'
 import type { ProjectGroup } from '../../../../shared/project-group-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
-  parseExecutionHostId,
   toSshExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host'
@@ -22,6 +21,7 @@ import {
 } from './folder-workspace-routing'
 import { getRuntimeTargetHostId } from '../runtime-target-host'
 import { mergeByIdentity, unchangedMergeSource } from '../catalog-identity'
+import { getDrogonQuickSessionExecutionHostId } from '../../../../shared/drogon-quick-session'
 
 export type FetchedFolderWorkspaceCatalog = {
   folderWorkspaces: FolderWorkspace[]
@@ -61,7 +61,7 @@ function createFolderWorkspaceHostResolver(
 ): (workspace: FolderWorkspace) => ExecutionHostId {
   let hostByGroupId: FolderWorkspaceHostIndex | undefined
   return (workspace) => {
-    const explicitHostId = parseExecutionHostId(workspace.executionHostId)?.id
+    const explicitHostId = getDrogonQuickSessionExecutionHostId(workspace)
     if (explicitHostId) {
       return explicitHostId
     }
@@ -77,7 +77,7 @@ export function getFolderWorkspaceHostId(
   workspace: FolderWorkspace,
   projectGroups: readonly ProjectGroup[]
 ): ExecutionHostId {
-  const explicitHostId = parseExecutionHostId(workspace.executionHostId)?.id
+  const explicitHostId = getDrogonQuickSessionExecutionHostId(workspace)
   if (explicitHostId) {
     return explicitHostId
   }
@@ -202,7 +202,7 @@ export async function fetchFolderWorkspaceCatalogForTarget(
   target: RuntimeClientTarget,
   projectGroups: readonly ProjectGroup[]
 ): Promise<FetchedFolderWorkspaceCatalog> {
-  const fetchedFolderWorkspaces =
+  let fetchedFolderWorkspaces =
     target.kind === 'local'
       ? await window.api.folderWorkspaces.list()
       : (
@@ -213,6 +213,29 @@ export async function fetchFolderWorkspaceCatalogForTarget(
             { timeoutMs: 15_000, reuseRecentCompatibilityFailure: true }
           )
         ).folderWorkspaces
+  try {
+    const restored =
+      target.kind === 'local'
+        ? await window.api.drogonQuickSession.restore()
+        : (
+            await callRuntimeRpc<{ folderWorkspaces: FolderWorkspace[] }>(
+              target,
+              'drogonQuickSession.restore',
+              undefined,
+              { timeoutMs: 15_000, reuseRecentCompatibilityFailure: true }
+            )
+          ).folderWorkspaces
+    const restoredById = new Map(restored.map((workspace) => [workspace.id, workspace]))
+    fetchedFolderWorkspaces = [
+      ...fetchedFolderWorkspaces.map((workspace) => restoredById.get(workspace.id) ?? workspace),
+      ...restored.filter(
+        (workspace) => !fetchedFolderWorkspaces.some((entry) => entry.id === workspace.id)
+      )
+    ]
+  } catch (error) {
+    // Mixed-version runtimes may not expose the optional Quick Session method yet.
+    console.debug('Quick Session restore unavailable on catalog target:', error)
+  }
   let ownedFolderWorkspaces: FolderWorkspace[]
   if (target.kind === 'local') {
     const resolveHostId = createFolderWorkspaceHostResolver(projectGroups)

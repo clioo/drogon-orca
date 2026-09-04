@@ -11,13 +11,14 @@ import {
   getSingleFocusedRuntimeEnvironmentId,
   type SingleRuntimeLegacyOwnerState
 } from './single-runtime-legacy-owner'
+import { getDrogonQuickSessionExecutionHostId } from '../../../shared/drogon-quick-session'
 
 type RuntimeExecutionHost = Extract<ParsedExecutionHost, { kind: 'runtime' }>
 
 export type FolderWorkspaceRuntimeOwnerState = SingleRuntimeLegacyOwnerState & {
   folderWorkspaces?: readonly Pick<
     FolderWorkspace,
-    'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments'
+    'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'quickSession' | 'diffComments'
   >[]
   projectGroups?: readonly Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'>[]
   restoredRuntimeHostIdByWorkspaceSessionKey?: Record<string, ExecutionHostId>
@@ -44,7 +45,7 @@ export function findFolderWorkspaceOwner(
   executionHostId?: ExecutionHostId
 ): Pick<
   FolderWorkspace,
-  'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments'
+  'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'quickSession' | 'diffComments'
 > | null {
   return findIndexedFolderWorkspaceOwner(
     state.folderWorkspaces,
@@ -95,7 +96,9 @@ export function getRuntimeEnvironmentIdForFolderWorkspace(
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, executionHostId)
   const projectGroup = findFolderProjectGroup(state, folderWorkspaceId, executionHostId)
   const parsed = parseExecutionHostId(
-    folderWorkspace?.executionHostId ?? projectGroup?.executionHostId
+    folderWorkspace
+      ? (getDrogonQuickSessionExecutionHostId(folderWorkspace) ?? projectGroup?.executionHostId)
+      : projectGroup?.executionHostId
   )
   if (parsed?.kind === 'runtime') {
     return parsed.environmentId
@@ -123,7 +126,9 @@ export function getExplicitRuntimeEnvironmentIdForFolderWorkspace(
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, executionHostId)
   const projectGroup = findFolderProjectGroup(state, folderWorkspaceId, executionHostId)
   const parsed = parseExecutionHostId(
-    folderWorkspace?.executionHostId ?? projectGroup?.executionHostId
+    folderWorkspace
+      ? (getDrogonQuickSessionExecutionHostId(folderWorkspace) ?? projectGroup?.executionHostId)
+      : projectGroup?.executionHostId
   )
   if (parsed) {
     return parsed.kind === 'runtime' ? parsed.environmentId : null
@@ -147,7 +152,9 @@ export function getExecutionHostIdForFolderWorkspace(
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, preferredHostId)
   const projectGroup = findFolderProjectGroup(state, folderWorkspaceId, preferredHostId)
   const parsed = parseExecutionHostId(
-    folderWorkspace?.executionHostId ?? projectGroup?.executionHostId
+    folderWorkspace
+      ? (getDrogonQuickSessionExecutionHostId(folderWorkspace) ?? projectGroup?.executionHostId)
+      : projectGroup?.executionHostId
   )
   if (parsed) {
     return parsed.id

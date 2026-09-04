@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { lazyWithRetry } from '@/lib/lazy-with-retry'
 import {
@@ -27,6 +28,10 @@ import type { TaskSourceContext } from '../../../shared/task-source-context'
 import { translate } from '@/i18n/i18n'
 import { getWorkspaceComposerInitialFocusTarget } from '@/lib/workspace-composer-initial-focus'
 import { getFolderWorkspacePrimaryActionLabel } from '@/components/sidebar/folder-workspace-composer-helpers'
+import { getNewWorkspaceProjectGroupHostId } from '@/lib/new-workspace-project-options'
+import { activateAndRevealFolderWorkspace } from '@/lib/worktree-activation'
+import { launchAgentInNewTab } from '@/lib/launch-agent-in-new-tab'
+import { getDrogonQuickSessionWorktreeId } from '../../../shared/drogon-quick-session'
 
 // Why: match App-level AddRepoDialog loading — the add flow is off the hot
 // path for the composer, so keep its clone/SSH machinery out of the entry render.
@@ -117,6 +122,9 @@ function QuickTabBody({
   active: boolean
 }): React.JSX.Element {
   const settings = useAppStore((s) => s.settings)
+  const projectGroups = useAppStore((s) => s.projectGroups)
+  const createDrogonQuickSession = useAppStore((s) => s.createDrogonQuickSession)
+  const deleteFolderWorkspace = useAppStore((s) => s.deleteFolderWorkspace)
   const {
     cardProps,
     composerRef,
@@ -178,6 +186,7 @@ function QuickTabBody({
     setQuickAgentOverride(resolvedQuickAgentSelection.quickAgentOverride)
   }
   const quickAgent = resolvedQuickAgentSelection.quickAgent
+  const [quickSessionCreating, setQuickSessionCreating] = useState(false)
 
   const handleQuickAgentChange = useCallback((agent: TuiAgent | null) => {
     setQuickAgentOverride(agent)
@@ -228,6 +237,74 @@ function QuickTabBody({
   const selectedProjectOption = cardProps.projectOptions.find(
     (option) => option.id === cardProps.selectedProjectId
   )
+  const selectedRepo = cardProps.eligibleRepos.find((repo) => repo.id === cardProps.repoId)
+  const selectedProjectGroup =
+    selectedProjectOption?.kind === 'project-group'
+      ? projectGroups.find((group) => group.id === selectedProjectOption.projectGroupId)
+      : null
+  const quickSessionExecutionHostId = selectedProjectGroup
+    ? getNewWorkspaceProjectGroupHostId(selectedProjectGroup)
+    : (cardProps.selectedRepoExecutionHostId ?? 'local')
+  const quickSessionConnectionId =
+    selectedProjectGroup?.connectionId ?? selectedRepo?.connectionId ?? null
+  const quickSessionProjectGroupId =
+    selectedProjectGroup?.id ?? selectedRepo?.projectGroupId ?? null
+  const handleCreateQuickSession = useCallback(async (): Promise<void> => {
+    if (!quickAgent || quickSessionCreating) {
+      return
+    }
+    setQuickSessionCreating(true)
+    let createdWorkspaceId: string | null = null
+    try {
+      const workspace = await createDrogonQuickSession({
+        name: cardProps.name,
+        projectGroupId: quickSessionProjectGroupId,
+        connectionId: quickSessionConnectionId,
+        executionHostId: quickSessionExecutionHostId,
+        agent: quickAgent
+      })
+      if (!workspace) {
+        throw new Error('Quick Session could not be created')
+      }
+      createdWorkspaceId = workspace.id
+      const activated = activateAndRevealFolderWorkspace(workspace.id, {
+        executionHostId: quickSessionExecutionHostId,
+        providesInitialSurface: true
+      })
+      if (!activated) {
+        throw new Error('Quick Session folder could not be opened')
+      }
+      const launched = launchAgentInNewTab({
+        agent: quickAgent,
+        worktreeId: getDrogonQuickSessionWorktreeId(workspace.id),
+        initialCwd: workspace.folderPath,
+        launchSource: 'new_workspace_composer'
+      })
+      if (!launched) {
+        throw new Error('Quick Session harness could not be started')
+      }
+      onClose()
+    } catch (error) {
+      if (createdWorkspaceId) {
+        await deleteFolderWorkspace(createdWorkspaceId, {
+          executionHostId: quickSessionExecutionHostId
+        })
+      }
+      toast.error(error instanceof Error ? error.message : 'Quick Session could not be started')
+    } finally {
+      setQuickSessionCreating(false)
+    }
+  }, [
+    cardProps.name,
+    createDrogonQuickSession,
+    deleteFolderWorkspace,
+    onClose,
+    quickAgent,
+    quickSessionConnectionId,
+    quickSessionCreating,
+    quickSessionExecutionHostId,
+    quickSessionProjectGroupId
+  ])
   const isFolderWorkspaceTarget = selectedProjectOption?.kind === 'project-group'
   const primaryActionLabel = isFolderWorkspaceTarget
     ? getFolderWorkspacePrimaryActionLabel()
@@ -305,6 +382,9 @@ function QuickTabBody({
         primaryActionLabel={primaryActionLabel}
         onOpenAgentSettings={() => setAgentSettingsOpen(true)}
         onCreate={() => void handleCreate()}
+        onCreateQuickSession={() => void handleCreateQuickSession()}
+        quickSessionCreating={quickSessionCreating}
+        quickSessionDisabled={!quickAgent}
         onAddProjectOverride={handleOpenAddProject}
         onNestedDialogOpenChange={setSetLocationOpen}
       />
