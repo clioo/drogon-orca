@@ -2,6 +2,18 @@
 
 Verified by the coordinating task on 2026-09-05. No model inference was used.
 
+## Revalidation after Pi prompt transport correction
+
+The newer locally composed revision `b72a1203d46c1d930be1aead65388ddfbe9a8fc4`
+passed all 90 Swift tests and the actual Drogon → Mentu → Pi cancellation probe.
+Its release SHA256 is
+`124ef7391cf060051f45307c88bb10509f5fd9e7d7a10e66516b3bdaf14aa504`.
+The barrier returned exit 143 in 2,037 ms; the detached tool was absent and no
+cleanup signal was sent. The failed run retained exit 130 and incomplete state.
+See [the prompt transport report](upstream-pi-prompt-validation.md) and
+`upstream-pi-prompt/green-product-barrier.json`. The sections below remain the
+historical evidence for the preceding revision, not newly executed claims.
+
 ## Source and executable
 
 - Upstream change: [PR #11](https://github.com/mentu-ai/mentu-recipes/pull/11),

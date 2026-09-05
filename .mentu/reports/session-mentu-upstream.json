@@ -5,23 +5,24 @@
   "installed_version": "mentu-recipes 0.4.0",
   "runtime_identity": {
     "repository": "https://github.com/clioo/mentu-recipes.git",
-    "integrated_revision": "8b0f3fedfea72bd553916b64e259c0be574c44c9",
+    "integrated_revision": "b72a1203d46c1d930be1aead65388ddfbe9a8fc4",
     "upstream_base": "1779c2ea955e5755b04be0427826a9abbe18aa44",
     "composed_revisions": {
       "pr_8_direct_upstream": "1b6b286",
-      "pr_9": "c2712db839014edb6860e0f6fb72c9a98a723bb9",
+      "pr_9": "430fcc3b81e5007adfdf4700c984ed6a3d4c25b2",
       "pr_10_source": "655d88924347cabc7bf3ec4881aabeb4cf6b5aa6",
       "pr_11_source": "5d22cfe"
     },
     "platform": "darwin-arm64",
-    "binary": ".mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes",
-    "sha256": "cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687",
+    "binary": ".mentu/runtime/b72a1203d46c1d930be1aead65388ddfbe9a8fc4/bin/mentu-recipes",
+    "sha256": "124ef7391cf060051f45307c88bb10509f5fd9e7d7a10e66516b3bdaf14aa504",
     "pi_version_tested": "0.84.1",
     "node_version_tested": "24.19.0",
     "swift_version_tested": "6.3.3",
     "upstream_merge_status": "PR 8 directly incorporated by maintainer in official 0.4.0; PRs 9, 10 and 11 open, locally composed"
   },
   "source_refs": [
+    ".mentu/reports/upstream-pi-prompt-validation.md",
     "https://github.com/clioo/mentu-recipes/tree/8b0f3fedfea72bd553916b64e259c0be574c44c9",
     "https://github.com/mentu-ai/mentu-recipes/pull/8",
     "https://github.com/mentu-ai/mentu-recipes/pull/9",

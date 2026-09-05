@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "https://github.com/clioo/mentu-recipes.git",
-  "revision": "8b0f3fedfea72bd553916b64e259c0be574c44c9",
+  "revision": "b72a1203d46c1d930be1aead65388ddfbe9a8fc4",
   "upstream_base": "1779c2ea955e5755b04be0427826a9abbe18aa44",
   "pull_requests": [
     "https://github.com/mentu-ai/mentu-recipes/pull/8",
@@ -11,11 +11,11 @@
   ],
   "version": "0.4.0",
   "platform": "darwin-arm64",
-  "executable": ".mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes",
-  "sha256": "cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687",
+  "executable": ".mentu/runtime/b72a1203d46c1d930be1aead65388ddfbe9a8fc4/bin/mentu-recipes",
+  "sha256": "124ef7391cf060051f45307c88bb10509f5fd9e7d7a10e66516b3bdaf14aa504",
   "pi_version_tested": "0.84.1",
   "node_version_tested": "24.19.0",
-  "validation_evidence": ".mentu/reports/upstream-cancellation-validation.md",
+  "validation_evidence": ".mentu/reports/upstream-pi-prompt-validation.md",
   "pi_scope": "Direct Pi agent CLI and reported token usage; no inference_budget subsystem or embedded gateway. Matched Spark test controls are external to the product runner.",
   "selection": "Explicit process PATH for the approved recipe; not automatic workspace trust or a global installation."
 }

@@ -258,7 +258,7 @@ test('formalizes the approved Pi profile and strips ambient provider credentials
 
 test('uses the locked runtime and cancellation prerequisite evidence', async () => {
   const lock = await readRuntimeLock()
-  assert.equal(lock.revision, '8b0f3fedfea72bd553916b64e259c0be574c44c9')
+  assert.equal(lock.revision, 'b72a1203d46c1d930be1aead65388ddfbe9a8fc4')
   assert.match(lock.pi_scope, /no inference_budget subsystem or embedded gateway/)
   const runtime = await resolveApprovedRuntime()
   assert.equal(runtime.revision, lock.revision)
