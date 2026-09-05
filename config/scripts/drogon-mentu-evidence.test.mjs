@@ -37,6 +37,24 @@ test('build fingerprint changes when the rendered application changes', async (t
   assert.notEqual(before, after)
 })
 
+test('source fingerprint ignores only compiler bookkeeping, not build inputs', async (t) => {
+  const root = await fixture(t)
+  const before = await sourceTreeDigest(root)
+  for (const name of ['node', 'tc.cli', 'tc.web', 'web']) {
+    await writeFile(path.join(root, 'config', `tsconfig.${name}.tsbuildinfo`), 'compiler cache')
+  }
+  assert.equal(await sourceTreeDigest(root), before)
+  for (const name of ['src/app.ts', 'config/tsconfig.node.json', 'tests/new.test.ts']) {
+    const previous = await sourceTreeDigest(root)
+    await writeFile(path.join(root, name), 'changed input')
+    assert.notEqual(await sourceTreeDigest(root), previous, name)
+  }
+  const previous = await sourceTreeDigest(root)
+  await mkdir(path.join(root, '.mentu'))
+  await writeFile(path.join(root, '.mentu/mentu-runtime-lock.json'), '{"revision":"new"}')
+  assert.notEqual(await sourceTreeDigest(root), previous, 'compiled runtime identity')
+})
+
 test('all case labels alone cannot prove a completed acceptance run', async (t) => {
   const root = await fixture(t)
   const reportRoot = path.join(root, 'reports')

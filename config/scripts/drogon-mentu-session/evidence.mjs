@@ -99,8 +99,20 @@ export async function hashFiles(root, paths, { excludedParts = HASH_EXCLUDED_PAR
 }
 
 export async function sourceTreeDigest(root = REPO_ROOT) {
-  const sourcePaths = ['package.json', 'pnpm-lock.yaml', 'src', 'config', 'tests']
-  return hashFiles(root, sourcePaths)
+  const sourcePaths = [
+    'package.json',
+    'pnpm-lock.yaml',
+    'src',
+    'config',
+    'tests',
+    '.mentu/mentu-runtime-lock.json'
+  ]
+  // Typechecks rewrite these caches without changing an input to the tested application.
+  const excludedParts = new Set([
+    ...HASH_EXCLUDED_PARTS,
+    ...['node', 'tc.cli', 'tc.web', 'web'].map((name) => `config/tsconfig.${name}.tsbuildinfo`)
+  ])
+  return hashFiles(root, sourcePaths, { excludedParts })
 }
 
 export async function buildTreeDigest(root = REPO_ROOT, buildPaths = ['out']) {
