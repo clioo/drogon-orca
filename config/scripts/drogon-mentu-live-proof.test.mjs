@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {
   assertPiCompleted,
   assertLivePrompt,
-  assertLiveReadProof
+  assertLiveReadProof,
+  responseCalls
 } from './drogon-mentu-session/live-proof.mjs'
 import { runBounded } from './drogon-mentu-session/bounded-process.mjs'
 
@@ -55,7 +56,8 @@ test('Pi exit zero without a successful structured completion is not a pass', ()
   }
   assert.deepEqual(assertPiCompleted({ ...result, stdout: completed('stop') }), {
     completed: true,
-    text: 'READY'
+    text: 'READY',
+    finishReasons: ['stop']
   })
 })
 
@@ -133,4 +135,52 @@ test('read evidence reconstructs streamed tool argument fragments', () => {
     responseText: `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`
   }
   assert.equal(assertLiveReadProof([first, exchange(messages)], challenge).tool, 'read')
+})
+
+test('responseCalls reads a non-streamed provider response verbatim, by id', () => {
+  const calls = responseCalls(exchange([], [call]))
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].id, call.id)
+  assert.equal(calls[0].function.name, 'read')
+  assert.equal(calls[0].function.arguments, '{"path":"input.txt"}')
+})
+
+test('responseCalls reassembles a streamed provider response from its delta fragments, keyed by id', () => {
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              { index: 0, id: call.id, function: { name: 'read', arguments: '{"path":' } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      choices: [
+        { index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: '"input.txt"}' } }] } }
+      ]
+    }
+  ]
+  const streamed = {
+    ...exchange([]),
+    contentType: 'text/event-stream',
+    responseText: `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`
+  }
+  const calls = responseCalls(streamed)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].id, call.id)
+  assert.equal(calls[0].function.name, 'read')
+  assert.equal(calls[0].function.arguments, '{"path":"input.txt"}')
+})
+
+test('responseCalls returns nothing for a plain-text completion with no tool_calls', () => {
+  const finalOnly = exchange([])
+  finalOnly.responseText = JSON.stringify({
+    choices: [{ message: { role: 'assistant', content: 'READY' } }]
+  })
+  assert.deepEqual(responseCalls(finalOnly), [])
 })

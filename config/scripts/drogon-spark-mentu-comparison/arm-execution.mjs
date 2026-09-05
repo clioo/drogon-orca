@@ -12,12 +12,13 @@ import { assertPiCompleted } from '../drogon-mentu-session/live-proof.mjs'
 import { hashFiles } from '../drogon-mentu-session/evidence.mjs'
 import { REPO_ROOT } from '../drogon-mentu-session/paths.mjs'
 import { COMPARISON_POLICY } from './policy.mjs'
+import { writeComparisonGenerationProfile } from './generation-profile.mjs'
 import { assertSolverTreeNoLinks } from '../../../tests/fixtures/drogon-review-events/hidden-evaluator.mjs'
 import { fixtureDigest, SHARED_COMPARISON_PROMPT } from './fairness.mjs'
 
 const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`
 
-export function providerRecipe(proxyBaseUrl, verifyCommand) {
+export function providerRecipe(proxyBaseUrl, verifyCommand, policy = COMPARISON_POLICY) {
   if (!verifyCommand) {
     throw new Error('The comparison recipe requires an isolated visible-test command.')
   }
@@ -67,7 +68,7 @@ export function providerRecipe(proxyBaseUrl, verifyCommand) {
         api: 'pi',
         base_url: `${proxyBaseUrl}/v1`,
         api_key_env: 'DROGON_SPARK_TRANSPORT_KEY',
-        model: COMPARISON_POLICY.model
+        model: policy.model
       }
     },
     steps: stages.map((stage, index) => ({
@@ -77,7 +78,7 @@ export function providerRecipe(proxyBaseUrl, verifyCommand) {
       ...(index ? { depends_on: [stages[index - 1].label] } : {}),
       prompt: `${stage.prompt} Only edit the declared files. Finish with COMPARISON_COMPLETE.`,
       allowed_tools: ['read', 'write', 'edit', 'bash'],
-      max_output_tokens: COMPARISON_POLICY.maxOutputTokens,
+      max_output_tokens: policy.maxOutputTokens,
       expected_changes: stage.writes,
       completion_keyword: 'COMPARISON_COMPLETE',
       ...(stage.verify ? { verify: stage.verify } : {})
@@ -87,6 +88,7 @@ export function providerRecipe(proxyBaseUrl, verifyCommand) {
 
 export async function runComparisonBaseline(configPath) {
   const config = JSON.parse(await readFile(configPath, 'utf8'))
+  const policy = config.policy ?? COMPARISON_POLICY
   const environment = buildPiChildEnvironment({
     profileDirectory: config.profileDirectory,
     solverRoot: config.workspace,
@@ -103,7 +105,7 @@ export async function runComparisonBaseline(configPath) {
       '--provider',
       'spark',
       '--model',
-      COMPARISON_POLICY.model,
+      policy.model,
       '--no-session',
       '--no-extensions',
       '--no-skills',
@@ -160,18 +162,25 @@ export async function runComparisonArm({
   environment,
   runtime,
   attemptRoot,
-  timeoutMs = COMPARISON_POLICY.maxDurationMs
+  policy = COMPARISON_POLICY,
+  timeoutMs = policy.maxDurationMs
 }) {
   workspace = await realpath(workspace)
   const outputRoot = path.join(attemptRoot, arm)
   await mkdir(outputRoot, { recursive: true })
   await mkdir(path.join(workspace, 'tmp'), { recursive: true })
-  await writePiProfile({
-    profileDirectory,
-    proxyBaseUrl: proxy.baseUrl,
-    model: COMPARISON_POLICY.model,
-    maxOutputTokens: COMPARISON_POLICY.maxOutputTokens
-  })
+  await (policy.generationProfile
+    ? writeComparisonGenerationProfile({
+        profileDirectory,
+        proxyBaseUrl: proxy.baseUrl,
+        profile: policy.generationProfile
+      })
+    : writePiProfile({
+        profileDirectory,
+        proxyBaseUrl: proxy.baseUrl,
+        model: policy.model,
+        maxOutputTokens: policy.maxOutputTokens
+      }))
   const invocationLog = path.join(outputRoot, 'pi-invocations.jsonl')
   const launcher = await writePiLauncher({
     launcherDirectory,
@@ -221,7 +230,7 @@ export async function runComparisonArm({
     await writeFile(path.join(workspace, '.gitignore'), '.mentu/runs/\ntmp/\n', { flag: 'wx' })
     if (arm === 'mentu') {
       await mkdir(path.join(workspace, '.mentu', 'recipes'), { recursive: true })
-      const recipe = providerRecipe(proxy.baseUrl, quote(verification))
+      const recipe = providerRecipe(proxy.baseUrl, quote(verification), policy)
       const recipePath = path.join(workspace, '.mentu', 'recipes', 'comparison.json')
       await writeFile(recipePath, JSON.stringify(recipe, null, 2), { flag: 'wx' })
       for (const args of [
@@ -262,6 +271,7 @@ export async function runComparisonArm({
       shell,
       proxyBaseUrl: proxy.baseUrl,
       timeoutMs,
+      policy,
       initialCommit,
       runtime: { executable: runtime.executable, sha256: runtime.sha256 },
       baselineRunner: path.join(
@@ -402,6 +412,7 @@ export async function runComparisonArm({
     finalDigest,
     runId,
     stage,
+    runtime: { revision: runtime.revision, sha256: runtime.sha256 },
     solverSucceeded: e2eEvidence.solverSucceeded === true,
     solverOutcome: e2eEvidence.solverOutcome
   }

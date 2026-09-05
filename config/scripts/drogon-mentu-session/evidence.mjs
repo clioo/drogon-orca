@@ -279,6 +279,9 @@ export async function createAttempt({
         ...new Set([...(manifest.actualRunIds ?? []), ...(actualRunIds ?? [])])
       ]
       manifest.inference = inference ?? manifest.inference
+      // Why: the label must track what was actually hashed below, not stay pinned to
+      // the createAttempt() default while a caller selects different build paths.
+      manifest.build.paths = buildPaths
       manifest.build.treeDigest = await buildTreeDigest(root, buildPaths)
       await writeManifest(attemptRoot, manifest, reportRoot)
       return manifest

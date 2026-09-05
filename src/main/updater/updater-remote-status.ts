@@ -8,6 +8,7 @@ import type {
 } from '../../shared/remote-server-update'
 import { hasServeUpdateSupervisor } from '../serve-update-handoff'
 import { getLinuxPackageType } from '../linux-update-package-type'
+import { isPackagedLocalPreview } from '../updater-local-preview-marker'
 import { UpdaterNudge } from './updater-nudge'
 import type { UpdateInstallMode } from './updater-state'
 
@@ -23,6 +24,19 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
         installMode: this.updateInstallMode,
         automatic: false,
         reason: 'unpackaged-build'
+      }
+    }
+    // Why an explicit branch (not left to fall through to the `!autoUpdaterInitialized` case
+    // below, which a marked preview also leaves false): this reports this *local* process's own
+    // capability with the accurate, existing "manual update required" reason, independent of
+    // whatever incidental setup-ordering left autoUpdaterInitialized unset. It must never be
+    // read by, or leak into, an independent remote host's own reported support — this method only
+    // ever describes the process it runs in.
+    if (isPackagedLocalPreview()) {
+      return {
+        installMode: this.updateInstallMode,
+        automatic: false,
+        reason: 'manual-service-update-required'
       }
     }
     if (!this.autoUpdaterInitialized) {

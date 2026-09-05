@@ -1,8 +1,11 @@
 import type {
   MentuRecipeDefinition,
   MentuRecipeNode,
-  MentuRecipeStep
+  MentuRecipeStep,
+  MentuRunEvidence
 } from '../../../../shared/mentu-recipe-contract'
+
+export type MentuStepRunRecord = MentuRunEvidence['run']['value']['steps'][number]
 
 export type RecipeGraphNode = {
   id: string
@@ -120,9 +123,49 @@ export function recipeReferenceForCatalogEntry(root: string, recipePath: string)
   return reference.toLowerCase().endsWith('.json') ? reference.slice(0, -5) : reference
 }
 
-export function nodeRunRecord(
-  evidence: { run: { value: { steps: { label: string; outcome?: string }[] } } } | null,
+/** Orders same-label attempt records oldest to newest using the recorded lifetime attempts count, with array position as a tiebreaker. */
+function sortAttemptRecords(steps: MentuStepRunRecord[]): MentuStepRunRecord[] {
+  return steps
+    .map((step, index) => ({ step, index }))
+    .sort((a, b) => {
+      const diff = a.step.attempts - b.step.attempts
+      return diff !== 0 ? diff : a.index - b.index
+    })
+    .map(({ step }) => step)
+}
+
+/** Every recorded attempt for a step label, oldest first. Empty when there is no evidence or no matching records. */
+export function stepAttemptRecords(
+  evidence: MentuRunEvidence | null,
   label: string
-) {
-  return evidence?.run.value.steps.find((step) => step.label === label) ?? null
+): MentuStepRunRecord[] {
+  if (!evidence) {
+    return []
+  }
+  return sortAttemptRecords(evidence.run.value.steps.filter((step) => step.label === label))
+}
+
+/** Groups a run's step records by label, preserving first-seen label order; each group's attempts are oldest first. */
+export function groupStepAttempts(
+  steps: MentuStepRunRecord[]
+): { label: string; attempts: MentuStepRunRecord[] }[] {
+  const order: string[] = []
+  const byLabel = new Map<string, MentuStepRunRecord[]>()
+  for (const step of steps) {
+    if (!byLabel.has(step.label)) {
+      order.push(step.label)
+      byLabel.set(step.label, [])
+    }
+    byLabel.get(step.label)?.push(step)
+  }
+  return order.map((label) => ({ label, attempts: sortAttemptRecords(byLabel.get(label) ?? []) }))
+}
+
+/** The newest recorded attempt for a step label, per actual Mentu attempt ordering — not necessarily the first match. */
+export function nodeRunRecord(
+  evidence: MentuRunEvidence | null,
+  label: string
+): MentuStepRunRecord | null {
+  const records = stepAttemptRecords(evidence, label)
+  return records.at(-1) ?? null
 }

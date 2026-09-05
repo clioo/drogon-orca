@@ -265,6 +265,19 @@ test('finalization preserves run IDs already recorded by the real E2E phase', as
   assert.deepEqual(attempt.manifest.actualRunIds, ['run_REAL_FIXTURE_ID'])
 })
 
+test('finalize records the default out build path unchanged', async (t) => {
+  const { attempt } = await fabricatedAttempt(t)
+  await attempt.finalize('PASSED')
+  assert.deepEqual(attempt.manifest.build.paths, ['out'])
+})
+
+test('finalize records explicit empty build paths instead of relabeling them as out', async (t) => {
+  const { attempt } = await fabricatedAttempt(t)
+  await attempt.finalize('PASSED', { buildPaths: [] })
+  assert.deepEqual(attempt.manifest.build.paths, [])
+  assert.notEqual(attempt.manifest.build.treeDigest, null)
+})
+
 test('command summaries disclose truncation and retain bounded redacted output artifacts', async (t) => {
   const { attempt, reportRoot } = await fabricatedAttempt(t)
   const stdout = `${'x'.repeat(6000)}\nAuthorization: Bearer fixture-private-key\nfinal result`

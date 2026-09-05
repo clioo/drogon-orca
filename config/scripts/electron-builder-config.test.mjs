@@ -432,4 +432,30 @@ describe('electron-builder config', () => {
       }
     })
   })
+
+  describe('local preview build marker', () => {
+    it('writes the marker in afterPack only when explicitly requested, on every platform', async () => {
+      const source = await readFile(
+        new URL('../electron-builder.config.cjs', import.meta.url),
+        'utf8'
+      )
+      const afterPackBody = source.slice(source.indexOf('afterPack:'), source.indexOf('afterSign:'))
+
+      expect(afterPackBody).toContain('isLocalPreviewPackageBuild()')
+      expect(afterPackBody).toContain('writeLocalPreviewMarker(resourcesDir)')
+      // Why not gated by electronPlatformName: unlike the Linux-only package-type file, a preview
+      // build's updater isolation must hold on every platform the packaging pipeline targets.
+      const guardIndex = afterPackBody.indexOf('isLocalPreviewPackageBuild()')
+      const platformGuardNearby = afterPackBody
+        .slice(Math.max(0, guardIndex - 200), guardIndex)
+        .includes("electronPlatformName === 'darwin'")
+      expect(platformGuardNearby).toBe(false)
+    })
+
+    it('never writes the marker unless ORCA_LOCAL_PREVIEW_BUILD=1 is set', () => {
+      const { isLocalPreviewPackageBuild } = require('./local-preview-build-marker.cjs')
+      delete process.env.ORCA_LOCAL_PREVIEW_BUILD
+      expect(isLocalPreviewPackageBuild()).toBe(false)
+    })
+  })
 })

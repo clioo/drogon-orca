@@ -1,7 +1,12 @@
 import { Activity, ArrowRight, FileJson, Gauge, Network, Clock3 } from 'lucide-react'
 import type { MentuRunEvidence } from '../../../../shared/mentu-recipe-contract'
 import { Badge } from '@/components/ui/badge'
-import { nodeRunRecord, type RecipeGraph, type RecipeGraphNode } from './recipe-graph'
+import {
+  groupStepAttempts,
+  nodeRunRecord,
+  type RecipeGraph,
+  type RecipeGraphNode
+} from './recipe-graph'
 import { RecipeVerification } from './RecipeVerification'
 
 const numberFormatter = new Intl.NumberFormat('en-US')
@@ -152,26 +157,32 @@ export function EvidenceView({
         </div>
       </div>
       <div className="space-y-2">
-        {evidence.run.value.steps.map((step) => {
-          const changedPaths = stringArray(step.git?.changed_paths)
-          const outputs = evidence.outputs[step.label]
+        {groupStepAttempts(evidence.run.value.steps).map(({ label, attempts }) => {
+          const latest = attempts.at(-1)!
+          const priorAttempts = attempts.slice(0, -1)
+          const changedPaths = stringArray(latest.git?.changed_paths)
+          const outputs = evidence.outputs[label]
           return (
-            <div key={step.label} className="rounded-md border border-border bg-card p-3 text-xs">
+            <div
+              key={`step:${label}`}
+              className="rounded-md border border-border bg-card p-3 text-xs"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <Activity className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 font-medium">{step.label}</span>
+                <span className="min-w-0 font-medium">{label}</span>
                 <span className="ml-auto min-w-0 text-muted-foreground">
-                  {statusLabel(step.outcome ?? 'recorded')}
+                  {statusLabel(latest.outcome ?? 'recorded')}
                 </span>
               </div>
               <p className="mt-1 text-muted-foreground">
-                {step.backend} · {step.attempts} lifetime attempt{step.attempts === 1 ? '' : 's'}
-                {step.invocation_count !== undefined
-                  ? ` · ${step.invocation_count} invocation${step.invocation_count === 1 ? '' : 's'}`
+                {latest.backend} · {latest.attempts} lifetime attempt
+                {latest.attempts === 1 ? '' : 's'}
+                {latest.invocation_count !== undefined
+                  ? ` · ${latest.invocation_count} invocation${latest.invocation_count === 1 ? '' : 's'}`
                   : ''}{' '}
                 · {changedPaths.length} changed path{changedPaths.length === 1 ? '' : 's'}
               </p>
-              <RecipeVerification verification={step.verification} />
+              <RecipeVerification verification={latest.verification} />
               <p className="mt-1 text-muted-foreground">
                 stdout{' '}
                 {outputs?.stdout.content !== null && outputs?.stdout.content !== undefined
@@ -182,6 +193,31 @@ export function EvidenceView({
                   ? 'captured'
                   : 'unavailable'}
               </p>
+              {priorAttempts.length > 0 ? (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                    {priorAttempts.length} prior attempt{priorAttempts.length === 1 ? '' : 's'}
+                  </summary>
+                  <ul className="mt-1 space-y-2 pl-4">
+                    {priorAttempts.map((attempt) => (
+                      <li
+                        key={`step:${label}:attempt:${attempt.attempts}:${attempt.output_file}:${attempt.error_file}`}
+                        className="border-l border-border pl-2"
+                      >
+                        <p className="text-muted-foreground">
+                          Attempt {attempt.attempts} of {latest.attempts} ·{' '}
+                          {statusLabel(attempt.outcome ?? 'recorded')}
+                        </p>
+                        <RecipeVerification verification={attempt.verification} />
+                        <p className="mt-1 text-muted-foreground">
+                          stdout unavailable · stderr unavailable (superseded by attempt{' '}
+                          {latest.attempts})
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
             </div>
           )
         })}
@@ -240,43 +276,59 @@ export function MetricsView({
         Scope: recipe · mode: {evidence.run.value.cloud_mode} · session aggregate: unavailable
       </p>
       <div className="space-y-2">
-        {evidence.run.value.steps.map((step) => (
-          <div key={step.label} className="rounded-md border border-border bg-card p-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <Gauge className="size-4 text-muted-foreground" />
-              {step.label}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span>
-                <Clock3 className="mr-1 inline size-3" />
-                {step.duration_seconds}s
-              </span>
-              <span>
-                {step.attempts} lifetime attempt{step.attempts === 1 ? '' : 's'}
-              </span>
-              {step.invocation_count !== undefined ? (
-                <span>
-                  {step.invocation_count} invocation{step.invocation_count === 1 ? '' : 's'}
+        {groupStepAttempts(evidence.run.value.steps).map(({ label, attempts }) => {
+          const attemptTotal = attempts.at(-1)!.attempts
+          return (
+            <div key={`metric:${label}`} className="rounded-md border border-border bg-card p-3">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Gauge className="size-4 text-muted-foreground" />
+                {label}
+                <span className="ml-auto text-xs font-normal text-muted-foreground">
+                  {attemptTotal} lifetime attempt{attemptTotal === 1 ? '' : 's'}
                 </span>
-              ) : null}
-              <span>Process exit: {step.exit_code}</span>
-              <span>Harness: {step.backend}</span>
-              <span>Model: {step.model ?? 'unavailable'}</span>
-              <span>
-                Input tokens:{' '}
-                {step.input_tokens === undefined
-                  ? 'unavailable'
-                  : `${numberFormatter.format(step.input_tokens)} (exact)`}
-              </span>
-              <span>
-                Output tokens:{' '}
-                {step.output_tokens === undefined
-                  ? 'unavailable'
-                  : `${numberFormatter.format(step.output_tokens)} (exact)`}
-              </span>
+              </div>
+              <div className="mt-2 space-y-2">
+                {attempts.map((step) => (
+                  <div
+                    key={`metric:${label}:${step.attempts}:${step.output_file}:${step.error_file}`}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                  >
+                    {attempts.length > 1 ? (
+                      <Badge variant="outline" className="text-[10px]">
+                        Attempt {step.attempts} of {attemptTotal}
+                      </Badge>
+                    ) : null}
+                    <span>Outcome: {statusLabel(step.outcome ?? 'recorded')}</span>
+                    <span>
+                      <Clock3 className="mr-1 inline size-3" />
+                      {step.duration_seconds}s
+                    </span>
+                    {step.invocation_count !== undefined ? (
+                      <span>
+                        {step.invocation_count} invocation{step.invocation_count === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                    <span>Process exit: {step.exit_code}</span>
+                    <span>Harness: {step.backend}</span>
+                    <span>Model: {step.model ?? 'unavailable'}</span>
+                    <span>
+                      Input tokens:{' '}
+                      {step.input_tokens === undefined
+                        ? 'unavailable'
+                        : `${numberFormatter.format(step.input_tokens)} (exact)`}
+                    </span>
+                    <span>
+                      Output tokens:{' '}
+                      {step.output_tokens === undefined
+                        ? 'unavailable'
+                        : `${numberFormatter.format(step.output_tokens)} (exact)`}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

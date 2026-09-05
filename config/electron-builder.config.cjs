@@ -20,6 +20,10 @@ const {
 const { verifySkillsCliRuntime } = require('./scripts/verify-skills-cli-runtime.cjs')
 const { verifyStaticAppImagePackage } = require('./scripts/static-appimage-package-contract.cjs')
 const {
+  isLocalPreviewPackageBuild,
+  writeLocalPreviewMarker
+} = require('./scripts/local-preview-build-marker.cjs')
+const {
   preparePackagedMentuRuntime,
   readMentuRuntimeLock,
   mentuRuntimeSignIgnore,
@@ -341,6 +345,12 @@ module.exports = {
     // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
     if (context.electronPlatformName === 'linux') {
       writeFileSync(join(resourcesDir, 'package-type'), 'AppImage')
+    }
+    // Why here (not gated by productName/appId): a preview build's updater isolation must not rely
+    // on the visible app name or bundle id, which a packaging script can freely override. This marker
+    // is the one immutable, explicit signal src/main/updater-local-preview-marker.ts trusts.
+    if (isLocalPreviewPackageBuild()) {
+      writeLocalPreviewMarker(resourcesDir)
     }
     if (context.electronPlatformName === 'darwin') {
       const architectureByEnum = { 1: 'x64', 3: 'arm64' }

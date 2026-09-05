@@ -47,10 +47,10 @@ export function assertPiCompleted(result, expectedText = 'READY', { exact = true
   } else {
     assert.ok(text.includes(expectedText), 'Pi completion omitted the required keyword')
   }
-  return { completed: true, text }
+  return { completed: true, text, finishReasons: assistant.map((message) => message.stopReason) }
 }
 
-function responseCalls(exchange) {
+export function responseCalls(exchange) {
   const values = exchange.contentType.includes('text/event-stream')
     ? exchange.responseText
         .split(/\r?\n/)

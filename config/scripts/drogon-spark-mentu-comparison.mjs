@@ -17,7 +17,10 @@ import {
 } from './drogon-spark-mentu-comparison/fairness.mjs'
 import {
   COMPARISON_POLICY,
-  assertComparisonPolicy
+  COMPARISON_POLICIES,
+  assertComparisonPolicy,
+  assertPinnedRuntimeIdentity,
+  comparisonReportRoot
 } from './drogon-spark-mentu-comparison/policy.mjs'
 import { startComparisonProxy } from './drogon-spark-mentu-comparison/transport.mjs'
 import { isSuccessfulProcess } from './drogon-mentu-session/bounded-process.mjs'
@@ -26,11 +29,7 @@ import {
   stripProviderCredentials
 } from './drogon-mentu-session/pi-isolation.mjs'
 import { resolveRealPi } from './drogon-mentu-session/live.mjs'
-import {
-  assertPathInside,
-  COMPARISON_REPORT_ROOT,
-  REPO_ROOT
-} from './drogon-mentu-session/paths.mjs'
+import { assertPathInside, REPO_ROOT } from './drogon-mentu-session/paths.mjs'
 
 import { runComparisonArm } from './drogon-spark-mentu-comparison/arm-execution.mjs'
 
@@ -40,7 +39,7 @@ async function copyPrepared(source, targetDirectory) {
   return target
 }
 
-function requireComparisonGate(environment) {
+function requireComparisonGate(environment, policy = COMPARISON_POLICY) {
   if (environment.DROGON_SPARK_MENTU_COMPARISON_APPROVED !== 'yes') {
     throw new Error('Comparison requires DROGON_SPARK_MENTU_COMPARISON_APPROVED=yes.')
   }
@@ -50,10 +49,7 @@ function requireComparisonGate(environment) {
   if (!environment.DROGON_SPARK_UPSTREAM_URL || !environment.DROGON_SPARK_API_KEY) {
     throw new Error('Comparison requires explicit local Spark endpoint credentials.')
   }
-  if (
-    environment.DROGON_SPARK_MODEL &&
-    environment.DROGON_SPARK_MODEL !== COMPARISON_POLICY.model
-  ) {
+  if (environment.DROGON_SPARK_MODEL && environment.DROGON_SPARK_MODEL !== policy.model) {
     throw new Error('Comparison model override is not exact.')
   }
 }
@@ -148,11 +144,12 @@ async function recordComparisonArmEvidence(attempt, arm, label) {
 
 export async function runComparison({
   root = REPO_ROOT,
-  reportRoot = COMPARISON_REPORT_ROOT,
+  policy = COMPARISON_POLICY,
+  reportRoot = comparisonReportRoot(policy, root),
   environment = process.env
 } = {}) {
-  assertComparisonPolicy()
-  requireComparisonGate(environment)
+  assertComparisonPolicy(policy)
+  requireComparisonGate(environment, policy)
   const preparedPath = await latestPrepared(reportRoot)
   if (!preparedPath) {
     throw new Error('Comparison has no prepared frozen manifest.')
@@ -162,7 +159,10 @@ export async function runComparison({
   if (JSON.stringify(acceptance) !== JSON.stringify(prepared.acceptance)) {
     throw new Error('Session acceptance changed after pre-registration; prepare a new comparison.')
   }
-  const preparedFailures = await verifyPrepared(preparedPath, { reportRoot })
+  const preparedFailures = await verifyPrepared(preparedPath, {
+    reportRoot,
+    expectedPolicy: policy
+  })
   if (preparedFailures.length) {
     throw new Error(preparedFailures.join('; '))
   }
@@ -170,7 +170,7 @@ export async function runComparison({
     phase: 'run',
     root,
     reportRoot,
-    policy: COMPARISON_POLICY,
+    policy,
     preparedManifest: preparedPath
   })
   const isolatedEnvironment = stripProviderCredentials(environment)
@@ -185,14 +185,16 @@ export async function runComparison({
       node: process.version,
       mentu: runtime.version,
       pi: pi.version,
-      runtimeRevision: runtime.revision
+      runtimeRevision: runtime.revision,
+      runtimeSha256: runtime.sha256
     }
     await attempt.command({ command: ['runtime-identities'], exitCode: 0, stdout: '', stderr: '' })
+    assertPinnedRuntimeIdentity(policy, attempt.manifest.exactVersions)
     proxy = await startComparisonProxy({
       upstreamBaseUrl: environment.DROGON_SPARK_UPSTREAM_URL,
       upstreamApiKey: environment.DROGON_SPARK_API_KEY,
-      model: COMPARISON_POLICY.model,
-      policy: COMPARISON_POLICY,
+      model: policy.model,
+      policy,
       ledgerPath: path.join(attempt.attemptRoot, 'comparison-budget-ledger.json')
     })
     const promptPath = path.join(attempt.attemptRoot, 'comparison-prompts.json')
@@ -231,7 +233,8 @@ export async function runComparison({
           proxy: armProxy,
           environment: isolatedEnvironment,
           runtime,
-          attemptRoot: attempt.attemptRoot
+          attemptRoot: attempt.attemptRoot,
+          policy
         })
       } catch (error) {
         result = await recordArmFailure({
@@ -272,7 +275,8 @@ export async function runComparison({
           exitCode: value.result?.exitCode ?? null,
           solverSucceeded: value.solverSucceeded ?? false,
           solverOutcome: value.solverOutcome ?? null,
-          finalDigest: value.finalDigest
+          finalDigest: value.finalDigest,
+          runtime: value.runtime ?? null
         }
       ])
     )
@@ -319,7 +323,10 @@ export async function runComparison({
   }
 }
 
-export async function reportComparison({ reportRoot = COMPARISON_REPORT_ROOT } = {}) {
+export async function reportComparison({
+  policy = COMPARISON_POLICY,
+  reportRoot = comparisonReportRoot(policy)
+} = {}) {
   const runPath = await latestAttemptManifest(reportRoot, 'run')
   if (!runPath) {
     throw new Error('No comparison run manifest exists.')
@@ -328,7 +335,7 @@ export async function reportComparison({ reportRoot = COMPARISON_REPORT_ROOT } =
   const reportAttempt = await createComparisonAttempt({
     phase: 'report',
     reportRoot,
-    policy: COMPARISON_POLICY,
+    policy: runManifest.policy,
     preparedManifest: runManifest.preparedManifest
   })
   const prepared = JSON.parse(await readFile(runManifest.preparedManifest, 'utf8'))
@@ -349,7 +356,7 @@ export async function reportComparison({ reportRoot = COMPARISON_REPORT_ROOT } =
     interpretation:
       'Completion means both controlled attempts were collected, not that either solver passed the task.',
     createdAt: new Date().toISOString(),
-    policy: COMPARISON_POLICY,
+    policy: runManifest.policy,
     expected: {
       referencePasses: true,
       initialBrokenFixtureFails: !prepared.control.broken.allPassed
@@ -395,14 +402,15 @@ async function latestAttemptManifest(reportRoot, phase) {
 
 export async function verifyComparison({
   root = REPO_ROOT,
-  reportRoot = COMPARISON_REPORT_ROOT
+  policy = COMPARISON_POLICY,
+  reportRoot = comparisonReportRoot(policy, root)
 } = {}) {
-  assertComparisonPolicy()
+  assertComparisonPolicy(policy)
   const attempt = await createComparisonAttempt({
     phase: 'verify',
     root,
     reportRoot,
-    policy: COMPARISON_POLICY
+    policy
   })
   const failures = []
   const preparedPath = await latestPrepared(reportRoot)
@@ -421,7 +429,11 @@ export async function verifyComparison({
     }
     if (preparedPath) {
       failures.push(
-        ...(await verifyPrepared(preparedPath, { allowSolverChanges: true, reportRoot }))
+        ...(await verifyPrepared(preparedPath, {
+          allowSolverChanges: true,
+          reportRoot,
+          expectedPolicy: policy
+        }))
       )
     }
     if (runPath) {
@@ -437,19 +449,46 @@ export async function verifyComparison({
       if (run.status !== 'PASSED') {
         failures.push('comparison run is partial or failed')
       }
-      if (run.exactModel !== COMPARISON_POLICY.model) {
+      if (run.exactModel !== policy.model) {
         failures.push('comparison model is not exact')
       }
-      if (run.exactVersions?.pi !== '0.84.1' || run.exactVersions?.mentu !== '0.4.0') {
-        failures.push('comparison runtime versions are not the tested pinned versions')
+      if (policy.schemaVersion === 1) {
+        // Pinned to the versions actually recorded in the completed v1 pilot;
+        // legacy evidence must keep verifying against those exact values.
+        if (run.exactVersions?.pi !== '0.84.1' || run.exactVersions?.mentu !== '0.4.0') {
+          failures.push('comparison runtime versions are not the tested pinned versions')
+        }
+      } else {
+        // v2 reuses the exact same pinned local environment as v1 (only the
+        // generation profile differs), so a non-empty version is not enough:
+        // require the identical pinned Pi/Mentu/runtime identity.
+        const pinned = policy.pinnedRuntime
+        if (
+          !pinned ||
+          run.exactVersions?.pi !== pinned.pi ||
+          run.exactVersions?.mentu !== pinned.mentu ||
+          run.exactVersions?.runtimeRevision !== pinned.runtimeRevision ||
+          run.exactVersions?.runtimeSha256 !== pinned.runtimeSha256
+        ) {
+          failures.push('comparison runtime identity does not match the pinned v2 environment')
+        }
+        for (const [arm, entry] of Object.entries(run.arms ?? {})) {
+          if (
+            !pinned ||
+            entry.runtime?.revision !== pinned.runtimeRevision ||
+            entry.runtime?.sha256 !== pinned.runtimeSha256
+          ) {
+            failures.push(`${arm} runtime identity does not match the pinned v2 environment`)
+          }
+        }
       }
-      if (JSON.stringify(run.policy) !== JSON.stringify(COMPARISON_POLICY)) {
+      if (JSON.stringify(run.policy) !== JSON.stringify(policy)) {
         failures.push('comparison budget or route policy was changed')
       }
       try {
         const { assertComparisonBudgetSnapshot } =
           await import('./drogon-spark-mentu-comparison/budget.mjs')
-        assertComparisonBudgetSnapshot(run.inference, COMPARISON_POLICY)
+        assertComparisonBudgetSnapshot(run.inference, policy)
       } catch (error) {
         failures.push(String(error))
       }
@@ -530,20 +569,35 @@ export async function verifyComparison({
   }
 }
 
+function resolveSelectedPolicy(argv) {
+  const flagIndex = argv.indexOf('--policy-version')
+  if (flagIndex === -1) {
+    return COMPARISON_POLICY
+  }
+  const version = Number(argv[flagIndex + 1])
+  const policy = COMPARISON_POLICIES[version]
+  if (!policy) {
+    throw new Error(`Unknown comparison policy version: ${argv[flagIndex + 1]}`)
+  }
+  return policy
+}
+
 async function main() {
   const command = process.argv[2]
+  const policy = resolveSelectedPolicy(process.argv.slice(3))
+  const reportRoot = comparisonReportRoot(policy)
   const result =
     command === 'prepare'
-      ? await prepareComparison()
+      ? await prepareComparison({ policy, reportRoot })
       : command === 'run'
-        ? await runComparison()
+        ? await runComparison({ policy, reportRoot })
         : command === 'report'
-          ? await reportComparison()
+          ? await reportComparison({ policy, reportRoot })
           : command === 'verify'
-            ? await verifyComparison()
+            ? await verifyComparison({ policy, reportRoot })
             : (() => {
                 throw new Error(
-                  'Usage: node config/scripts/drogon-spark-mentu-comparison.mjs <prepare|run|report|verify>'
+                  'Usage: node config/scripts/drogon-spark-mentu-comparison.mjs <prepare|run|report|verify> [--policy-version 2]'
                 )
               })()
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)

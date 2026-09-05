@@ -2,6 +2,8 @@ import { app } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import type { UpdateCheckOptions } from '../../shared/update-status-types'
 import type { ReleaseChannel } from '../../shared/release-channel'
+import { isPackagedLocalPreview } from '../updater-local-preview-marker'
+import { createLocalPreviewUnsupportedStatus } from '../updater-local-preview-status'
 import { UpdaterScheduling } from './updater-scheduling'
 
 /** Handles checks initiated from the desktop menu and modifier-key variants. */
@@ -9,6 +11,13 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
   protected checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
     if (!app.isPackaged || is.dev) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
+      return
+    }
+    // Why before any variant branch (default/prerelease/perf/local-build/pinned-build): every one
+    // of them ends in an upstream or local-feed checkForUpdates() call, which a marked preview must
+    // never make regardless of which menu entry point triggered it.
+    if (isPackagedLocalPreview()) {
+      this.sendStatus(createLocalPreviewUnsupportedStatus())
       return
     }
     if (options?.localBuild) {

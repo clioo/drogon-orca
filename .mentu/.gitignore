@@ -5,3 +5,7 @@ runtime/
 reports/session-mentu/
 reports/spark-mentu-comparison/
 reports/upstream-pi-prompt/
+# Local raw worker/model transcripts are retained on disk, not published.
+reports/local-workers/
+reports/spark-generation-preflight/
+reports/spark-generation-preflight-live/

@@ -11,11 +11,7 @@ import {
   SESSION_POLICY,
   SKIPPED_LOCAL_SPARK
 } from '../drogon-mentu-session/policy.mjs'
-import {
-  COMPARISON_REPORT_ROOT,
-  REPO_ROOT,
-  assertPathInside
-} from '../drogon-mentu-session/paths.mjs'
+import { REPO_ROOT, assertPathInside } from '../drogon-mentu-session/paths.mjs'
 import { evaluateFixture } from '../../../tests/fixtures/drogon-review-events/hidden-evaluator.mjs'
 import {
   HIDDEN_CASES,
@@ -24,7 +20,7 @@ import {
 } from '../../../tests/fixtures/drogon-review-events/generator.mjs'
 import { COMPARISON_BRIEF } from '../../../tests/fixtures/drogon-review-events/brief.mjs'
 import { validateReferenceAndSeeds } from '../../../tests/fixtures/drogon-review-events/validate-fixture.mjs'
-import { COMPARISON_POLICY, assertComparisonPolicy } from './policy.mjs'
+import { COMPARISON_POLICY, assertComparisonPolicy, comparisonReportRoot } from './policy.mjs'
 
 export { COMPARISON_BRIEF }
 export const SHARED_COMPARISON_PROMPT =
@@ -110,10 +106,11 @@ export async function fixtureDigest(root) {
 
 export async function prepareComparison({
   root = REPO_ROOT,
-  reportRoot = COMPARISON_REPORT_ROOT,
+  policy = COMPARISON_POLICY,
+  reportRoot = comparisonReportRoot(policy, root),
   sessionReportRoot = path.join(root, '.mentu', 'reports', 'session-mentu')
 } = {}) {
-  assertComparisonPolicy()
+  assertComparisonPolicy(policy)
   const acceptance = await assertAcceptanceEvidence({ root, sessionReportRoot })
   const control = await validateReferenceAndSeeds()
   const parent = await mkdtemp(path.join(os.tmpdir(), 'drogon-comparison-'))
@@ -141,7 +138,7 @@ export async function prepareComparison({
       mentu: { root: mentu.root, digest: await fixtureDigest(mentu.root) },
       reference: { root: reference.root, digest: await fixtureDigest(reference.root) }
     },
-    policy: { ...COMPARISON_POLICY },
+    policy: { ...policy },
     owner: 'external-comparison-harness'
   }
   if (manifest.fixture.baseline.digest !== manifest.fixture.mentu.digest) {
@@ -169,7 +166,7 @@ export async function prepareComparison({
 
 export async function verifyPrepared(
   manifestPath,
-  { allowSolverChanges = false, reportRoot = null } = {}
+  { allowSolverChanges = false, reportRoot = null, expectedPolicy = COMPARISON_POLICY } = {}
 ) {
   if (reportRoot) {
     assertPathInside(reportRoot, manifestPath, 'prepared comparison manifest')
@@ -188,7 +185,7 @@ export async function verifyPrepared(
     !Array.isArray(manifest.order) ||
     JSON.stringify([...manifest.order].sort()) !== JSON.stringify(['baseline', 'mentu']) ||
     manifest.sharedPrompt !== SHARED_COMPARISON_PROMPT ||
-    JSON.stringify(manifest.policy) !== JSON.stringify(COMPARISON_POLICY)
+    JSON.stringify(manifest.policy) !== JSON.stringify(expectedPolicy)
   ) {
     failures.push('pre-registration is not frozen')
   }

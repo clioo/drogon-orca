@@ -1,5 +1,28 @@
 # Drogon Mentu Preview: package delivery checkpoint
 
+## Current status — 2026-09-05, 17:50 UTC
+
+The Keychain blocker described below is historical and has been resolved by
+the user. The installed preview subsequently completed actual approval,
+controlled verification failure, retry, evidence inspection and renderer reload.
+Latest inspected run: `run_0074CD2A27C342F7B3C3E9F0D1910E89`, under
+`session-mentu/package/attempt-20260905172515075-80587453-d65a-4163-9848-89b54d893891`.
+It ended `ok` after a failed first attempt and a `warn_bookkeeping` retry.
+Before/after installed runtime, app.asar and executable hashes matched;
+owned-process cleanup succeeded. This proves that journey on the installed
+version below, not the newer uncommitted source changes.
+
+Final acceptance metadata and retry-history UI corrections are currently being
+developed by Claude Code Sonnet 5. Preview updater isolation independently
+passed 348 tests but is not in the installed build yet. A fresh build and
+installed acceptance remain required. The first difficult comparison ran and
+failed to repair the fixture in both arms; it is not evidence of equal useful
+performance. Version 2 is prepared, but effective native Pi profile parity
+must be proven before executing it. All experimental inference remains Pi +
+DGX Spark. See `sonnet-coordinator-checkpoint-20260905.md` for current evidence.
+
+## Historical package checkpoint (preserved)
+
 2026-09-05. **Installed preview; rendered acceptance BLOCKED at macOS Keychain.**
 This is not a finalized or notarized release. The approved local development
 acceptance and difficult comparison remain independently complete.

@@ -1,8 +1,16 @@
 # Comparación local: con Mentu y sin Mentu
 
-Estado: **aprobado; no ejecutado**. El usuario solicitó ejecutar esta comparación
-después de completar y verificar la integración de Mentu en la sesión. No se
-adelanta a esa dependencia. La aprobación y ampliación de presupuesto están
+Estado: **v1 ejecutado y verificado (piloto de generación truncada, sin ganador);
+v2 preparado offline, pendiente de ejecución real por Main**. No es correcto
+describir este trabajo como "no ejecutado" en general: el piloto v1 corrió de
+verdad en Spark, se recogió y se verificó, y ambos brazos terminaron en
+`finish_reason: length` sin resolver la tarea (20/44 cada uno). Ese resultado se
+conserva íntegro en `.mentu/reports/spark-mentu-comparison/results.md`; no es
+evidencia de que Mentu no tenga valor, es evidencia retenida de una generación
+fallida. Ver `.mentu/reports/sonnet-comparison-v2-preparation.md` para el
+arnés v2, versionado y preparado sin red por Sonnet; ejecutarlo es trabajo de
+Main tras revisión, no un reintento automático hacia un ganador. La aprobación
+y ampliación de presupuesto originales están
 registradas en `.mentu/reports/session-mentu-approval.md`. Recipe independiente:
 `drogon-80-spark-mentu-comparison`, también enlazada al final de la recipe 70.
 
@@ -138,3 +146,48 @@ con la skill oficial writing-recipes. La evaluación upstream puede proponer
 mejoras a Mentu si los límites, resultados o integración de Pi no son observables.
 No eludir esa consulta con un runner simulado. Antes del piloto deben pasar
 la aceptación real de sesión, su reporte y los tests sin red del experimento.
+
+## Anexo: v2, instrumentación correctiva (preparada 2026-09-05)
+
+El piloto v1 no falló por presupuesto agotado ni por reintentos: la última
+respuesta de ambos brazos agotó los 8.192 tokens de salida del perfil
+`writePiProfile` compartido y terminó en `finish_reason: length` con
+`reasoning: false` fijo. v2 no es un reroll hacia un ganador; es la misma
+comparación congelada con el control explícito de generación de Qwen que
+faltaba: contexto de catálogo observado 131.072, 32.768 tokens de salida,
+`reasoning: true`, `compat.thinkingFormat: qwen-chat-template` y `--thinking off`
+(que produce `chat_template_kwargs.enable_thinking: false`). Ese perfil se
+reutiliza del generador de preflight de generación (`buildSparkGenerationModelsConfig`
+en `config/scripts/drogon-spark-generation-preflight.mjs`), sin tocar el
+`writePiProfile` compartido ni el perfil global de Pi.
+
+`COMPARISON_POLICY_V2` (`schemaVersion: 2`) conserva sin cambios los mismos
+controles externos del experimento: 128 solicitudes/brazo, 257 totales, un
+solo trabajador concurrente, cero reintentos, 90 minutos por brazo y los
+mismos techos de bytes de entrada. Solo cambia el techo de tokens de salida
+y el perfil de generación congelado. Toda la evidencia v2 se escribe bajo
+`.mentu/reports/spark-mentu-comparison-v2/`, una raíz separada de
+`spark-mentu-comparison/`; nada del v1 se sobrescribe ni se reinterpreta como
+éxito. `node config/scripts/drogon-spark-mentu-comparison.mjs <prepare|run|report|verify>
+--policy-version 2` selecciona v2 explícitamente; sin esa bandera el CLI
+sigue usando v1 por defecto, sin cambios de comportamiento para la recipe
+`drogon-80-spark-mentu-comparison` ya aprobada.
+
+Orden de compuertas para la ejecución real que hará Main, en este orden y sin
+saltos: (1) `assertComparisonPolicy` acepta el v2 explícito y rechaza cualquier
+perfil de generación alterado; (2) `assertAcceptanceEvidence` exige la
+aceptación de sesión vigente, igual que v1; (3) `prepareComparison` congela
+fixture, orden sorteado y el perfil de generación en el manifest antes de
+cualquier inferencia, con su propio hash de pre-registro; (4) `runComparison`
+corre ambos brazos una vez, en serie, sin reintentos, y una falla del primer
+brazo no suprime al segundo (ver `arm-execution.mjs`/`drogon-spark-mentu-comparison.mjs`,
+inalterados en ese punto); (5) `reportComparison`/`verifyComparison` evalúan de
+forma determinista contra las 44 pruebas congeladas y aceptan tokens reales
+informados o explícitamente desconocidos, nunca estimados.
+
+Preparado por Sonnet como trabajo de developer bajo `config/scripts/drogon-spark-mentu-comparison/`
+más el CLI raíz y sus tests (`drogon-spark-mentu-comparison.test.mjs`,
+`drogon-spark-mentu-comparison-v2.test.mjs`). Detalle completo, incluyendo
+límites conocidos, en `.mentu/reports/sonnet-comparison-v2-preparation.md`.
+No se ejecutó ningún brazo, no se lanzó Electron y no hubo llamadas de red
+durante esta preparación; la ejecución real queda para Main tras revisión.
