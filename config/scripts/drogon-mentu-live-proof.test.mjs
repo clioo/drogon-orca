@@ -1,6 +1,42 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { assertPiCompleted, assertLiveReadProof } from './drogon-mentu-session/live-proof.mjs'
+import { runBounded } from './drogon-mentu-session/bounded-process.mjs'
+
+test('paired solver completion requires a real normal termination and its keyword', () => {
+  const result = {
+    exitCode: 0,
+    timedOut: false,
+    stdoutTruncated: false,
+    stdout: JSON.stringify({
+      type: 'agent_end',
+      messages: [
+        {
+          role: 'assistant',
+          stopReason: 'stop',
+          content: [{ type: 'text', text: 'Report. COMPARISON_COMPLETE' }]
+        }
+      ]
+    })
+  }
+  assert.throws(() => assertPiCompleted(result, 'COMPARISON_COMPLETE'))
+  assert.equal(assertPiCompleted(result, 'COMPARISON_COMPLETE', { exact: false }).completed, true)
+  assert.throws(() => assertPiCompleted(result, 'MISSING', { exact: false }))
+  assert.throws(() =>
+    assertPiCompleted({ ...result, stdoutTruncated: true }, 'COMPARISON_COMPLETE', { exact: false })
+  )
+})
+
+test('larger transcript capture is explicit and never hides truncation', async () => {
+  const result = await runBounded(
+    process.execPath,
+    ['-e', 'process.stdout.write("x".repeat(20))'],
+    { maxOutputBytes: 10 }
+  )
+  assert.equal(result.stdout.length, 10)
+  assert.equal(result.stdoutTruncated, true)
+  assert.throws(() => runBounded(process.execPath, [], { maxOutputBytes: Infinity }))
+})
 
 test('Pi exit zero without a successful structured completion is not a pass', () => {
   const result = { exitCode: 0, timedOut: false, stdoutTruncated: false, stdout: 'READY' }

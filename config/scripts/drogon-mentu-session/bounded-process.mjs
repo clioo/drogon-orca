@@ -11,12 +11,12 @@ function commandFor(name) {
 }
 
 function appendLimited(chunks, chunk, state) {
-  if (state.bytes >= OUTPUT_LIMIT) {
+  if (state.bytes >= state.limit) {
     state.truncated = true
     return
   }
   const buffer = Buffer.from(chunk)
-  const remaining = OUTPUT_LIMIT - state.bytes
+  const remaining = state.limit - state.bytes
   const kept = buffer.subarray(0, remaining)
   chunks.push(kept)
   state.bytes += kept.length
@@ -72,16 +72,30 @@ function forceTerminateTree(child) {
 export function runBounded(
   command,
   args = [],
-  { cwd, env = process.env, timeoutMs = 120_000, input, label = command } = {}
+  {
+    cwd,
+    env = process.env,
+    timeoutMs = 120_000,
+    input,
+    label = command,
+    maxOutputBytes = OUTPUT_LIMIT
+  } = {}
 ) {
   if (!Array.isArray(args) || args.some((arg) => typeof arg !== 'string')) {
     throw new TypeError(`${label}: child arguments must be strings.`)
   }
+  if (
+    !Number.isSafeInteger(maxOutputBytes) ||
+    maxOutputBytes < 1 ||
+    maxOutputBytes > 64 * 1024 * 1024
+  ) {
+    throw new TypeError(`${label}: capture limit must be between 1 byte and 64 MiB.`)
+  }
   const startedAt = Date.now()
   const stdout = []
   const stderr = []
-  const stdoutState = { bytes: 0, truncated: false }
-  const stderrState = { bytes: 0, truncated: false }
+  const stdoutState = { bytes: 0, truncated: false, limit: maxOutputBytes }
+  const stderrState = { bytes: 0, truncated: false, limit: maxOutputBytes }
   const child = spawn(commandFor(command), args, {
     cwd,
     env: { ...env, ELECTRON_RUN_AS_NODE: undefined },

@@ -126,7 +126,7 @@ export async function verifyLive({ root = REPO_ROOT, reportRoot = SESSION_REPORT
   if (
     manifest &&
     (manifest.inference?.unknownUsageAttempts ?? 0) > 0 &&
-    manifest.inference?.usage !== null
+    manifest.inference?.usage?.known === true
   ) {
     result.failures.push('unknown usage was converted into a total')
   }

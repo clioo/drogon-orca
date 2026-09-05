@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 
-export function assertPiCompleted(result, expectedText = 'READY') {
+export function assertPiCompleted(result, expectedText = 'READY', { exact = true } = {}) {
   assert.equal(result.exitCode, 0, result.stderr)
   assert.equal(result.timedOut, false)
   assert.equal(result.stdoutTruncated, false)
@@ -23,7 +23,11 @@ export function assertPiCompleted(result, expectedText = 'READY') {
     .filter((part) => part.type === 'text')
     .map((part) => part.text)
     .join('')
-  assert.equal(text.trim(), expectedText)
+  if (exact) {
+    assert.equal(text.trim(), expectedText)
+  } else {
+    assert.ok(text.includes(expectedText), 'Pi completion omitted the required keyword')
+  }
   return { completed: true, text }
 }
 

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { hashFiles, verifyManifest } from '../drogon-mentu-session/evidence.mjs'
@@ -28,7 +28,7 @@ import { COMPARISON_POLICY, assertComparisonPolicy } from './policy.mjs'
 
 export { COMPARISON_BRIEF }
 export const SHARED_COMPARISON_PROMPT =
-  'Analyze TASK.md and form a repair plan. Repair the fixture in place. Run node tests/visible-tests.mjs and correct failures. Write DELIVERY.md with the exact checks and outcomes.'
+  'Read TASK.md. Analyze the source and write PLAN.md starting with # Repair plan. Repair the fixture using that plan. Run node tests/visible-tests.mjs and correct failures. Write DELIVERY.md starting with # Delivery, with the exact checks and outcomes. Only edit src/, PLAN.md and DELIVERY.md. Finish with COMPARISON_COMPLETE.'
 
 export async function assertAcceptanceEvidence({
   root = REPO_ROOT,
@@ -102,6 +102,9 @@ export async function fixtureDigest(root) {
   if (await stat(path.join(root, 'DELIVERY.md')).catch(() => null)) {
     paths.push('DELIVERY.md')
   }
+  if (await stat(path.join(root, 'PLAN.md')).catch(() => null)) {
+    paths.push('PLAN.md')
+  }
   return hashFiles(root, paths)
 }
 
@@ -126,7 +129,9 @@ export async function prepareComparison({
     fixtureVersion: reference.manifest.fixtureVersion,
     acceptance,
     seed: 'drogon-seed-v1',
-    order: ['baseline', 'mentu'],
+    order: crypto.randomInt(2) === 0 ? ['baseline', 'mentu'] : ['mentu', 'baseline'],
+    orderMethod: 'single-crypto-random-bit-before-inference',
+    sharedPrompt: SHARED_COMPARISON_PROMPT,
     briefDigest: crypto.createHash('sha256').update(COMPARISON_BRIEF).digest('hex'),
     visibleTotal: VISIBLE_CASES.length,
     hiddenTotal: HIDDEN_CASES.length,
@@ -139,6 +144,9 @@ export async function prepareComparison({
     policy: { ...COMPARISON_POLICY },
     owner: 'external-comparison-harness'
   }
+  if (manifest.fixture.baseline.digest !== manifest.fixture.mentu.digest) {
+    throw new Error('Matched solver fixtures differ before inference.')
+  }
   const preparedRoot = path.join(
     reportRoot,
     'prepared',
@@ -146,7 +154,16 @@ export async function prepareComparison({
   )
   await mkdir(preparedRoot, { recursive: true })
   const manifestPath = path.join(preparedRoot, 'manifest.json')
-  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  const bytes = `${JSON.stringify(manifest, null, 2)}\n`
+  await writeFile(manifestPath, bytes, { flag: 'wx', mode: 0o400 })
+  await writeFile(
+    `${manifestPath}.sha256`,
+    crypto.createHash('sha256').update(bytes).digest('hex'),
+    {
+      flag: 'wx',
+      mode: 0o400
+    }
+  )
   return { manifestPath, manifest }
 }
 
@@ -157,11 +174,21 @@ export async function verifyPrepared(
   if (reportRoot) {
     assertPathInside(reportRoot, manifestPath, 'prepared comparison manifest')
   }
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  const bytes = await readFile(manifestPath, 'utf8')
+  const manifest = JSON.parse(bytes)
   const failures = []
   if (
+    (await readFile(`${manifestPath}.sha256`, 'utf8').catch(() => '')) !==
+    crypto.createHash('sha256').update(bytes).digest('hex')
+  ) {
+    failures.push('pre-registration digest changed or missing')
+  }
+  if (
     manifest.status !== 'PREPARED' ||
-    JSON.stringify(manifest.order) !== JSON.stringify(['baseline', 'mentu'])
+    !Array.isArray(manifest.order) ||
+    JSON.stringify([...manifest.order].sort()) !== JSON.stringify(['baseline', 'mentu']) ||
+    manifest.sharedPrompt !== SHARED_COMPARISON_PROMPT ||
+    JSON.stringify(manifest.policy) !== JSON.stringify(COMPARISON_POLICY)
   ) {
     failures.push('pre-registration is not frozen')
   }
@@ -171,6 +198,7 @@ export async function verifyPrepared(
   ) {
     failures.push('fixture case counts changed')
   }
+  const roots = []
   for (const arm of ['baseline', 'mentu', 'reference']) {
     const entry = manifest.fixture?.[arm]
     const rootInfo = entry?.root ? await stat(entry.root).catch(() => null) : null
@@ -178,6 +206,7 @@ export async function verifyPrepared(
       failures.push(`${arm} fixture root is missing`)
       continue
     }
+    roots.push(await realpath(entry.root))
     if (!entry.digest) {
       failures.push(`${arm} fixture digest is missing`)
     } else if (
@@ -192,6 +221,12 @@ export async function verifyPrepared(
         failures.push(`${arm} can see evaluator material`)
       }
     }
+  }
+  if (new Set(roots).size !== roots.length) {
+    failures.push('comparison arms or reference share a workspace')
+  }
+  if (manifest.fixture?.baseline?.digest !== manifest.fixture?.mentu?.digest) {
+    failures.push('pre-registered solver inputs differ')
   }
   return failures
 }

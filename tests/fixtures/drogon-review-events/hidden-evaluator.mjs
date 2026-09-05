@@ -8,7 +8,7 @@ import { HIDDEN } from './hidden-cases.mjs'
 const execute = promisify(execFile)
 const directory = import.meta.dirname
 const caseIds = [...VISIBLE, ...HIDDEN].map(([id]) => id)
-async function noLinks(root) {
+export async function assertSolverTreeNoLinks(root) {
   for (const name of await readdir(root)) {
     const file = path.join(root, name)
     const info = await lstat(file)
@@ -16,7 +16,7 @@ async function noLinks(root) {
       throw new Error('Solver source cannot contain symlinks')
     }
     if (info.isDirectory()) {
-      await noLinks(file)
+      await assertSolverTreeNoLinks(file)
     }
   }
 }
@@ -28,7 +28,7 @@ export async function evaluateFixture(root) {
     )
   }
   root = await realpath(root)
-  await noLinks(path.join(root, 'src'))
+  await assertSolverTreeNoLinks(root)
   const node = await realpath(process.execPath)
   const runtime = path.dirname(node)
   const source = path.join(root, 'src')

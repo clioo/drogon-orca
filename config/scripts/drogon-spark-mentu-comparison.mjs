@@ -1,4 +1,4 @@
-import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +9,7 @@ import {
 } from './drogon-spark-mentu-comparison/evidence.mjs'
 import {
   fixtureDigest,
+  assertAcceptanceEvidence,
   prepareComparison,
   scoreArm,
   SHARED_COMPARISON_PROMPT,
@@ -21,11 +22,8 @@ import {
 import { startComparisonProxy } from './drogon-spark-mentu-comparison/transport.mjs'
 import { isSuccessfulProcess } from './drogon-mentu-session/bounded-process.mjs'
 import {
-  buildPiChildEnvironment,
   createPiProfileDirectory,
-  stripProviderCredentials,
-  writePiLauncher,
-  writePiProfile
+  stripProviderCredentials
 } from './drogon-mentu-session/pi-isolation.mjs'
 import { resolveRealPi } from './drogon-mentu-session/live.mjs'
 import {
@@ -34,12 +32,13 @@ import {
   REPO_ROOT
 } from './drogon-mentu-session/paths.mjs'
 
-import {
-  providerRecipe,
-  processSummary,
-  runPiArm,
-  runMentuArm
-} from './drogon-spark-mentu-comparison/arm-execution.mjs'
+import { runComparisonArm } from './drogon-spark-mentu-comparison/arm-execution.mjs'
+
+async function copyPrepared(source, targetDirectory) {
+  const target = path.join(targetDirectory, 'prepared-manifest.json')
+  await copyFile(source, target)
+  return target
+}
 
 function requireComparisonGate(environment) {
   if (environment.DROGON_SPARK_MENTU_COMPARISON_APPROVED !== 'yes') {
@@ -85,7 +84,7 @@ function safeProxySnapshot(proxy) {
 
 async function recordArmFailure({ arm, kind, workspace, attemptRoot, error }) {
   const resultPath = path.join(attemptRoot, `${arm}-result.json`)
-  const finalDigest = await fixtureDigest(workspace).catch(() => null)
+  const finalDigest = null
   await writeFile(
     resultPath,
     `${JSON.stringify({ arm, kind, stage: 'infrastructure-failure', exitCode: null, signal: null, timedOut: false, error: String(error), workspace, finalDigest }, null, 2)}\n`
@@ -101,15 +100,30 @@ async function recordArmFailure({ arm, kind, workspace, attemptRoot, error }) {
 }
 
 async function recordComparisonArmEvidence(attempt, arm, label) {
+  const capture = async (directory) => {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const target = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        await capture(target)
+      } else if (entry.isFile()) {
+        await attempt.artifact(`${label}-${path.relative(attempt.attemptRoot, target)}`, target)
+      } else {
+        throw new Error('Comparison evidence must not contain symbolic links.')
+      }
+    }
+  }
+  if (arm.outputRoot) {
+    await capture(arm.outputRoot)
+  }
   const launcherPath = typeof arm.launcher === 'string' ? arm.launcher : arm.launcher?.launcher
+  if (launcherPath) {
+    await capture(path.dirname(launcherPath))
+  }
   const candidates = [
     [`${label}-result`, arm.resultPath],
     [`${label}-e2e-result`, arm.e2eResultPath],
     [`${label}-launcher`, launcherPath],
-    [
-      `${label}-invocation-log`,
-      arm.launcher ? path.join(attempt.attemptRoot, `${label}-pi-invocations.ndjson`) : null
-    ],
+    [`${label}-invocation-log`, arm.invocationLog],
     ...(arm.e2eEvidence?.screenshots ?? []).map((filePath, index) => [
       `${label}-screenshot-${index}`,
       filePath
@@ -144,6 +158,10 @@ export async function runComparison({
     throw new Error('Comparison has no prepared frozen manifest.')
   }
   const prepared = JSON.parse(await readFile(preparedPath, 'utf8'))
+  const acceptance = await assertAcceptanceEvidence({ root })
+  if (JSON.stringify(acceptance) !== JSON.stringify(prepared.acceptance)) {
+    throw new Error('Session acceptance changed after pre-registration; prepare a new comparison.')
+  }
   const preparedFailures = await verifyPrepared(preparedPath, { reportRoot })
   if (preparedFailures.length) {
     throw new Error(preparedFailures.join('; '))
@@ -180,98 +198,70 @@ export async function runComparison({
     const promptPath = path.join(attempt.attemptRoot, 'comparison-prompts.json')
     await writeFile(
       promptPath,
-      `${JSON.stringify({ baseline: SHARED_COMPARISON_PROMPT, mentu: providerRecipe(proxy.baseUrl, prepared.fixture.mentu.root) }, null, 2)}\n`
+      JSON.stringify(
+        {
+          shared: SHARED_COMPARISON_PROMPT,
+          order: prepared.order
+        },
+        null,
+        2
+      ),
+      { flag: 'wx' }
     )
     await attempt.artifact('comparison-prompts', promptPath)
-    const arms = {}
-    const baselineWorkspace = prepared.fixture.baseline.root
-    const baselineProfile = await createPiProfileDirectory()
-    profiles.push(baselineProfile)
-    const baseline = await runPiArm({
-      arm: 'baseline',
-      workspace: baselineWorkspace,
-      pi,
-      profileDirectory: baselineProfile,
-      launcherDirectory: path.join(attempt.attemptRoot, 'baseline-launcher'),
-      proxy,
-      environment: isolatedEnvironment,
-      attemptRoot: attempt.attemptRoot
-    }).catch((error) =>
-      recordArmFailure({
-        arm: 'baseline',
-        kind: 'direct-pi',
-        workspace: baselineWorkspace,
-        attemptRoot: attempt.attemptRoot,
-        error
-      })
-    )
-    await recordComparisonArmEvidence(attempt, baseline, 'baseline')
-    await attempt.command({
-      command: ['baseline-pi'],
-      ...processSummary(baseline.result),
-      stdout: '',
-      stderr: ''
-    })
-    arms.baseline = {
-      ...baseline,
-      workspace: baselineWorkspace,
-      launcher: baseline.launcher?.launcher ?? null
-    }
-
-    const workspace = prepared.fixture.mentu.root
-    const mentuProfile = await createPiProfileDirectory()
-    profiles.push(mentuProfile)
-    await writePiProfile({
-      profileDirectory: mentuProfile,
-      proxyBaseUrl: proxy.baseUrl,
-      model: COMPARISON_POLICY.model,
-      maxOutputTokens: COMPARISON_POLICY.maxOutputTokens
-    })
-    const mentuLauncher = await writePiLauncher({
-      launcherDirectory: path.join(attempt.attemptRoot, 'mentu-launcher'),
-      piExecutable: pi.executable,
-      piRoot: pi.packageRoot,
-      solverRoot: workspace,
-      profileDirectory: mentuProfile,
-      proxyPort: Number(new URL(proxy.baseUrl).port),
-      invocationLog: path.join(attempt.attemptRoot, 'mentu-pi-invocations.ndjson')
-    })
-    const mentuEnvironment = buildPiChildEnvironment({
-      baseEnvironment: isolatedEnvironment,
-      profileDirectory: mentuProfile,
-      solverRoot: workspace,
-      launcherDirectory: path.dirname(mentuLauncher.launcher),
-      transportSecret: proxy.secret,
-      proxyBaseUrl: proxy.baseUrl
-    })
-    const mentu = await runMentuArm({
-      workspace,
-      runtime,
-      proxy,
-      environment: mentuEnvironment,
-      attemptRoot: attempt.attemptRoot
-    }).catch((error) =>
-      recordArmFailure({
-        arm: 'mentu',
-        kind: 'mentu-native-run',
-        workspace,
-        attemptRoot: attempt.attemptRoot,
-        error
-      })
-    )
-    arms.mentu = { ...mentu, workspace, launcher: mentuLauncher.launcher }
-    await recordComparisonArmEvidence(attempt, arms.mentu, 'mentu')
-    await attempt.command({
-      command: ['mentu-run'],
-      ...processSummary(mentu.result),
-      stdout: '',
-      stderr: ''
-    })
-    const inference = proxy.snapshot()
     await attempt.artifact(
-      'comparison-budget-ledger',
-      path.join(attempt.attemptRoot, 'comparison-budget-ledger.json')
+      'prepared-manifest',
+      await copyPrepared(preparedPath, attempt.attemptRoot)
     )
+    const arms = {}
+    for (const arm of prepared.order) {
+      const workspace = prepared.fixture[arm].root
+      let result
+      try {
+        const armProxy = await proxy.openArm(arm)
+        const profileDirectory = await createPiProfileDirectory()
+        profiles.push(profileDirectory)
+        const launcherDirectory = path.join(attempt.attemptRoot, `${arm}-launcher`)
+        result = await runComparisonArm({
+          arm,
+          workspace,
+          pi,
+          profileDirectory,
+          launcherDirectory,
+          proxy: armProxy,
+          environment: isolatedEnvironment,
+          runtime,
+          attemptRoot: attempt.attemptRoot
+        })
+      } catch (error) {
+        result = await recordArmFailure({
+          arm,
+          kind: arm === 'baseline' ? 'direct-pi' : 'mentu-native-run',
+          workspace,
+          attemptRoot: attempt.attemptRoot,
+          error
+        })
+      } finally {
+        await proxy.closeArm()
+      }
+      arms[arm] = { ...result, workspace }
+      await recordComparisonArmEvidence(attempt, result, arm)
+      await attempt.command({
+        command: [`${arm}-electron`],
+        ...result.result
+      })
+      for (const suffix of ['attempts', 'exchanges']) {
+        const journalPath = path.join(attempt.attemptRoot, `${arm}-${suffix}.jsonl`)
+        if (await stat(journalPath).catch(() => null)) {
+          await attempt.artifact(`${arm}-${suffix}`, journalPath)
+        }
+      }
+    }
+    await proxy.close()
+    const inference = proxy.snapshot()
+    const ledgerPath = path.join(attempt.attemptRoot, 'comparison-budget-ledger.json')
+    await writeFile(ledgerPath, JSON.stringify(inference, null, 2), { flag: 'wx' })
+    await attempt.artifact('comparison-budget-ledger', ledgerPath)
     const armSummaries = Object.fromEntries(
       Object.entries(arms).map(([arm, value]) => [
         arm,
@@ -280,6 +270,8 @@ export async function runComparison({
           launcher: value.launcher,
           runId: value.runId ?? null,
           exitCode: value.result?.exitCode ?? null,
+          solverSucceeded: value.solverSucceeded ?? false,
+          solverOutcome: value.solverOutcome ?? null,
           finalDigest: value.finalDigest
         }
       ])
@@ -304,6 +296,7 @@ export async function runComparison({
         .filter(Boolean)
     })
   } catch (error) {
+    await proxy?.close()
     await attempt.command({
       command: ['comparison-run'],
       exitCode: 1,
@@ -353,6 +346,8 @@ export async function reportComparison({ reportRoot = COMPARISON_REPORT_ROOT } =
     schemaVersion: 1,
     status: !reference.allPassed ? 'FAILED' : complete ? 'REPORTED' : 'PARTIAL',
     complete,
+    interpretation:
+      'Completion means both controlled attempts were collected, not that either solver passed the task.',
     createdAt: new Date().toISOString(),
     policy: COMPARISON_POLICY,
     expected: {
@@ -362,6 +357,12 @@ export async function reportComparison({ reportRoot = COMPARISON_REPORT_ROOT } =
     reference,
     baseline,
     mentu,
+    solverOutcomes: Object.fromEntries(
+      Object.entries(runManifest.arms ?? {}).map(([arm, value]) => [
+        arm,
+        { succeeded: value.solverSucceeded, outcome: value.solverOutcome }
+      ])
+    ),
     inference: runManifest.inference,
     actualRunIds: runManifest.actualRunIds ?? []
   }
@@ -494,7 +495,7 @@ export async function verifyComparison({
       if (report.expected?.initialBrokenFixtureFails !== true) {
         failures.push('initial broken fixture control did not fail as expected')
       }
-      if (report.inference?.unknownUsageAttempts > 0 && report.inference.usage !== null) {
+      if (report.inference?.unknownUsageAttempts > 0 && report.inference.usage?.known === true) {
         failures.push('report fabricated token totals')
       }
     }

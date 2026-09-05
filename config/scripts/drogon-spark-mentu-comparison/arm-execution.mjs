@@ -1,145 +1,156 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { cp, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { runBounded, isSuccessfulProcess } from '../drogon-mentu-session/bounded-process.mjs'
 import {
-  assertPiUsesApprovedAdapter,
   buildPiChildEnvironment,
   writePiLauncher,
   writePiProfile
 } from '../drogon-mentu-session/pi-isolation.mjs'
+import { assertPiCompleted } from '../drogon-mentu-session/live-proof.mjs'
+import { hashFiles } from '../drogon-mentu-session/evidence.mjs'
 import { REPO_ROOT } from '../drogon-mentu-session/paths.mjs'
 import { COMPARISON_POLICY } from './policy.mjs'
+import { assertSolverTreeNoLinks } from '../../../tests/fixtures/drogon-review-events/hidden-evaluator.mjs'
 import { fixtureDigest, SHARED_COMPARISON_PROMPT } from './fairness.mjs'
 
-export function providerRecipe(proxyBaseUrl, workspaceRoot) {
-  const route = {
-    api: 'pi',
-    base_url: `${proxyBaseUrl}/v1`,
-    api_key_env: 'DROGON_SPARK_TRANSPORT_KEY',
-    model: COMPARISON_POLICY.model
+const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`
+
+export function providerRecipe(proxyBaseUrl, verifyCommand) {
+  if (!verifyCommand) {
+    throw new Error('The comparison recipe requires an isolated visible-test command.')
   }
-  assertPiUsesApprovedAdapter(route)
+  const stages = [
+    {
+      label: 'analyze',
+      timeout: 900,
+      writes: ['PLAN.md'],
+      prompt:
+        'Read TASK.md and inspect the source. Write PLAN.md starting with # Repair plan. Do not repair source yet.',
+      verify: { grep_present: [{ file: 'PLAN.md', pattern: '# Repair plan', min: 1 }] }
+    },
+    {
+      label: 'repair',
+      timeout: 1800,
+      writes: ['src/'],
+      prompt: 'Read TASK.md and PLAN.md. Repair the source modules for the full public contract.'
+    },
+    {
+      label: 'verify',
+      timeout: 1800,
+      writes: ['src/'],
+      prompt:
+        'Read TASK.md and PLAN.md. Run node tests/visible-tests.mjs and correct remaining failures. Never edit the tests.',
+      verify: { commands: [verifyCommand] }
+    },
+    {
+      label: 'deliver',
+      timeout: 900,
+      writes: ['DELIVERY.md'],
+      prompt:
+        'Read TASK.md and PLAN.md. Write DELIVERY.md starting with # Delivery, listing changes, exact checks and remaining limitations.',
+      verify: {
+        grep_present: [{ file: 'DELIVERY.md', pattern: '# Delivery', min: 1 }],
+        commands: [verifyCommand]
+      }
+    }
+  ]
   return {
     name: 'Drogon Spark Mentu Comparison',
     type: 'sequence',
+    description:
+      'The same four-stage repair brief as direct Pi, with explicit Mentu write and verification contracts.',
     cloud: { enabled: false },
-    providers: { spark: route },
-    steps: [
-      {
-        label: 'analyze',
-        backend: 'spark',
-        ...(workspaceRoot ? { dir: workspaceRoot } : {}),
-        prompt: 'Read TASK.md and inspect the source modules. Return a short repair plan.',
-        allowed_tools: ['read', 'write', 'edit', 'bash'],
-        max_output_tokens: COMPARISON_POLICY.maxOutputTokens,
-        timeout: 900
-      },
-      {
-        label: 'repair',
-        backend: 'spark',
-        ...(workspaceRoot ? { dir: workspaceRoot } : {}),
-        depends_on: ['analyze'],
-        prompt: 'Repair the source modules for the task in TASK.md. Work only in this fixture.',
-        allowed_tools: ['read', 'write', 'edit', 'bash'],
-        max_output_tokens: COMPARISON_POLICY.maxOutputTokens,
-        timeout: 1800
-      },
-      {
-        label: 'verify',
-        backend: 'spark',
-        ...(workspaceRoot ? { dir: workspaceRoot } : {}),
-        depends_on: ['repair'],
-        prompt: 'Run the visible checks and correct remaining failures.',
-        allowed_tools: ['read', 'write', 'edit', 'bash'],
-        max_output_tokens: COMPARISON_POLICY.maxOutputTokens,
-        timeout: 1800
-      },
-      {
-        label: 'deliver',
-        backend: 'spark',
-        ...(workspaceRoot ? { dir: workspaceRoot } : {}),
-        depends_on: ['verify'],
-        prompt: 'Write DELIVERY.md with the exact checks you ran and their outcomes.',
-        allowed_tools: ['read', 'write', 'edit', 'bash'],
-        max_output_tokens: COMPARISON_POLICY.maxOutputTokens,
-        timeout: 900
+    providers: {
+      spark: {
+        api: 'pi',
+        base_url: `${proxyBaseUrl}/v1`,
+        api_key_env: 'DROGON_SPARK_TRANSPORT_KEY',
+        model: COMPARISON_POLICY.model
       }
-    ]
+    },
+    steps: stages.map((stage, index) => ({
+      label: stage.label,
+      backend: 'spark',
+      timeout: stage.timeout,
+      ...(index ? { depends_on: [stages[index - 1].label] } : {}),
+      prompt: `${stage.prompt} Only edit the declared files. Finish with COMPARISON_COMPLETE.`,
+      allowed_tools: ['read', 'write', 'edit', 'bash'],
+      max_output_tokens: COMPARISON_POLICY.maxOutputTokens,
+      expected_changes: stage.writes,
+      completion_keyword: 'COMPARISON_COMPLETE',
+      ...(stage.verify ? { verify: stage.verify } : {})
+    }))
   }
 }
 
-export function processSummary(result) {
-  return {
-    exitCode: result.exitCode,
-    signal: result.signal,
-    timedOut: result.timedOut,
-    durationMs: result.durationMs
-  }
-}
-
-async function runComparisonE2E({
-  arm,
-  workspace,
-  profileDirectory,
-  launcherDirectory,
-  proxy,
-  environment,
-  attemptRoot,
-  recipeSource = null,
-  baselinePrompt = SHARED_COMPARISON_PROMPT
-}) {
-  const e2eResultPath = path.join(attemptRoot, `${arm}-e2e-result.json`)
-  const childEnvironment = buildPiChildEnvironment({
-    baseEnvironment: environment,
-    profileDirectory,
-    solverRoot: workspace,
-    launcherDirectory,
-    transportSecret: proxy.secret,
-    proxyBaseUrl: proxy.baseUrl
+export async function runComparisonBaseline(configPath) {
+  const config = JSON.parse(await readFile(configPath, 'utf8'))
+  const environment = buildPiChildEnvironment({
+    profileDirectory: config.profileDirectory,
+    solverRoot: config.workspace,
+    launcherDirectory: config.launcherDirectory,
+    transportSecret: process.env.DROGON_SPARK_TRANSPORT_KEY,
+    proxyBaseUrl: config.proxyBaseUrl
   })
-  const e2e = await runBounded(
-    'pnpm',
+  const result = await runBounded(
+    config.launcher,
     [
-      'exec',
-      'playwright',
-      'test',
-      'tests/e2e/drogon-spark-mentu-comparison.spec.ts',
-      '--config',
-      'tests/playwright.config.ts',
-      '--project=electron-headless',
-      '--workers=1'
+      '--mode',
+      'json',
+      '--print',
+      '--provider',
+      'spark',
+      '--model',
+      COMPARISON_POLICY.model,
+      '--no-session',
+      '--no-extensions',
+      '--no-skills',
+      '--no-context-files',
+      '--no-prompt-templates',
+      '--no-approve',
+      '--no-themes',
+      '--thinking',
+      'off',
+      '--tools',
+      'read,write,edit,bash',
+      SHARED_COMPARISON_PROMPT
     ],
     {
-      cwd: REPO_ROOT,
-      timeoutMs: COMPARISON_POLICY.maxDurationMs,
-      env: {
-        ...childEnvironment,
-        DROGON_SPARK_MENTU_COMPARISON_E2E: '1',
-        DROGON_COMPARISON_ARM: arm,
-        DROGON_COMPARISON_BASELINE_WORKSPACE: arm === 'baseline' ? workspace : undefined,
-        DROGON_COMPARISON_MENTU_WORKSPACE: arm === 'mentu' ? workspace : undefined,
-        DROGON_COMPARISON_RECIPE_SOURCE: recipeSource ?? undefined,
-        DROGON_COMPARISON_BASELINE_PROMPT: baselinePrompt,
-        DROGON_COMPARISON_E2E_RESULT: e2eResultPath,
-        DROGON_SESSION_MENTU_E2E_RESULT: e2eResultPath,
-        DROGON_SESSION_MENTU_E2E_SCREENSHOT_DIR: path.join(attemptRoot, 'screenshots'),
-        DROGON_MENTU_TRANSPORT_URL: proxy.baseUrl,
-        DROGON_MENTU_TRANSPORT_KEY: proxy.secret,
-        DROGON_MENTU_MODEL: COMPARISON_POLICY.model,
-        DROGON_SPARK_TRANSPORT_KEY: proxy.secret,
-        PI_CODING_AGENT_DIR: profileDirectory,
-        PI_CODING_AGENT_SESSION_DIR: path.join(profileDirectory, 'sessions')
-      },
-      label: `${arm}-electron-cdp`
+      cwd: config.workspace,
+      env: environment,
+      timeoutMs: config.timeoutMs,
+      maxOutputBytes: 32 * 1024 * 1024
     }
   )
-  const e2eEvidence = await readFile(e2eResultPath, 'utf8')
-    .then((value) => JSON.parse(value))
-    .catch(() => ({}))
-  return { result: e2e, e2eResultPath, e2eEvidence, childEnvironment }
+  await writeFile(path.join(config.outputRoot, 'pi.stdout.jsonl'), result.stdout, {
+    flag: 'wx',
+    mode: 0o600
+  })
+  await writeFile(path.join(config.outputRoot, 'pi.stderr.txt'), result.stderr, {
+    flag: 'wx',
+    mode: 0o600
+  })
+  let completion
+  try {
+    completion = assertPiCompleted(result, 'COMPARISON_COMPLETE', { exact: false })
+  } catch (error) {
+    completion = { completed: false, error: String(error) }
+  }
+  const summary = { ...result, stdout: undefined, stderr: undefined, completion }
+  await writeFile(config.processResultPath, JSON.stringify(summary, null, 2), {
+    flag: 'wx',
+    mode: 0o600
+  })
+  process.stdout.write(
+    `${completion.text?.slice(0, 12_000) ?? completion.error}\n` +
+      `DROGON_BASELINE_FINISHED exit=${result.exitCode} complete=${completion.completed}\n`
+  )
+  return summary
 }
 
-export async function runPiArm({
+export async function runComparisonArm({
   arm,
   workspace,
   pi,
@@ -147,16 +158,21 @@ export async function runPiArm({
   launcherDirectory,
   proxy,
   environment,
-  attemptRoot
+  runtime,
+  attemptRoot,
+  timeoutMs = COMPARISON_POLICY.maxDurationMs
 }) {
+  workspace = await realpath(workspace)
+  const outputRoot = path.join(attemptRoot, arm)
+  await mkdir(outputRoot, { recursive: true })
   await mkdir(path.join(workspace, 'tmp'), { recursive: true })
-  const invocationLog = path.join(attemptRoot, `${arm}-pi-invocations.ndjson`)
   await writePiProfile({
     profileDirectory,
     proxyBaseUrl: proxy.baseUrl,
     model: COMPARISON_POLICY.model,
     maxOutputTokens: COMPARISON_POLICY.maxOutputTokens
   })
+  const invocationLog = path.join(outputRoot, 'pi-invocations.jsonl')
   const launcher = await writePiLauncher({
     launcherDirectory,
     piExecutable: pi.executable,
@@ -164,106 +180,233 @@ export async function runPiArm({
     solverRoot: workspace,
     profileDirectory,
     proxyPort: Number(new URL(proxy.baseUrl).port),
-    invocationLog
+    invocationLog,
+    readOnlyPaths: ['.git', '.mentu', 'TASK.md', 'tests', 'package.json', '.gitignore'].map(
+      (name) => path.join(workspace, name)
+    )
   })
-  const e2e = await runComparisonE2E({
-    arm,
-    workspace,
-    profileDirectory,
-    launcherDirectory,
-    proxy,
-    environment,
-    attemptRoot,
-    baselinePrompt: SHARED_COMPARISON_PROMPT
+  const shell = path.join(launcherDirectory, 'bash')
+  await writeFile(shell, '#!/bin/sh\nexec /bin/bash --noprofile --norc "$@"\n', {
+    flag: 'wx',
+    mode: 0o700
   })
+  const verification = path.join(launcherDirectory, 'verify-visible')
+  const sandbox = launcher.profile
+    .split('\n')
+    .filter((line) => !line.includes('network-outbound'))
+    .join('\n')
+  await writeFile(
+    verification,
+    `#!/bin/sh\nexec /usr/bin/sandbox-exec -p ${quote(sandbox)} ${quote(process.execPath)} tests/visible-tests.mjs\n`,
+    { flag: 'wx', mode: 0o700 }
+  )
+  const protectedDigest = await hashFiles(workspace, ['TASK.md', 'tests', 'package.json'])
+  const checks = []
+  const check = async (command, args) => {
+    const result = await runBounded(command, args, {
+      cwd: workspace,
+      env: environment,
+      timeoutMs: 30_000
+    })
+    checks.push(result)
+    assert.ok(isSuccessfulProcess(result), result.stdout + result.stderr)
+    return result
+  }
+  let config
+  const e2eResultPath = path.join(outputRoot, 'e2e-result.json')
   const resultPath = path.join(attemptRoot, `${arm}-result.json`)
+  let stage = 'preflight'
+  let result = { exitCode: null, signal: null, timedOut: false, stdout: '', stderr: '' }
+  try {
+    await writeFile(path.join(workspace, '.gitignore'), '.mentu/runs/\ntmp/\n', { flag: 'wx' })
+    if (arm === 'mentu') {
+      await mkdir(path.join(workspace, '.mentu', 'recipes'), { recursive: true })
+      const recipe = providerRecipe(proxy.baseUrl, quote(verification))
+      const recipePath = path.join(workspace, '.mentu', 'recipes', 'comparison.json')
+      await writeFile(recipePath, JSON.stringify(recipe, null, 2), { flag: 'wx' })
+      for (const args of [
+        ['check', recipePath],
+        ['doctor', recipePath, '--strict']
+      ]) {
+        await check(runtime.executable, args)
+      }
+      await writeFile(path.join(outputRoot, 'recipe.json'), JSON.stringify(recipe, null, 2), {
+        flag: 'wx'
+      })
+    }
+    for (const args of [
+      ['init'],
+      ['add', '.'],
+      [
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'user.name=Drogon fixture',
+        '-c',
+        'user.email=fixture@example.invalid',
+        'commit',
+        '-m',
+        'Frozen comparison fixture'
+      ]
+    ]) {
+      await check('git', args)
+    }
+    const initialCommit = (await check('git', ['rev-parse', 'HEAD'])).stdout.trim()
+    config = {
+      arm,
+      workspace,
+      outputRoot,
+      profileDirectory,
+      launcherDirectory,
+      launcher: launcher.launcher,
+      shell,
+      proxyBaseUrl: proxy.baseUrl,
+      timeoutMs,
+      initialCommit,
+      baselineRunner: path.join(
+        REPO_ROOT,
+        'config/scripts/drogon-spark-mentu-comparison/arm-execution.mjs'
+      ),
+      processResultPath: path.join(outputRoot, 'pi-process-result.json')
+    }
+    const configPath = path.join(outputRoot, 'launch.json')
+    await writeFile(configPath, JSON.stringify(config, null, 2), { flag: 'wx', mode: 0o600 })
+    stage = 'run'
+    result = await runBounded(
+      'pnpm',
+      [
+        'exec',
+        'playwright',
+        'test',
+        'tests/e2e/drogon-spark-mentu-comparison.spec.ts',
+        '--config',
+        'tests/playwright.config.ts',
+        '--project=electron-headless',
+        '--workers=1',
+        '--retries=0'
+      ],
+      {
+        cwd: REPO_ROOT,
+        timeoutMs: timeoutMs + 60_000,
+        label: `${arm}-electron-cdp`,
+        env: {
+          ...environment,
+          SKIP_BUILD: '1',
+          DROGON_SPARK_MENTU_COMPARISON_E2E: '1',
+          DROGON_COMPARISON_CONFIG: configPath,
+          DROGON_SPARK_TRANSPORT_KEY: proxy.secret,
+          DROGON_SESSION_MENTU_E2E_RESULT: e2eResultPath,
+          DROGON_SESSION_MENTU_E2E_SCREENSHOT_DIR: path.join(outputRoot, 'screenshots')
+        }
+      }
+    )
+  } catch (error) {
+    result = { ...result, stderr: String(error) }
+  }
+  await writeFile(path.join(outputRoot, 'preflight.json'), JSON.stringify(checks, null, 2), {
+    flag: 'wx'
+  })
+  const e2eEvidence = await readFile(e2eResultPath, 'utf8')
+    .then(JSON.parse)
+    .catch(() => ({}))
+  await assertSolverTreeNoLinks(workspace)
+  const invocations = await readFile(invocationLog, 'utf8')
+    .then((text) => text.trim().split('\n').filter(Boolean).map(JSON.parse))
+    .catch(() => [])
+  const agentInvocations = invocations.filter((entry) => entry.kind === 'agent').length
+  const runId = e2eEvidence.actualRunIds?.[0] ?? null
+  const run = runId
+    ? await readFile(path.join(workspace, '.mentu', 'runs', runId, 'run.json'), 'utf8').then(
+        JSON.parse
+      )
+    : null
+  const expectedInvocations =
+    arm === 'baseline'
+      ? 1
+      : run?.steps.filter((step) => step.backend === 'spark' && step.attempts > 0).length
+  if (
+    isSuccessfulProcess(result) &&
+    (!agentInvocations ||
+      agentInvocations !== expectedInvocations ||
+      protectedDigest !== (await hashFiles(workspace, ['TASK.md', 'tests', 'package.json'])))
+  ) {
+    result = {
+      ...result,
+      exitCode: 1,
+      stderr: 'Launcher identity or protected fixture integrity failed.'
+    }
+  }
+  if (arm === 'mentu') {
+    for (const id of await readdir(path.join(workspace, '.mentu', 'runs')).catch(() => [])) {
+      if (/^run_[A-Za-z0-9_-]+$/.test(id)) {
+        await cp(path.join(workspace, '.mentu', 'runs', id), path.join(outputRoot, id), {
+          recursive: true,
+          errorOnExist: true,
+          force: false
+        })
+      }
+    }
+  }
+  await cp(path.join(workspace, 'src'), path.join(outputRoot, 'final-src'), {
+    recursive: true,
+    errorOnExist: true,
+    force: false
+  })
+  for (const file of ['PLAN.md', 'DELIVERY.md']) {
+    const content = await readFile(path.join(workspace, file), 'utf8').catch(() => null)
+    if (content !== null) {
+      await writeFile(path.join(outputRoot, file), content, { flag: 'wx' })
+    }
+  }
+  if (config?.initialCommit) {
+    const diff = await runBounded(
+      'git',
+      ['diff', '--binary', config.initialCommit, '--', 'src', 'PLAN.md', 'DELIVERY.md'],
+      { cwd: workspace, env: environment, timeoutMs: 30_000, maxOutputBytes: 32 * 1024 * 1024 }
+    )
+    await writeFile(path.join(outputRoot, 'changes.patch'), diff.stdout, { flag: 'wx' })
+  }
   const finalDigest = await fixtureDigest(workspace)
   await writeFile(
     resultPath,
-    `${JSON.stringify({ arm, kind: 'direct-pi', exitCode: e2e.result.exitCode, signal: e2e.result.signal, timedOut: e2e.result.timedOut, launcher: launcher.launcher, invocationLog, e2eResultPath: e2e.e2eResultPath, e2e: e2e.e2eEvidence, finalDigest }, null, 2)}\n`
+    JSON.stringify(
+      {
+        arm,
+        stage,
+        runId,
+        agentInvocations,
+        finalDigest,
+        solverSucceeded: e2eEvidence.solverSucceeded === true,
+        solverOutcome: e2eEvidence.solverOutcome,
+        result: {
+          exitCode: result.exitCode,
+          signal: result.signal,
+          timedOut: result.timedOut
+        },
+        e2eResultPath
+      },
+      null,
+      2
+    ),
+    { flag: 'wx' }
   )
   return {
-    result: e2e.result,
-    launcher,
-    childEnvironment: e2e.childEnvironment,
+    result,
     resultPath,
-    e2eResultPath: e2e.e2eResultPath,
-    e2eEvidence: e2e.e2eEvidence,
+    e2eResultPath,
+    e2eEvidence,
+    outputRoot,
+    launcher,
+    invocationLog,
     finalDigest,
-    stage: 'run'
+    runId,
+    stage,
+    solverSucceeded: e2eEvidence.solverSucceeded === true,
+    solverOutcome: e2eEvidence.solverOutcome
   }
 }
 
-export async function runMentuArm({ workspace, runtime, proxy, environment, attemptRoot }) {
-  await mkdir(path.join(workspace, 'tmp'), { recursive: true })
-  const recipeDirectory = path.join(workspace, '.mentu', 'recipes')
-  await mkdir(recipeDirectory, { recursive: true })
-  const recipePath = path.join(recipeDirectory, 'comparison.json')
-  await writeFile(
-    recipePath,
-    `${JSON.stringify(providerRecipe(proxy.baseUrl, workspace), null, 2)}\n`
-  )
-  const childEnvironment = {
-    ...environment,
-    PATH: environment.PATH,
-    PI_CODING_AGENT_DIR: environment.PI_CODING_AGENT_DIR,
-    PI_CODING_AGENT_SESSION_DIR: environment.PI_CODING_AGENT_SESSION_DIR,
-    DROGON_SPARK_TRANSPORT_KEY: proxy.secret,
-    OPENSSL_CONF: '/dev/null',
-    PI_TELEMETRY: '0'
-  }
-  const check = await runBounded(runtime.executable, ['check', 'comparison'], {
-    cwd: workspace,
-    env: childEnvironment,
-    timeoutMs: 30_000,
-    label: 'mentu-comparison-check'
-  })
-  const doctor = await runBounded(runtime.executable, ['doctor', 'comparison', '--strict'], {
-    cwd: workspace,
-    env: childEnvironment,
-    timeoutMs: 30_000,
-    label: 'mentu-comparison-doctor'
-  })
-  const plan = await runBounded(
-    runtime.executable,
-    ['plan', 'comparison', '--workspace', workspace, '--max-parallel', '1'],
-    { cwd: workspace, env: childEnvironment, timeoutMs: 30_000, label: 'mentu-comparison-plan' }
-  )
-  const failedPreflight = [check, doctor, plan].find((result) => !isSuccessfulProcess(result))
-  let run = failedPreflight ?? plan
-  let stage = 'preflight'
-  if (!failedPreflight) {
-    stage = 'run'
-    const e2e = await runComparisonE2E({
-      arm: 'mentu',
-      workspace,
-      profileDirectory: environment.PI_CODING_AGENT_DIR,
-      launcherDirectory: environment.PATH.split(path.delimiter)[0],
-      proxy,
-      environment,
-      attemptRoot,
-      recipeSource: recipePath
-    })
-    run = e2e.result
-    run.e2eResultPath = e2e.e2eResultPath
-    run.e2eEvidence = e2e.e2eEvidence
-  }
-  const runId =
-    run.e2eEvidence?.actualRunIds?.[0] ?? run.stdout.match(/run_[A-Za-z0-9_-]+/)?.[0] ?? null
-  const resultPath = path.join(attemptRoot, 'mentu-result.json')
-  const finalDigest = await fixtureDigest(workspace)
-  await writeFile(
-    resultPath,
-    `${JSON.stringify({ arm: 'mentu', kind: 'mentu-native-run', stage, preflight: { check: processSummary(check), doctor: processSummary(doctor), plan: processSummary(plan) }, exitCode: run.exitCode, signal: run.signal, runId, workspace, e2eResultPath: run.e2eResultPath ?? null, e2e: run.e2eEvidence ?? null, finalDigest }, null, 2)}\n`
-  )
-  return {
-    result: run,
-    runId,
-    childEnvironment,
-    resultPath,
-    e2eResultPath: run.e2eResultPath ?? null,
-    e2eEvidence: run.e2eEvidence ?? {},
-    finalDigest,
-    stage
-  }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const result = await runComparisonBaseline(process.argv[2])
+  process.exitCode = result.completion.completed ? 0 : 1
 }

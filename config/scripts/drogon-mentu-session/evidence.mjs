@@ -163,7 +163,7 @@ export function boundedOutput(value, limit = MAX_CAPTURED_OUTPUT) {
   return text.length <= limit ? text : `${text.slice(0, limit)}\n[output truncated]`
 }
 
-async function captureCommandOutput(attemptRoot, manifest, entry) {
+export async function captureCommandOutput(attemptRoot, manifest, entry) {
   const logId = crypto.randomUUID()
   const captured = {}
   for (const stream of ['stdout', 'stderr']) {

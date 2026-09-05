@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   buildTreeDigest,
+  captureCommandOutput,
   hashFiles,
   sha256File,
   sourceTreeDigest
@@ -12,11 +13,6 @@ import {
   REPO_ROOT,
   assertPathInside
 } from '../drogon-mentu-session/paths.mjs'
-
-function output(value) {
-  const text = String(value ?? '')
-  return text.length > 4096 ? `${text.slice(0, 4096)}\n[output truncated]` : text
-}
 
 export async function createComparisonAttempt({
   phase,
@@ -63,8 +59,7 @@ export async function createComparisonAttempt({
     async command(entry) {
       manifest.commands.push({
         ...entry,
-        stdout: output(entry.stdout),
-        stderr: output(entry.stderr),
+        ...(await captureCommandOutput(attemptRoot, manifest, entry)),
         at: new Date().toISOString()
       })
       await save()

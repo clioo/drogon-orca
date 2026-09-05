@@ -19,6 +19,7 @@ export function buildPiSandboxProfile({
   solverRoot,
   profileDirectory,
   proxyPort,
+  readOnlyPaths = [],
   runtimePaths = [path.dirname(process.execPath), '/opt/homebrew/Cellar', '/bin', '/usr/bin']
 }) {
   const executablePaths = [...new Set([...runtimePaths, piRoot])]
@@ -34,7 +35,8 @@ export function buildPiSandboxProfile({
     `(allow file-read* ${executablePaths.map(subpath).join(' ')})`,
     `(allow file-read* file-write* ${subpath(solverRoot)})`,
     `(allow file-read* file-write* ${subpath(profileDirectory)})`,
-    `(allow network-outbound (remote tcp "localhost:${proxyPort}"))`
+    `(allow network-outbound (remote tcp "localhost:${proxyPort}"))`,
+    ...readOnlyPaths.map((value) => `(deny file-write* ${subpath(value)})`)
   ].join('\n')
 }
 
@@ -167,7 +169,8 @@ export async function writePiLauncher({
   solverRoot,
   profileDirectory,
   proxyPort,
-  invocationLog
+  invocationLog,
+  readOnlyPaths = []
 }) {
   if (process.platform !== 'darwin') {
     throw new Error('The approved Pi isolation requires macOS sandbox-exec.')
@@ -178,7 +181,8 @@ export async function writePiLauncher({
     piRoot: await realpath(piRoot),
     solverRoot: await realpath(solverRoot),
     profileDirectory: await validatePiProfileDirectory(profileDirectory),
-    proxyPort
+    proxyPort,
+    readOnlyPaths
   })
   const source = `#!${process.execPath}
 const fs = require('node:fs')
