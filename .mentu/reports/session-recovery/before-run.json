@@ -1,0 +1,76 @@
+{
+  "baseline_file": "baseline.json",
+  "cloud_mode": "local-only",
+  "ended_at": "2026-09-05T08:50:30Z",
+  "events_file": "events.jsonl",
+  "hooks": [],
+  "outcome": "failed",
+  "recipe_name": "Coordinator recovery",
+  "recipe_ref": "/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/orca-e2e-repo-zVtB50/.mentu/recipes/coordinator-recovery.json",
+  "run_id": "run_BC03CEC1D17F48D8AD9D1C07AC23139B",
+  "started_at": "2026-09-05T08:50:30Z",
+  "state_file": "state.json",
+  "steps": [
+    {
+      "attempts": 1,
+      "backend": "shell",
+      "completion_method": "keyword_output",
+      "drift": {
+        "created_paths": [
+          "recovery-first.txt",
+          "recovery-proof.txt"
+        ],
+        "expected_paths": [
+          "recovery-first.txt",
+          "recovery-proof.txt"
+        ],
+        "ignored_run_state_paths": [
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/recover.attempt-1.stderr",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/recover.attempt-1.stdout",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/recover.stderr",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/recover.stdout"
+        ],
+        "preexisting_paths": [
+          ".mentu/runs/.admission/active.json",
+          ".mentu/runs/.admission/b1f366e372413ec40b698cdb59d89b17595d37efa654fa7daeddb57a9c048c5b.json",
+          ".mentu/runs/.admission/workspace.lock",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/admission.json",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/baseline.json",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/events.jsonl",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/plan.json",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/run.json",
+          ".mentu/runs/run_BC03CEC1D17F48D8AD9D1C07AC23139B/state.json"
+        ],
+        "unexpected_paths": []
+      },
+      "duration_seconds": 0,
+      "error_file": "recover.stderr",
+      "exit_code": 0,
+      "hooks": [],
+      "label": "recover",
+      "local_complete": false,
+      "outcome": "failed",
+      "output_file": "recover.stdout",
+      "verification": {
+        "errors": [
+          {
+            "kind": "command",
+            "message": "Verification command failed: '/Users/carlos/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node' -e 'require('\\''node:assert/strict'\\'').equal(require('\\''node:fs'\\'').readFileSync('\\''recovery-proof.txt'\\'','\\''utf8'\\'').trim(),'\\''good'\\'')'\nnode:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'bad' !== 'good'\n\n    at [eval]:1:31\n\u001b[90m    at runScriptInThisContext (node:internal/vm:219:10)\u001b[39m\n\u001b[90m    at node:internal/process/execution:451:12\u001b[39m\n    at [eval]-wrapper:6:24\n\u001b[90m    at runScriptInContext (node:internal/process/execution:449:60)\u001b[39m\n\u001b[90m    at evalFunction (node:internal/process/execution:283:30)\u001b[39m\n\u001b[90m    at evalTypeScript (node:internal/process/execution:295:3)\u001b[39m\n\u001b[90m    at node:internal/main/eval_string:71:3\u001b[39m {\n  generatedMessage: \u001b[33mtrue\u001b[39m,\n  code: \u001b[32m'ERR_ASSERTION'\u001b[39m,\n  actual: \u001b[32m'bad'\u001b[39m,\n  expected: \u001b[32m'good'\u001b[39m,\n  operator: \u001b[32m'strictEqual'\u001b[39m,\n  diff: \u001b[32m'simple'\u001b[39m\n}\n\nNode.js v24.19.0\n"
+          }
+        ],
+        "warnings": [
+          {
+            "file": "recovery-proof.txt",
+            "kind": "grep_present",
+            "message": "The retry repairs the deliberately invalid artifact."
+          }
+        ]
+      },
+      "warnings": [
+        "The retry repairs the deliberately invalid artifact.",
+        "Verification command failed: '/Users/carlos/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node' -e 'require('\\''node:assert/strict'\\'').equal(require('\\''node:fs'\\'').readFileSync('\\''recovery-proof.txt'\\'','\\''utf8'\\'').trim(),'\\''good'\\'')'\nnode:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'bad' !== 'good'\n\n    at [eval]:1:31\n\u001b[90m    at runScriptInThisContext (node:internal/vm:219:10)\u001b[39m\n\u001b[90m    at node:internal/process/execution:451:12\u001b[39m\n    at [eval]-wrapper:6:24\n\u001b[90m    at runScriptInContext (node:internal/process/execution:449:60)\u001b[39m\n\u001b[90m    at evalFunction (node:internal/process/execution:283:30)\u001b[39m\n\u001b[90m    at evalTypeScript (node:internal/process/execution:295:3)\u001b[39m\n\u001b[90m    at node:internal/main/eval_string:71:3\u001b[39m {\n  generatedMessage: \u001b[33mtrue\u001b[39m,\n  code: \u001b[32m'ERR_ASSERTION'\u001b[39m,\n  actual: \u001b[32m'bad'\u001b[39m,\n  expected: \u001b[32m'good'\u001b[39m,\n  operator: \u001b[32m'strictEqual'\u001b[39m,\n  diff: \u001b[32m'simple'\u001b[39m\n}\n\nNode.js v24.19.0\n",
+        "Step failed boundary verification"
+      ]
+    }
+  ]
+}

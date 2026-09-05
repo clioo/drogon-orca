@@ -40,7 +40,7 @@ export function useMentuSessionEvidenceRestore({
       })
       return
     }
-    setRuntimeState(sessionKey, { operation: 'read-run', evidenceReadRunId: lastRunId })
+    setRuntimeState(sessionKey, { operation: 'read-run' })
     let cancelled = false
     const requestKey = JSON.stringify({ sessionKey, target: scope.fingerprint, runId: lastRunId })
     void readRunRequestForScope(requestKey, api, target, lastRunId).then(
@@ -50,6 +50,7 @@ export function useMentuSessionEvidenceRestore({
         }
         if ('evidence' in read) {
           setRuntimeState(sessionKey, {
+            evidenceReadRunId: lastRunId,
             evidence: read as MentuRunEvidence,
             runtimeMessage: null,
             runtimeMessageKind: 'unavailable',

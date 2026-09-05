@@ -2,6 +2,7 @@ import { Activity, ArrowRight, FileJson, Gauge, Network, Clock3 } from 'lucide-r
 import type { MentuRunEvidence } from '../../../../shared/mentu-recipe-contract'
 import { Badge } from '@/components/ui/badge'
 import { nodeRunRecord, type RecipeGraph, type RecipeGraphNode } from './recipe-graph'
+import { RecipeVerification } from './RecipeVerification'
 
 const numberFormatter = new Intl.NumberFormat('en-US')
 
@@ -150,8 +151,6 @@ export function EvidenceView({
       <div className="space-y-2">
         {evidence.run.value.steps.map((step) => {
           const changedPaths = stringArray(step.git?.changed_paths)
-          const verificationErrors = stringArray(step.verification?.errors)
-          const verificationWarnings = stringArray(step.verification?.warnings)
           const outputs = evidence.outputs[step.label]
           return (
             <div key={step.label} className="rounded-md border border-border bg-card p-3 text-xs">
@@ -169,10 +168,9 @@ export function EvidenceView({
                   : ''}{' '}
                 · {changedPaths.length} changed path{changedPaths.length === 1 ? '' : 's'}
               </p>
+              <RecipeVerification verification={step.verification} />
               <p className="mt-1 text-muted-foreground">
-                Verification: {verificationErrors.length} error
-                {verificationErrors.length === 1 ? '' : 's'}, {verificationWarnings.length} warning
-                {verificationWarnings.length === 1 ? '' : 's'} · stdout{' '}
+                stdout{' '}
                 {outputs?.stdout.content !== null && outputs?.stdout.content !== undefined
                   ? 'captured'
                   : 'unavailable'}{' '}
