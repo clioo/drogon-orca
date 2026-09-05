@@ -141,6 +141,7 @@ export async function startCountedSparkProxy({
   port = 0,
   serverSecret = crypto.randomBytes(24).toString('hex'),
   journalPath = null,
+  onFixtureExchange = null,
   startedAt = Date.now()
 }) {
   if (model !== policy.model) {
@@ -252,6 +253,15 @@ export async function startCountedSparkProxy({
           const parsed = parseResponseText(text, contentType)
           usage = parsed.usage
           status = upstreamResponse.ok ? 'forwarded' : `upstream-${upstreamResponse.status}`
+          if (onFixtureExchange) {
+            await onFixtureExchange({
+              attemptId,
+              request: payload,
+              responseText: text,
+              responseStatus: upstreamResponse.status,
+              contentType
+            })
+          }
           requestLog.push({
             attemptId,
             status,

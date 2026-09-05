@@ -10,6 +10,7 @@ import { REPO_ROOT, SESSION_REPORT_ROOT } from './paths.mjs'
 const NODE_TESTS = [
   'config/scripts/drogon-mentu-session-validation.test.mjs',
   'config/scripts/drogon-mentu-evidence.test.mjs',
+  'config/scripts/drogon-mentu-live-proof.test.mjs',
   'config/scripts/drogon-spark-transport.test.mjs',
   'config/scripts/drogon-pi-isolation.test.mjs',
   'tests/fixtures/drogon-review-events/fixture.test.mjs',

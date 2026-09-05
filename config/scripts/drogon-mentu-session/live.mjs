@@ -14,6 +14,10 @@ import {
 import { createProxyClient, startCountedSparkProxy } from './spark-proxy.mjs'
 import { resolveApprovedRuntime } from './runtime.mjs'
 import { REPO_ROOT, SESSION_REPORT_ROOT } from './paths.mjs'
+import { verifyDeterministic } from './report-verification.mjs'
+import { createAttemptJournal } from './attempt-journal.mjs'
+import { assertPiCompleted } from './live-proof.mjs'
+import { runLiveElectron } from './live-electron.mjs'
 
 function exactModelIds(value) {
   const ids = []
@@ -134,7 +138,10 @@ export async function runLive({
   let profileDirectory = null
   let failed = false
   let blocked = false
+  let reachedUI = false
   let inference = null
+  let transcript = null
+  const exchanges = []
   const stopWithFailure = async (message, caseId) => {
     blocked = true
     await mark(attempt, caseId, 'blocked', { error: message })
@@ -148,6 +155,12 @@ export async function runLive({
 
   try {
     requireLiveApproval(environment)
+    const deterministic = await verifyDeterministic({ root, reportRoot })
+    if (!deterministic.ok) {
+      throw new Error(
+        `Live inference requires current passing deterministic evidence: ${deterministic.failures.join('; ')}`
+      )
+    }
     const spark = explicitSparkEnvironment(environment)
     const runtime = await resolveApprovedRuntime({ root })
     const prototype = await readPiIsolationContract(root)
@@ -170,12 +183,17 @@ export async function runLive({
       piPackageRoot: realPi.packageRoot
     }
     await mark(attempt, 'real-pi-probe', 'blocked', { status: 'pending' })
+    transcript = createAttemptJournal(path.join(attempt.attemptRoot, 'fixture-exchanges.jsonl'))
     proxy = await startCountedSparkProxy({
       upstreamBaseUrl: spark.upstream,
       upstreamApiKey: spark.apiKey,
       model: SESSION_POLICY.model,
       policy: SESSION_POLICY,
       journalPath: path.join(attempt.attemptRoot, 'inference-attempts.jsonl'),
+      onFixtureExchange: (exchange) => {
+        transcript.append(exchange)
+        exchanges.push(exchange)
+      },
       startedAt: phaseStartedAt
     })
     const client = createProxyClient({
@@ -296,7 +314,7 @@ export async function runLive({
         label: 'real-pi-probe'
       }
     )
-    await attempt.command({ ...piProbe, stdout: '', stderr: '' })
+    await attempt.command(piProbe)
     const invocationPresent = await readFile(invocationLog, 'utf8')
       .then(() => true)
       .catch(() => false)
@@ -310,117 +328,32 @@ export async function runLive({
       )
       throw new Error('live acceptance stopped after real Pi probe failure')
     }
+    assertPiCompleted(piProbe)
     await mark(attempt, 'real-pi-probe', 'passed', {
       launcher: launcher.launcher,
       pi: realPi.executable
     })
 
-    const e2eResultPath = path.join(attempt.attemptRoot, 'live-e2e-result.json')
-    const e2e = await runBounded(
-      'pnpm',
-      [
-        'exec',
-        'playwright',
-        'test',
-        'tests/e2e/drogon-session-mentu-spark.spec.ts',
-        '--config',
-        'tests/playwright.config.ts',
-        '--project=electron-headless',
-        '--workers=1'
-      ],
-      {
-        cwd: root,
-        timeoutMs: Math.max(1, requireRemainingDeadline()),
-        env: {
-          ...isolatedEnvironment,
-          DROGON_MENTU_LIVE_E2E: '1',
-          DROGON_SESSION_MENTU_LIVE_RESULT: e2eResultPath,
-          DROGON_SESSION_MENTU_E2E_RESULT: e2eResultPath,
-          DROGON_MENTU_TRANSPORT_URL: proxy.baseUrl,
-          DROGON_MENTU_TRANSPORT_KEY: proxy.clientSecret,
-          DROGON_MENTU_MODEL: SESSION_POLICY.model,
-          PATH: childEnvironment.PATH,
-          PI_CODING_AGENT_DIR: profileDirectory,
-          PI_CODING_AGENT_SESSION_DIR: path.join(profileDirectory, 'sessions'),
-          DROGON_SPARK_TRANSPORT_KEY: proxy.clientSecret,
-          DROGON_MENTU_PI_LAUNCHER: launcher.launcher
-        },
-        label: 'ui-launched-mentu-read-only-tool'
-      }
-    )
-    await attempt.command({ ...e2e, stdout: '', stderr: '' })
-    let screenshotsRecorded = false
-    if (
-      await readFile(e2eResultPath, 'utf8')
-        .then(() => true)
-        .catch(() => false)
-    ) {
-      await attempt.artifact('live-electron-result', e2eResultPath)
-      const result = JSON.parse(await readFile(e2eResultPath, 'utf8'))
-      for (const entry of result.cases ?? []) {
-        await attempt.caseResult(entry.id, entry.status, entry)
-      }
-      screenshotsRecorded = Array.isArray(result.screenshots) && result.screenshots.length > 0
-      for (const [index, screenshot] of (result.screenshots ?? []).entries()) {
-        if (typeof screenshot !== 'string') {
-          screenshotsRecorded = false
-          continue
-        }
-        try {
-          await attempt.artifact(`live-electron-screenshot-${index}`, screenshot)
-        } catch (error) {
-          screenshotsRecorded = false
-          await attempt.command({
-            command: ['screenshot-hash', screenshot],
-            exitCode: 1,
-            stdout: '',
-            stderr: String(error)
-          })
-        }
-      }
-      if (!screenshotsRecorded) {
-        await attempt.command({
-          command: ['screenshot-evidence'],
-          exitCode: 1,
-          stdout: '',
-          stderr: 'E2E did not provide hashable screenshots.'
-        })
-      }
-      for (const runId of result.actualRunIds ?? []) {
-        attempt.manifest.actualRunIds.push(runId)
-      }
-    }
-    if (!isSuccessfulProcess(e2e)) {
-      failed = true
-    }
-    await mark(
+    reachedUI = true
+    await runLiveElectron({
       attempt,
-      'ui-launched-mentu-read-only-tool',
-      isSuccessfulProcess(e2e) ? 'passed' : 'failed',
-      { result: e2eResultPath }
-    )
-    const liveResult = JSON.parse(await readFile(e2eResultPath, 'utf8').catch(() => '{}'))
-    const runIds = [
-      ...new Set([...(attempt.manifest.actualRunIds ?? []), ...(liveResult.actualRunIds ?? [])])
-    ]
-    await mark(
-      attempt,
-      'panel-tab-run-identity',
-      runIds.length > 0 && screenshotsRecorded ? 'passed' : 'failed',
-      { actualRunIds: runIds, screenshotsRecorded }
-    )
-    await mark(
-      attempt,
-      'deterministic-artifact-verification',
-      liveResult.artifactVerified === true ? 'passed' : 'failed',
-      { artifactVerified: liveResult.artifactVerified === true }
-    )
+      root,
+      environment: isolatedEnvironment,
+      proxy,
+      timeoutMs: requireRemainingDeadline(),
+      exchanges
+    })
   } catch (error) {
     failed = true
     if (!blocked) {
-      await mark(attempt, 'live-prerequisite-error', 'blocked', { error: String(error) })
+      await mark(
+        attempt,
+        reachedUI ? 'live-ui-failure' : 'live-prerequisite-error',
+        reachedUI ? 'failed' : 'blocked',
+        { error: String(error) }
+      )
     }
-    blocked = true
+    blocked = !reachedUI
   } finally {
     if (proxy) {
       await proxy.close()
@@ -437,6 +370,13 @@ export async function runLive({
     }
     if (profileDirectory) {
       await rm(profileDirectory, { recursive: true, force: true }).catch(() => {})
+    }
+    if (transcript) {
+      transcript.close()
+      await attempt.artifact(
+        'fixture-exchanges',
+        path.join(attempt.attemptRoot, 'fixture-exchanges.jsonl')
+      )
     }
   }
   return finalizeLive({ attempt, proxy: null, blocked, failed, inference })

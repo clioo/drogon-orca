@@ -9,7 +9,13 @@ import { startCountedSparkProxy } from './drogon-mentu-session/spark-proxy.mjs'
 import { SESSION_POLICY } from './drogon-mentu-session/policy.mjs'
 import { createBudgetController } from './drogon-mentu-session/budget.mjs'
 
-async function fixture(t, respond, policy = SESSION_POLICY, journalPath = null) {
+async function fixture(
+  t,
+  respond,
+  policy = SESSION_POLICY,
+  journalPath = null,
+  onFixtureExchange = null
+) {
   const requests = []
   const upstream = http.createServer((request, response) => {
     requests.push({ method: request.method, path: request.url })
@@ -21,7 +27,8 @@ async function fixture(t, respond, policy = SESSION_POLICY, journalPath = null) 
     upstreamApiKey: 'simulated-provider',
     model: SESSION_POLICY.model,
     policy,
-    journalPath
+    journalPath,
+    onFixtureExchange
   })
   t.after(async () => {
     upstream.closeAllConnections()
@@ -53,6 +60,31 @@ test('rejects unsupported route methods before contacting the provider', async (
     assert.equal(response.status, 405)
   }
   assert.deepEqual(requests, [])
+})
+
+test('explicit fixture capture preserves the exchange but never transport headers', async (t) => {
+  const exchanges = []
+  const { chat } = await fixture(
+    t,
+    (_request, response) => {
+      response.setHeader('content-type', 'application/json')
+      response.end(
+        JSON.stringify({
+          choices: [{ message: { content: 'fixture' } }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 }
+        })
+      )
+    },
+    SESSION_POLICY,
+    null,
+    (exchange) => exchanges.push(exchange)
+  )
+  assert.equal((await chat()).status, 200)
+  assert.equal(exchanges.length, 1)
+  assert.equal(exchanges[0].request.model, SESSION_POLICY.model)
+  assert.match(exchanges[0].responseText, /fixture/)
+  assert.ok(!JSON.stringify(exchanges).includes('simulated-provider'))
+  assert.equal(exchanges[0].headers, undefined)
 })
 
 test('the agent credential cannot read coordinator transport receipts', async (t) => {

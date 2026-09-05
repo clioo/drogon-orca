@@ -4,7 +4,11 @@ import { SESSION_POLICY } from './policy.mjs'
 
 const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`
 
-function streamFixture(response, action) {
+export function streamFixture(
+  response,
+  action,
+  { model = 'fixture-isolation', content = 'ISOLATION_COMPLETE' } = {}
+) {
   response.writeHead(200, { 'content-type': 'text/event-stream' })
   const emit = (delta, finish_reason = null) =>
     response.write(
@@ -12,7 +16,7 @@ function streamFixture(response, action) {
         id: 'fixture-only',
         object: 'chat.completion.chunk',
         created: 1,
-        model: 'fixture-isolation',
+        model,
         choices: [{ index: 0, delta, finish_reason }]
       })}\n\n`
     )
@@ -30,7 +34,7 @@ function streamFixture(response, action) {
     })
     emit({}, 'tool_calls')
   } else {
-    emit({ role: 'assistant', content: 'ISOLATION_COMPLETE' })
+    emit({ role: 'assistant', content })
     emit({}, 'stop')
   }
   response.write(

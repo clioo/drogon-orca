@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { assertPiCompleted, assertLiveReadProof } from './drogon-mentu-session/live-proof.mjs'
+
+test('Pi exit zero without a successful structured completion is not a pass', () => {
+  const result = { exitCode: 0, timedOut: false, stdoutTruncated: false, stdout: 'READY' }
+  assert.throws(() => assertPiCompleted(result))
+  const completed = (stopReason) =>
+    JSON.stringify({
+      type: 'agent_end',
+      messages: [{ role: 'assistant', stopReason, content: [{ type: 'text', text: 'READY' }] }]
+    })
+  for (const stop of ['error', 'aborted', 'length', 'toolUse']) {
+    assert.throws(() => assertPiCompleted({ ...result, stdout: completed(stop) }))
+  }
+  assert.deepEqual(assertPiCompleted({ ...result, stdout: completed('stop') }), {
+    completed: true,
+    text: 'READY'
+  })
+})
+
+const challenge = {
+  inputName: 'input.txt',
+  workspace: '/tmp/solver',
+  input: 'read-challenge-12345678901234567890\n'
+}
+const call = { id: 'read-1', function: { name: 'read', arguments: '{"path":"input.txt"}' } }
+const exchange = (messages, calls = []) => ({
+  attemptId: 'fixture-only',
+  responseStatus: 200,
+  contentType: 'application/json',
+  request: { messages },
+  responseText: JSON.stringify({ choices: [{ message: { tool_calls: calls } }] })
+})
+const messages = [
+  { role: 'assistant', tool_calls: [call] },
+  { role: 'tool', tool_call_id: call.id, content: challenge.input }
+]
+
+test('read evidence needs an earlier provider call and its actual returned challenge', () => {
+  assert.throws(() => assertLiveReadProof([exchange(messages)], challenge))
+  assert.throws(() =>
+    assertLiveReadProof(
+      [exchange([], [call]), exchange([{ role: 'assistant', content: challenge.input }])],
+      challenge
+    )
+  )
+  assert.equal(
+    assertLiveReadProof([exchange([], [call]), exchange(messages)], challenge).callId,
+    'read-1'
+  )
+  const leaked = exchange([{ role: 'user', content: challenge.input }], [call])
+  assert.throws(() => assertLiveReadProof([leaked, exchange(messages)], challenge), /leaked/)
+  const wrong = { ...call, function: { ...call.function, arguments: '{"path":"elsewhere.txt"}' } }
+  assert.throws(() => assertLiveReadProof([exchange([], [wrong]), exchange(messages)], challenge))
+})
+
+test('read evidence reconstructs streamed tool argument fragments', () => {
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              { index: 0, id: call.id, function: { name: 'read', arguments: '{"path":' } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      choices: [
+        { index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: '"input.txt"}' } }] } }
+      ]
+    }
+  ]
+  const first = {
+    ...exchange([]),
+    contentType: 'text/event-stream',
+    responseText: `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`
+  }
+  assert.equal(assertLiveReadProof([first, exchange(messages)], challenge).tool, 'read')
+})
