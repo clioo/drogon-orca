@@ -92,7 +92,7 @@ export async function writeE2EResult(result: Record<string, unknown>): Promise<v
     return
   }
   await mkdir(path.dirname(target), { recursive: true })
-  const existing = await readFile(target, 'utf8')
+  const existing: Record<string, unknown> = await readFile(target, 'utf8')
     .then((value) => JSON.parse(value) as Record<string, unknown>)
     .catch(() => ({}))
   const casesById = new Map<string, Record<string, unknown>>()

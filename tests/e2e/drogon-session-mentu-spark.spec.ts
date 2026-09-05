@@ -111,7 +111,6 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
     expect(reviewedPi).toBe(path.join(liveFixture.launcherDirectory, 'pi'))
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-reviewed'))
     await pane.getByRole('button', { name: 'Approve & run', exact: true }).click()
-    let run: Record<string, unknown> | null = null
     await expect
       .poll(
         async () => {
@@ -125,7 +124,7 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
           if (!runIds.length) {
             runIds.push(ids[0])
           }
-          run = await readFile(path.join(runRoot, ids[0], 'run.json'), 'utf8')
+          const run = await readFile(path.join(runRoot, ids[0], 'run.json'), 'utf8')
             .then(JSON.parse)
             .catch(() => null)
           return run?.outcome === 'ok' || run?.outcome === 'failed' ? 'finished' : 'waiting'
@@ -133,7 +132,10 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
         { timeout: 240_000 }
       )
       .toBe('finished')
-    expect(run?.outcome).toBe('ok')
+    const completedRun = JSON.parse(
+      await readFile(path.join(runRoot, runIds[0], 'run.json'), 'utf8')
+    )
+    expect(completedRun.outcome).toBe('ok')
     const input = await readFile(path.join(workspace, liveFixture.inputName))
     const artifact = await readFile(path.join(workspace, liveFixture.artifactName))
     expect(artifact.equals(input)).toBe(true)
