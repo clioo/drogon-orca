@@ -6,6 +6,7 @@ import { expect, test as base } from './helpers/orca-app'
 import {
   activeWorkspacePath,
   captureMentuScreenshot,
+  expectMentuTextFits,
   openMentuPanel,
   openNativeMentuTab,
   writeE2EResult
@@ -109,6 +110,8 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
         .find(Boolean)
     )
     expect(reviewedPi).toBe(path.join(liveFixture.launcherDirectory, 'pi'))
+    await expectMentuTextFits(pane)
+    await expectMentuTextFits(panel)
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-reviewed'))
     await pane.getByRole('button', { name: 'Approve & run', exact: true }).click()
     await expect
@@ -147,6 +150,13 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
     await expect(pane.getByTestId('recipe-evidence')).toContainText('Verification: 0 errors')
     await panel.getByRole('tab', { name: 'Evidence', exact: true }).click()
     await expect(panel).toContainText(runIds[0])
+    for (const surface of [pane, panel]) {
+      await expectMentuTextFits(surface, 'recipe-evidence')
+      await expect(surface.getByRole('tab', { name: 'Evidence', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    }
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-panel-and-tab'))
     await orcaPage.reload()
     await expect(orcaPage.getByTestId('recipe-pane')).toBeVisible({ timeout: 30_000 })
@@ -156,6 +166,8 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
       .click()
     await expect(orcaPage.getByTestId('recipe-pane')).toContainText(runIds[0])
     await expect(orcaPage.getByTestId('recipe-pane')).toContainText('Verification: 0 errors')
+    await expect(orcaPage.getByTestId('mentu-panel')).toBeVisible({ timeout: 30_000 })
+    await expect(orcaPage.getByTestId('mentu-panel')).toContainText(runIds[0])
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-after-reload'))
     cases.push({ id: 'panel-tab-run-identity', status: 'passed', runId: runIds[0] })
   } catch (error) {

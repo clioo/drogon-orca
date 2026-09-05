@@ -65,7 +65,7 @@ export function GraphView({
   }
   return (
     <div
-      className="space-y-3"
+      className="@container/mentu-graph min-w-0 space-y-3"
       data-testid="recipe-graph"
       role="tree"
       aria-label="Recipe dependency graph"
@@ -77,7 +77,7 @@ export function GraphView({
             {level > 0 ? (
               <ArrowRight className="mt-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
             ) : null}
-            <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid min-w-0 flex-1 gap-2 @md/mentu-graph:grid-cols-2 @2xl/mentu-graph:grid-cols-3">
               {nodes.map((node) => {
                 const record = nodeRunRecord(evidence, node.label)
                 return (
@@ -129,7 +129,10 @@ export function EvidenceView({
     )
   }
   return (
-    <div className="space-y-3" data-testid="recipe-evidence">
+    <div
+      className="@container/mentu-evidence min-w-0 space-y-3 [overflow-wrap:anywhere]"
+      data-testid="recipe-evidence"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{evidence.evidence.label}</Badge>
         <Badge variant="secondary">{statusLabel(evidence.status)}</Badge>
@@ -138,12 +141,12 @@ export function EvidenceView({
           <Badge variant="outline">{evidence.commitmentProtocol.label}</Badge>
         ) : null}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="rounded-md border border-border bg-card p-3 text-xs">
+      <div className="grid gap-2 @md/mentu-evidence:grid-cols-2">
+        <div className="min-w-0 rounded-md border border-border bg-card p-3 text-xs">
           <p className="text-muted-foreground">Run</p>
           <p className="mt-1 font-medium">{evidence.run.value.run_id}</p>
         </div>
-        <div className="rounded-md border border-border bg-card p-3 text-xs">
+        <div className="min-w-0 rounded-md border border-border bg-card p-3 text-xs">
           <p className="text-muted-foreground">Outcome</p>
           <p className="mt-1 font-medium">{evidence.run.value.outcome}</p>
         </div>
@@ -154,10 +157,10 @@ export function EvidenceView({
           const outputs = evidence.outputs[step.label]
           return (
             <div key={step.label} className="rounded-md border border-border bg-card p-3 text-xs">
-              <div className="flex items-center gap-2">
-                <Activity className="size-3.5 text-muted-foreground" />
-                <span className="font-medium">{step.label}</span>
-                <span className="ml-auto text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2">
+                <Activity className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 font-medium">{step.label}</span>
+                <span className="ml-auto min-w-0 text-muted-foreground">
                   {statusLabel(step.outcome ?? 'recorded')}
                 </span>
               </div>
@@ -213,12 +216,15 @@ export function MetricsView({
   const tokenLabel = (label: string, metric: TokenMetric | null): string =>
     `${label}: ${metric === null ? 'unavailable' : numberFormatter.format(metric.total)}${metric && metric.unknown > 0 ? ` + ${metric.unknown} unknown` : ''}`
   return (
-    <div className="space-y-3" data-testid="recipe-metrics">
+    <div
+      className="@container/mentu-metrics min-w-0 space-y-3 [overflow-wrap:anywhere]"
+      data-testid="recipe-metrics"
+    >
       <p className="text-xs text-muted-foreground">
         Recipe totals aggregate only values directly reported by this Mentu run record. Missing
         values remain unavailable; Drogon does not estimate them.
       </p>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2 @md/mentu-metrics:grid-cols-2 @2xl/mentu-metrics:grid-cols-4">
         <MetricValue value={`Duration: ${duration}s`} exact />
         <MetricValue
           value={tokenLabel('Input tokens', inputTokens)}

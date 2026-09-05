@@ -34,7 +34,7 @@ function ReviewScope({ review }: { review: MentuSessionReview }): React.JSX.Elem
   const findingKeys = new Map<string, number>()
   return (
     <div
-      className="space-y-3 rounded-lg border border-border bg-card p-3"
+      className="@container/mentu-review min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 [overflow-wrap:anywhere]"
       data-testid="mentu-review"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -43,7 +43,7 @@ function ReviewScope({ review }: { review: MentuSessionReview }): React.JSX.Elem
           {errors.length > 0 ? 'Blocked' : 'Ready'}
         </Badge>
       </div>
-      <div className="grid gap-2 text-xs sm:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-2 text-xs @md/mentu-review:grid-cols-2 [&>p]:min-w-0">
         <p>
           <span className="text-muted-foreground">Recipe:</span> {review.scope.recipe.name}
         </p>

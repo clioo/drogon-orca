@@ -8,7 +8,7 @@ import {
   type ElectronApplication,
   type TestInfo
 } from '@stablyai/playwright-test'
-import { writeE2EResult } from './drogon-session-mentu'
+import { expectMentuTextFits, writeE2EResult } from './drogon-session-mentu'
 
 export async function runMentuRecoveryJourney(
   orcaPage: Page,
@@ -100,6 +100,7 @@ export async function runMentuRecoveryJourney(
   await pane.getByRole('tab', { name: 'Run', exact: true }).click()
   await pane.getByRole('button', { name: 'Review Run', exact: true }).click()
   await expect(pane.getByTestId('mentu-review')).toContainText('Ready')
+  await expectMentuTextFits(pane)
   await pane.getByRole('button', { name: 'Approve & run', exact: true }).click()
   await expect
     .poll(() => {
@@ -165,6 +166,8 @@ export async function runMentuRecoveryJourney(
   await panel.getByRole('tab', { name: 'Evidence', exact: true }).click()
   await expect(panel).toContainText(runId)
   await expect(pane).toContainText(runId)
+  await expectMentuTextFits(panel, 'recipe-evidence')
+  await expectMentuTextFits(pane, 'recipe-evidence')
   await orcaPage.screenshot({ path: outputPath('recovered-panel-and-tab.png') })
   await orcaPage.reload()
   await expect(orcaPage.getByTestId('recipe-pane')).toBeVisible({ timeout: 30_000 })

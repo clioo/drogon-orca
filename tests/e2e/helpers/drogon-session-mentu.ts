@@ -62,8 +62,28 @@ export async function captureMentuScreenshot(
   await mkdir(directory, { recursive: true })
   const suffix = testInfo.testId.replaceAll(/[^A-Za-z0-9_-]/g, '_')
   const target = path.join(directory, `${suffix}-${label}.png`)
-  await page.screenshot({ path: target, fullPage: true })
+  await page.screenshot({ path: target, fullPage: true, animations: 'disabled' })
   return target
+}
+
+export async function expectMentuTextFits(
+  surface: Locator,
+  testId = 'mentu-review'
+): Promise<void> {
+  const review = surface.getByTestId(testId)
+  await expect(review).toBeVisible()
+  const overflow = await review.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return Array.from(element.querySelectorAll('p')).flatMap((paragraph) => {
+      const rect = paragraph.getBoundingClientRect()
+      return paragraph.scrollWidth > paragraph.clientWidth + 1 ||
+        rect.right > bounds.right + 1 ||
+        rect.left < bounds.left - 1
+        ? [paragraph.textContent]
+        : []
+    })
+  })
+  expect(overflow, `${testId}: every text field must fit its own column and surface`).toEqual([])
 }
 
 export async function surfaceState(page: Page): Promise<Record<string, unknown>> {
