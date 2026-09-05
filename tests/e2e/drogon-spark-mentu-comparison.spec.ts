@@ -25,6 +25,7 @@ type ComparisonLaunch = {
   timeoutMs: number
   baselineRunner: string
   processResultPath: string
+  runtime: { executable: string; sha256: string }
 }
 
 test('runs one frozen comparison arm in its own real Drogon session', async ({
@@ -102,12 +103,14 @@ test('runs one frozen comparison arm in its own real Drogon session', async ({
       await expect(pane.getByTestId('mentu-review')).toContainText('qwen3.6-35b-a3b-nvfp4-fast')
       await expectMentuTextFits(pane)
       await expectMentuTextFits(panel)
-      const admittedPi = await page.evaluate(() =>
+      const admittedScope = await page.evaluate(() =>
         Object.values(window.__store!.getState().mentuRuntimeBySessionKey)
-          .map((entry) => entry.admission?.review?.scope.pi?.path)
+          .map((entry) => entry.admission?.review?.scope)
           .find(Boolean)
       )
-      expect(admittedPi).toBe(config.launcher)
+      expect(admittedScope?.pi?.path).toBe(config.launcher)
+      expect(admittedScope?.runner.path).toBe(await realpath(config.runtime.executable))
+      expect(admittedScope?.runner.sha256).toBe(config.runtime.sha256)
       screenshots.push(await captureMentuScreenshot(page, info, 'mentu-reviewed'))
       await pane.getByRole('button', { name: 'Approve & run', exact: true }).click()
       const runRoot = path.join(config.workspace, '.mentu', 'runs')

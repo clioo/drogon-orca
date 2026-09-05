@@ -3,6 +3,28 @@
 Status: locally built and regression-tested; refreshed Spark acceptance pending.
 Date: 2026-09-05. This report is not a successful model-comparison result.
 
+## Downstream pin discrepancy found during evidence review
+
+The subsequent live attempt
+`session-mentu/live/attempt-20260905113119512-3ad162ad-2a04-462f-87da-d3379a687598`
+passed the then-existing checks, but is **not acceptance of the new runtime**.
+Its raw request still contained the temporary attachment. The test preparation
+used `b72a120`, while Drogon's separately hardcoded application pin still chose
+`8b0f3fe`. The tool trace and screenshots remain unchanged as historical evidence.
+This attempt reported five Spark requests and 4,790 tokens.
+
+Drogon now imports its trusted runtime lock at build time, sharing the identity
+used by packaging rather than copying revision/hash literals. Real-CLI tests
+derive their executable from that identity. The UI acceptance and comparison
+check the reviewed executable path and SHA256 before approving execution; live
+acceptance also checks that Pi received the original instruction literally.
+This does not read an untrusted workspace lock at runtime.
+
+The new UI identity assertion rejected the stale Electron build with **zero
+HTTP requests and zero inference**, recorded at
+`.mentu/cache/live-fixture-check/live-fixture/attempt-20260905113608246-a900f883-5c95-4dc4-8e14-bbe94969cc45`.
+Fresh build and end-to-end revalidation are required before comparison.
+
 ## Observed failure and scope
 
 The real Spark acceptance at

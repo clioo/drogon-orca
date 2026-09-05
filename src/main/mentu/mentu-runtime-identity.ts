@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
+import runtimeLock from '../../../.mentu/mentu-runtime-lock.json'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-environment'
 import type {
   MentuExecutableIdentity,
@@ -9,10 +10,10 @@ import type {
 } from '../../shared/mentu-session-approval'
 
 export const MENTU_RUNTIME_LOCK = {
-  revision: '8b0f3fedfea72bd553916b64e259c0be574c44c9',
-  version: '0.4.0',
-  sha256: 'cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687',
-  platform: 'darwin-arm64'
+  revision: runtimeLock.revision,
+  version: runtimeLock.version,
+  sha256: runtimeLock.sha256,
+  platform: runtimeLock.platform
 } as const
 
 export const MENTU_RUNTIME_LOCK_DIGEST = createHash('sha256')

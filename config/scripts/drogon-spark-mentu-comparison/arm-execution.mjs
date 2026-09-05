@@ -263,6 +263,7 @@ export async function runComparisonArm({
       proxyBaseUrl: proxy.baseUrl,
       timeoutMs,
       initialCommit,
+      runtime: { executable: runtime.executable, sha256: runtime.sha256 },
       baselineRunner: path.join(
         REPO_ROOT,
         'config/scripts/drogon-spark-mentu-comparison/arm-execution.mjs'

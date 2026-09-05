@@ -4,12 +4,17 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MentuRuntime } from './mentu-runtime'
+import { MENTU_RUNTIME_LOCK } from './mentu-runtime-identity'
 import { parseMentuRecipeJson } from '../../shared/mentu-recipe-validation'
 import { runProcess } from '../../shared/child-process/run-process'
 import type { MentuSessionExecutionRequest } from '../../shared/mentu-session-approval'
 
 const command = path.resolve(
-  '.mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes'
+  '.mentu',
+  'runtime',
+  MENTU_RUNTIME_LOCK.revision,
+  'bin',
+  'mentu-recipes'
 )
 const records: Record<string, unknown>[] = []
 const nodePath = process.execPath

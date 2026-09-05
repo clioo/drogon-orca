@@ -107,6 +107,7 @@ export async function prepareLiveFixture(workspace, evidenceRoot, environment = 
     inputName,
     artifactName,
     inputHash,
+    readPrompt: recipe.steps[0].prompt,
     recipePath,
     profileDirectory,
     launcherDirectory,

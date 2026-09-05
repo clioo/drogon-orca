@@ -23,6 +23,7 @@ type LiveFixture = {
   profileDirectory: string
   launcherDirectory: string
   invocationLog: string
+  runtime: { executable: string; sha256: string }
 }
 
 function evidenceRoot(): string {
@@ -104,12 +105,14 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
     await pane.getByRole('button', { name: 'Review Run', exact: true }).click()
     await expect(pane.getByTestId('mentu-review')).toContainText('Ready')
     await expect(pane.getByTestId('mentu-review')).toContainText(MODEL)
-    const reviewedPi = await orcaPage.evaluate(() =>
+    const reviewedScope = await orcaPage.evaluate(() =>
       Object.values(window.__store!.getState().mentuRuntimeBySessionKey)
-        .map((value) => value.admission?.review?.scope.pi?.path)
+        .map((value) => value.admission?.review?.scope)
         .find(Boolean)
     )
-    expect(reviewedPi).toBe(path.join(liveFixture.launcherDirectory, 'pi'))
+    expect(reviewedScope?.pi?.path).toBe(path.join(liveFixture.launcherDirectory, 'pi'))
+    expect(reviewedScope?.runner.path).toBe(await realpath(liveFixture.runtime.executable))
+    expect(reviewedScope?.runner.sha256).toBe(liveFixture.runtime.sha256)
     await expectMentuTextFits(pane)
     await expectMentuTextFits(panel)
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-reviewed'))
@@ -169,7 +172,12 @@ test('launches a real Pi read through Mentu and preserves verifiable session evi
     await expect(orcaPage.getByTestId('mentu-panel')).toBeVisible({ timeout: 30_000 })
     await expect(orcaPage.getByTestId('mentu-panel')).toContainText(runIds[0])
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-after-reload'))
-    cases.push({ id: 'panel-tab-run-identity', status: 'passed', runId: runIds[0] })
+    cases.push({
+      id: 'panel-tab-run-identity',
+      status: 'passed',
+      runId: runIds[0],
+      runner: reviewedScope?.runner
+    })
   } catch (error) {
     cases.push({ id: 'live-electron-journey', status: 'failed', error: String(error) })
     screenshots.push(await captureMentuScreenshot(orcaPage, info, 'live-failure'))

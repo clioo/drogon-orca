@@ -24,6 +24,7 @@ const FOCUSED_VITEST = [
   'src/main/mentu/mentu-session-execution.test.ts',
   'src/main/mentu/mentu-session-real-cli.test.ts',
   'src/main/mentu/mentu-cli-process.test.ts',
+  'src/main/mentu/mentu-runtime-identity.test.ts',
   'src/shared/mentu-session-approval.test.ts',
   'src/shared/mentu-recipe-contract.test.ts',
   'src/renderer/src/components/mentu/RecipePane.test.tsx',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFile, readdir, stat } from 'node:fs/promises'
+import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { runBounded, isSuccessfulProcess } from './bounded-process.mjs'
 import { assertLiveReadProof } from './live-proof.mjs'
@@ -70,6 +70,25 @@ export async function runLiveElectron({ attempt, root, environment, proxy, timeo
   assert.ok(result.screenshots.length >= 3, 'Missing reviewed/run/reload screenshots')
   const fixtureRoot = path.join(attempt.attemptRoot, 'live-e2e')
   const fixture = JSON.parse(await readFile(path.join(fixtureRoot, 'fixture.json'), 'utf8'))
+  const reviewed = result.cases.find((entry) => entry.id === 'panel-tab-run-identity')?.runner
+  assert.equal(reviewed?.path, await realpath(fixture.runtime.executable))
+  assert.equal(reviewed?.sha256, fixture.runtime.sha256)
+  const readRequest = exchanges.find((entry) =>
+    entry.request.tools?.some((tool) => tool.function?.name === 'read')
+  )?.request
+  const userContent = readRequest?.messages.find((message) => message.role === 'user')?.content
+  const deliveredPrompt =
+    typeof userContent === 'string'
+      ? userContent
+      : userContent
+          ?.filter((part) => part.type === 'text')
+          .map((part) => part.text)
+          .join('')
+  assert.equal(
+    deliveredPrompt,
+    fixture.readPrompt,
+    'Pi must receive the original recipe instruction, not a file attachment'
+  )
   const runId = result.actualRunIds[0]
   assert.match(runId, /^run_[A-Za-z0-9_-]+$/)
   const run = JSON.parse(await readFile(path.join(fixtureRoot, runId, 'run.json'), 'utf8'))
