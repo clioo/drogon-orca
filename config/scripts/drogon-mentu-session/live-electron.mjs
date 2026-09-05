@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { runBounded, isSuccessfulProcess } from './bounded-process.mjs'
-import { assertLiveReadProof } from './live-proof.mjs'
+import { assertLivePrompt, assertLiveReadProof } from './live-proof.mjs'
 
 async function captureFiles(attempt, directory) {
   for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
@@ -17,6 +17,8 @@ async function captureFiles(attempt, directory) {
 }
 
 export async function runLiveElectron({ attempt, root, environment, proxy, timeoutMs, exchanges }) {
+  assert.equal(proxy.snapshot().active, 0, 'Probes must finish before the UI phase begins')
+  const startIndex = exchanges.length
   const resultPath = path.join(attempt.attemptRoot, 'live-e2e-result.json')
   const screenshots = path.join(attempt.attemptRoot, 'screenshots')
   const e2e = await runBounded(
@@ -73,22 +75,7 @@ export async function runLiveElectron({ attempt, root, environment, proxy, timeo
   const reviewed = result.cases.find((entry) => entry.id === 'panel-tab-run-identity')?.runner
   assert.equal(reviewed?.path, await realpath(fixture.runtime.executable))
   assert.equal(reviewed?.sha256, fixture.runtime.sha256)
-  const readRequest = exchanges.find((entry) =>
-    entry.request.tools?.some((tool) => tool.function?.name === 'read')
-  )?.request
-  const userContent = readRequest?.messages.find((message) => message.role === 'user')?.content
-  const deliveredPrompt =
-    typeof userContent === 'string'
-      ? userContent
-      : userContent
-          ?.filter((part) => part.type === 'text')
-          .map((part) => part.text)
-          .join('')
-  assert.equal(
-    deliveredPrompt,
-    fixture.readPrompt,
-    'Pi must receive the original recipe instruction, not a file attachment'
-  )
+  assertLivePrompt(exchanges, fixture.readPrompt, { startIndex })
   const runId = result.actualRunIds[0]
   assert.match(runId, /^run_[A-Za-z0-9_-]+$/)
   const run = JSON.parse(await readFile(path.join(fixtureRoot, runId, 'run.json'), 'utf8'))
@@ -118,7 +105,7 @@ export async function runLiveElectron({ attempt, root, environment, proxy, timeo
     1,
     'The UI must use exactly one native Pi session'
   )
-  const proof = assertLiveReadProof(exchanges, {
+  const proof = assertLiveReadProof(exchanges.slice(startIndex), {
     inputName: fixture.inputName,
     input,
     workspace: fixture.workspace

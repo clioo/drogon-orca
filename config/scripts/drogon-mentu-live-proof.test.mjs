@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assertPiCompleted, assertLiveReadProof } from './drogon-mentu-session/live-proof.mjs'
+import {
+  assertPiCompleted,
+  assertLivePrompt,
+  assertLiveReadProof
+} from './drogon-mentu-session/live-proof.mjs'
 import { runBounded } from './drogon-mentu-session/bounded-process.mjs'
 
 test('paired solver completion requires a real normal termination and its keyword', () => {
@@ -72,6 +76,18 @@ const messages = [
   { role: 'assistant', tool_calls: [call] },
   { role: 'tool', tool_call_id: call.id, content: challenge.input }
 ]
+
+test('literal prompt evidence starts at the UI boundary, not the earlier Pi probe', () => {
+  const prompt = 'Read input.txt.'
+  const probe = exchange([{ role: 'user', content: 'READY' }])
+  const ui = exchange([{ role: 'user', content: [{ type: 'text', text: prompt }] }])
+  assertLivePrompt([probe, ui], prompt, { startIndex: 1 })
+  assertLivePrompt([ui], prompt)
+  assert.throws(() => assertLivePrompt([probe, ui], prompt))
+  assert.throws(() => assertLivePrompt([probe], prompt, { startIndex: 1 }))
+  const wrapped = exchange([{ role: 'user', content: `<file>${prompt}</file>` }])
+  assert.throws(() => assertLivePrompt([probe, wrapped, ui], prompt, { startIndex: 1 }))
+})
 
 test('read evidence needs an earlier provider call and its actual returned challenge', () => {
   assert.throws(() => assertLiveReadProof([exchange(messages)], challenge))

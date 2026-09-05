@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 
+export function assertLivePrompt(exchanges, expectedPrompt, { startIndex = 0 } = {}) {
+  assert.ok(Number.isSafeInteger(startIndex) && startIndex >= 0)
+  const users = exchanges[startIndex]?.request.messages.filter((entry) => entry.role === 'user')
+  assert.equal(users?.length, 1, 'The first UI request must contain one original instruction')
+  const content = users[0].content
+  const delivered =
+    typeof content === 'string'
+      ? content
+      : content
+          ?.filter((part) => part.type === 'text')
+          .map((part) => part.text)
+          .join('')
+  assert.equal(
+    delivered,
+    expectedPrompt,
+    'Pi must receive the original recipe instruction, not a file attachment'
+  )
+}
+
 export function assertPiCompleted(result, expectedText = 'READY', { exact = true } = {}) {
   assert.equal(result.exitCode, 0, result.stderr)
   assert.equal(result.timedOut, false)
