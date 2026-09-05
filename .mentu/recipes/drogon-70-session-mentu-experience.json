@@ -166,9 +166,9 @@
     },
     {
       "label": "prepare-acceptance-harness",
-      "backend": "codex",
+      "backend": "shell",
       "depends_on": ["implement-authorized-execution"],
-      "prompt_file": "drogon/72-session-mentu-validation.md",
+      "prompt": "set -eu\nnode config/scripts/drogon-mentu-session/verify-harness.mjs\necho DROGON_SESSION_MENTU_HARNESS_COMPLETE",
       "completion_keyword": "DROGON_SESSION_MENTU_HARNESS_COMPLETE",
       "expected_changes": [
         "config/scripts/drogon-mentu-session-validation.mjs",

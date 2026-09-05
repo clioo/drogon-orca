@@ -7,7 +7,7 @@ import { readPiIsolationContract, stripProviderCredentials } from './pi-isolatio
 import { resolveApprovedRuntime } from './runtime.mjs'
 import { REPO_ROOT, SESSION_REPORT_ROOT } from './paths.mjs'
 
-const NODE_TESTS = [
+export const NODE_TESTS = [
   'config/scripts/drogon-mentu-session-validation.test.mjs',
   'config/scripts/drogon-mentu-evidence.test.mjs',
   'config/scripts/drogon-mentu-live-proof.test.mjs',

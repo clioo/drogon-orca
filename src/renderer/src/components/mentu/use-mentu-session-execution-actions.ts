@@ -160,7 +160,12 @@ export function useMentuSessionExecutionActions({
             result.status === 'successful' || result.status === 'warning'
               ? null
               : result.stderr || result.admission?.message || 'Mentu execution did not complete.',
-          runtimeMessageKind: result.status === 'invalid' ? 'invalid' : 'unavailable'
+          runtimeMessageKind:
+            result.status === 'failed'
+              ? 'execution-failed'
+              : result.status === 'invalid'
+                ? 'invalid'
+                : 'unavailable'
         })
         if (result.run) {
           setSessionState(sessionKey, { lastRunId: result.run.run.value.run_id })

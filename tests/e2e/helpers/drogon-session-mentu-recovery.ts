@@ -111,7 +111,10 @@ export async function runMentuRecoveryJourney(
       }
     })
     .toBe('bad\n')
-  await pane.getByRole('tab', { name: 'Evidence', exact: true }).click()
+  const failureStatus = pane.getByTestId('recipe-runtime-status')
+  await expect(failureStatus).toContainText('Recipe execution failed:')
+  await expect(failureStatus).not.toContainText('Mentu Recipes unavailable:')
+  await failureStatus.getByRole('button', { name: 'View evidence', exact: true }).click()
   const evidence = pane.getByTestId('recipe-evidence')
   const runRoot = path.join(workspace, '.mentu', 'runs')
   const runIds = readdirSync(runRoot).filter((name) => name.startsWith('run_'))

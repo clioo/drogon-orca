@@ -8,16 +8,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import type { RecipePaneController } from './use-recipe-pane-controller'
-
-function runtimeStatusLabel(kind: RecipePaneController['runtimeMessageKind']): string {
-  if (kind === 'invalid') {
-    return 'Recipe source invalid:'
-  }
-  if (kind === 'conflict') {
-    return 'Recipe changed on disk:'
-  }
-  return 'Mentu Recipes unavailable:'
-}
+import { MentuRuntimeMessage } from './MentuRuntimeMessage'
 
 export function RecipePaneHeader({
   controller
@@ -63,16 +54,19 @@ export function RecipePaneHeader({
       {controller.runtimeMessage ? (
         <div
           className="flex shrink-0 items-start gap-2 border-b border-border bg-card px-4 py-3 text-xs text-muted-foreground"
-          role={controller.runtimeMessageKind === 'invalid' ? 'alert' : 'status'}
+          role={
+            ['invalid', 'execution-failed'].includes(controller.runtimeMessageKind)
+              ? 'alert'
+              : 'status'
+          }
           data-testid="recipe-runtime-status"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            <span className="font-medium text-foreground">
-              {runtimeStatusLabel(controller.runtimeMessageKind)}
-            </span>{' '}
-            {controller.runtimeMessage}
-          </span>
+          <MentuRuntimeMessage
+            kind={controller.runtimeMessageKind}
+            message={controller.runtimeMessage}
+            onOpenEvidence={() => controller.setMode('evidence')}
+          />
         </div>
       ) : null}
     </>

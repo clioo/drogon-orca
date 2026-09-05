@@ -290,4 +290,40 @@ describe('session-native Mentu surfaces', () => {
       (screen.getByRole('button', { name: 'Open full tab' }) as HTMLButtonElement).disabled
     ).toBe(true)
   })
+
+  it('keeps failed execution evidence reachable without calling the runtime unavailable', async () => {
+    const api = installMentuApi()
+    render(
+      <>
+        <MentuPanel />
+        <RecipePane worktreeId="wt-1" />
+      </>
+    )
+    await screen.findByTestId('mentu-panel-plan')
+    const sessionKey = buildMentuSessionKey({
+      executionHostId: 'local',
+      workspaceKey: 'worktree:wt-1',
+      sessionId: 'session-a'
+    })
+    testStore.getState().setMentuRuntimeState(sessionKey, {
+      runtimeMessageKind: 'execution-failed',
+      runtimeMessage: 'Completion policy was not satisfied.'
+    })
+    for (const id of ['mentu-panel-status', 'recipe-runtime-status']) {
+      const status = await screen.findByTestId(id)
+      expect(status.getAttribute('role')).toBe('alert')
+      expect(status.textContent).toContain('Recipe execution failed:')
+      expect(status.textContent).toContain('Completion policy was not satisfied.')
+      expect(status.textContent).not.toContain('unavailable')
+    }
+    fireEvent.click(
+      within(screen.getByTestId('mentu-panel-status')).getByRole('button', {
+        name: 'View evidence'
+      })
+    )
+    await waitFor(() =>
+      expect(testStore.getState().mentuSessionStatesByKey[sessionKey]?.mode).toBe('evidence')
+    )
+    expect(api.run).not.toHaveBeenCalled()
+  })
 })

@@ -15,6 +15,7 @@ import { EvidenceView, GraphView } from './recipe-pane-views'
 import { RunControls } from './recipe-pane-run-controls'
 import { openMentuNativeTab } from './mentu-session-navigation'
 import { useRecipePaneController } from './use-recipe-pane-controller'
+import { MentuRuntimeMessage } from './MentuRuntimeMessage'
 
 function scopeLabel(controller: ReturnType<typeof useRecipePaneController>): string {
   if (!controller.scope) {
@@ -120,10 +121,18 @@ export default function MentuPanel(): React.JSX.Element {
           {controller.runtimeMessage ? (
             <div
               className="rounded-md border border-border bg-card p-3 text-xs text-muted-foreground"
-              role={controller.runtimeMessageKind === 'invalid' ? 'alert' : 'status'}
+              role={
+                ['invalid', 'execution-failed'].includes(controller.runtimeMessageKind)
+                  ? 'alert'
+                  : 'status'
+              }
               data-testid="mentu-panel-status"
             >
-              {controller.runtimeMessage}
+              <MentuRuntimeMessage
+                kind={controller.runtimeMessageKind}
+                message={controller.runtimeMessage}
+                onOpenEvidence={() => controller.setMode('evidence')}
+              />
             </div>
           ) : null}
           {controller.loading || controller.loadingRecipe ? (
