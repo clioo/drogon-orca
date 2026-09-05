@@ -605,7 +605,8 @@ describe('parseWorkspaceSession', () => {
             groupId: 'group1',
             worktreeId: 'wt',
             contentType: 'recipe',
-            label: 'Recipe',
+            mentuSessionId: 'session-a',
+            label: 'Mentu',
             customLabel: null,
             color: null,
             sortOrder: 0,
@@ -620,7 +621,9 @@ describe('parseWorkspaceSession', () => {
     if (result.ok) {
       expect(result.value.unifiedTabs?.wt[0]).toMatchObject({
         id: 'recipe-1',
-        contentType: 'recipe'
+        contentType: 'recipe',
+        label: 'Mentu',
+        mentuSessionId: 'session-a'
       })
       expect(result.value.activeTabTypeByWorktree?.wt).toBe('editor')
     }

@@ -39,7 +39,7 @@ export default function RecipeTab({
     id: tab.id,
     data: dragData
   })
-  const title = (tab.customLabel ?? tab.label) || 'Recipe'
+  const title = (tab.customLabel ?? tab.label) || 'Mentu'
   const { onPointerDown } = useTabStripPointerActivation({ onActivate })
   return (
     <div className={TAB_CONTAINER_WIDTH_CLASSES}>

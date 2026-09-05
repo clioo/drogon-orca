@@ -5,6 +5,7 @@ import { getVisibleRightSidebarActivityItems } from './right-sidebar-activity-vi
 
 const items: ActivityBarItem[] = [
   { id: 'explorer', icon: Files, title: 'Explorer', shortcut: '' },
+  { id: 'mentu', icon: Files, title: 'Mentu', shortcut: '', workspaceOnly: true },
   {
     id: 'workspaces',
     icon: Files,
@@ -42,17 +43,25 @@ describe('getVisibleRightSidebarActivityItems', () => {
       getVisibleRightSidebarActivityItems(items, {
         isFolder: false,
         isFolderWorkspace: false,
-        isSshRepo: false
+        isSshRepo: false,
+        hasActiveWorktree: true
       }).map((item) => item.id)
-    ).toEqual(['explorer', 'source-control', 'plugin:orca-samples.my-plugin/dashboard'])
+    ).toEqual(['explorer', 'mentu', 'source-control', 'plugin:orca-samples.my-plugin/dashboard'])
 
     expect(
       getVisibleRightSidebarActivityItems(items, {
         isFolder: false,
         isFolderWorkspace: false,
-        isSshRepo: true
+        isSshRepo: true,
+        hasActiveWorktree: true
       }).map((item) => item.id)
-    ).toEqual(['explorer', 'source-control', 'ports', 'plugin:orca-samples.my-plugin/dashboard'])
+    ).toEqual([
+      'explorer',
+      'mentu',
+      'source-control',
+      'ports',
+      'plugin:orca-samples.my-plugin/dashboard'
+    ])
   })
 
   it('shows Workspaces only for folder workspaces and hides git tabs for all folder scopes', () => {
@@ -60,10 +69,12 @@ describe('getVisibleRightSidebarActivityItems', () => {
       getVisibleRightSidebarActivityItems(items, {
         isFolder: true,
         isFolderWorkspace: true,
-        isSshRepo: true
+        isSshRepo: true,
+        hasActiveWorktree: true
       }).map((item) => item.id)
     ).toEqual([
       'explorer',
+      'mentu',
       'workspaces',
       'pr-checks',
       'ports',
@@ -74,8 +85,20 @@ describe('getVisibleRightSidebarActivityItems', () => {
       getVisibleRightSidebarActivityItems(items, {
         isFolder: true,
         isFolderWorkspace: false,
-        isSshRepo: true
+        isSshRepo: true,
+        hasActiveWorktree: true
       }).map((item) => item.id)
-    ).toEqual(['explorer', 'ports', 'plugin:orca-samples.my-plugin/dashboard'])
+    ).toEqual(['explorer', 'mentu', 'ports', 'plugin:orca-samples.my-plugin/dashboard'])
+  })
+
+  it('keeps Mentu out of the activity bar without an active workspace', () => {
+    expect(
+      getVisibleRightSidebarActivityItems(items, {
+        isFolder: false,
+        isFolderWorkspace: false,
+        isSshRepo: false,
+        hasActiveWorktree: false
+      }).map((item) => item.id)
+    ).not.toContain('mentu')
   })
 })

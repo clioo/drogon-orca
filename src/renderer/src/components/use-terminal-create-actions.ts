@@ -237,7 +237,7 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
     }
     const recipeTab = state.createUnifiedTab(activeWorktreeId, 'recipe', {
       targetGroupId,
-      label: 'Recipe'
+      label: 'Mentu'
     })
     state.activateTab(recipeTab.id, { worktreeId: activeWorktreeId })
     state.focusGroup(activeWorktreeId, targetGroupId)

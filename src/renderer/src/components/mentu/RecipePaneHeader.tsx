@@ -30,7 +30,7 @@ export function RecipePaneHeader({
         <div className="flex min-w-0 items-center gap-2">
           <Network className="size-4 text-muted-foreground" aria-hidden />
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-medium">Mentu Recipe</h1>
+            <h1 className="truncate text-sm font-medium">Mentu</h1>
             <p className="truncate text-xs text-muted-foreground">
               Workspace source: .mentu/recipes
             </p>
@@ -41,7 +41,7 @@ export function RecipePaneHeader({
             Recipe
           </Label>
           <Select
-            value={controller.selectedPath ?? undefined}
+            value={controller.selectedPath ?? ''}
             onValueChange={controller.setSelectedPath}
             disabled={controller.loading || controller.busy || controller.validEntries.length === 0}
           >

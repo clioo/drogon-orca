@@ -25,6 +25,7 @@ export type TabsSlice = {
         | 'id'
         | 'entityId'
         | 'executionHostId'
+        | 'mentuSessionId'
         | 'label'
         | 'generatedLabel'
         | 'quickCommandLabel'
@@ -52,6 +53,7 @@ export type TabsSlice = {
         | 'id'
         | 'entityId'
         | 'executionHostId'
+        | 'mentuSessionId'
         | 'label'
         | 'generatedLabel'
         | 'quickCommandLabel'
@@ -134,6 +136,7 @@ export type TabsSlice = {
         Tab,
         | 'id'
         | 'entityId'
+        | 'mentuSessionId'
         | 'label'
         | 'generatedLabel'
         | 'quickCommandLabel'

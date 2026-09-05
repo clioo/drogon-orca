@@ -18,6 +18,7 @@ export function RunControls({
   catalog,
   runtimeAvailable,
   dependencyGraphValid,
+  executionAdmitted,
   operationRunning,
   evidence,
   selectedNode,
@@ -31,6 +32,7 @@ export function RunControls({
   catalog: MentuRecipeCatalog
   runtimeAvailable: boolean
   dependencyGraphValid: boolean
+  executionAdmitted: boolean
   operationRunning: boolean
   evidence: MentuRunEvidence | null
   selectedNode: RecipeGraphNode | null
@@ -53,6 +55,12 @@ export function RunControls({
       return
     }
     if ((name === 'resume' || name === 'retry-step' || name === 'read-run') && !runId) {
+      return
+    }
+    if (!executionAdmitted && (name === 'run' || name === 'resume' || name === 'retry-step')) {
+      onRuntimeUnavailable(
+        'Execution approval is unavailable until the backend admission contract is connected.'
+      )
       return
     }
     setOperation(name)
@@ -103,6 +111,7 @@ export function RunControls({
   }
   const disabled =
     !runtimeAvailable || !dependencyGraphValid || operationRunning || operation !== null
+  const executionDisabled = disabled || !executionAdmitted
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button size="sm" variant="outline" disabled={disabled} onClick={() => void run('check')}>
@@ -111,7 +120,7 @@ export function RunControls({
       <Button size="sm" variant="outline" disabled={disabled} onClick={() => void run('doctor')}>
         <Stethoscope /> Doctor
       </Button>
-      <Button size="sm" disabled={disabled} onClick={() => void run('run')}>
+      <Button size="sm" disabled={executionDisabled} onClick={() => void run('run')}>
         <Play /> Run
       </Button>
       {runId ? (
@@ -119,7 +128,7 @@ export function RunControls({
           <Button
             size="sm"
             variant="outline"
-            disabled={disabled}
+            disabled={executionDisabled}
             onClick={() => void run('resume')}
           >
             <RotateCcw /> Resume
@@ -127,7 +136,7 @@ export function RunControls({
           <Button
             size="sm"
             variant="outline"
-            disabled={disabled || !selectedNode || selectedNode.kind !== 'step'}
+            disabled={executionDisabled || !selectedNode || selectedNode.kind !== 'step'}
             onClick={() => void run('retry-step')}
           >
             <RefreshCw /> Retry step
@@ -146,6 +155,12 @@ export function RunControls({
       {!dependencyGraphValid ? (
         <span className="text-xs text-muted-foreground">
           Run blocked until dependency cycles and references are resolved.
+        </span>
+      ) : null}
+      {!executionAdmitted ? (
+        <span className="text-xs text-muted-foreground">
+          Run, resume and retry stay disabled until an admitted backend supplies the approval
+          contract.
         </span>
       ) : null}
     </div>

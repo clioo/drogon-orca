@@ -19,6 +19,7 @@ import type { AppState } from '../../types'
 
 export type MentuSessionRuntimeState = {
   targetFingerprint: string | null
+  loadedRecipePath: string | null
   catalog: MentuRecipeCatalog | null
   document: MentuRecipeDocument | null
   sourceBaseline: string | null
@@ -36,6 +37,7 @@ export type MentuSessionRuntimeState = {
 
 export const EMPTY_MENTU_SESSION_RUNTIME: MentuSessionRuntimeState = {
   targetFingerprint: null,
+  loadedRecipePath: null,
   catalog: null,
   document: null,
   sourceBaseline: null,

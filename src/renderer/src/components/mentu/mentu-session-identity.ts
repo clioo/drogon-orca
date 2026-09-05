@@ -1,9 +1,9 @@
 import type { AppState } from '@/store'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
 import { parseWorkspaceKey, worktreeWorkspaceKey } from '../../../../shared/workspace-scope'
+import { getMentuSessionIdForTab } from '../../../../shared/mentu-session-identity'
 import { buildMentuSessionKey } from '../../../../shared/mentu-session-state-types'
 import type { MentuWorkspaceTarget } from '../../../../shared/mentu-run-contract'
-import type { Tab } from '../../../../shared/tab-types'
 
 export type MentuSessionScope = {
   key: string
@@ -14,15 +14,7 @@ export type MentuSessionScope = {
   fingerprint: string
 }
 
-export function getMentuSessionIdForTab(tab: Tab | null | undefined): string | null {
-  if (!tab) {
-    return null
-  }
-  if (tab.contentType === 'agent-session') {
-    return tab.structuredSessionId ?? tab.entityId ?? tab.id
-  }
-  return tab.entityId || tab.id || null
-}
+export { getMentuSessionIdForTab }
 
 export function resolveMentuSessionScope(
   state: Pick<

@@ -16,6 +16,7 @@ describe('tab create menu options', () => {
     terminalOnly: false,
     hasNewBrowser: true,
     hasNewMarkdown: true,
+    hasNewRecipe: true,
     hasOpenMarkdown: true,
     hasSimulator: true,
     simulatorIsGoTo: false
@@ -51,6 +52,16 @@ describe('tab create menu options', () => {
     expect(
       findMatchingTabCreateMenuOptions('browser', defaultOptions).map((option) => option.kind)
     ).toEqual(['new-browser'])
+  })
+
+  it('labels the native recipe action Mentu while retaining recipe search keywords', () => {
+    expect(defaultOptions.find((option) => option.kind === 'new-recipe')).toMatchObject({
+      kind: 'new-recipe',
+      label: 'Mentu'
+    })
+    expect(
+      findMatchingTabCreateMenuOptions('recipe', defaultOptions).map((option) => option.kind)
+    ).toEqual(['new-recipe'])
   })
 
   it('keeps terminal and markdown results when client-impossible actions are omitted', () => {

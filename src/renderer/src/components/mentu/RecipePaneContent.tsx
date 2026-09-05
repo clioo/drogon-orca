@@ -1,6 +1,8 @@
 import { CircleDashed, FileJson, Gauge, Network, Play, Stethoscope } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { SelectedNodeInspector } from './recipe-pane-inspector'
 import { RunControls } from './recipe-pane-run-controls'
 import { EmptyRecipeState, EvidenceView, GraphView, MetricsView } from './recipe-pane-views'
@@ -105,6 +107,7 @@ export function RecipePaneContent({
                   catalog={catalog}
                   runtimeAvailable={controller.capability?.status === 'available'}
                   dependencyGraphValid={graph?.valid === true}
+                  executionAdmitted={false}
                   operationRunning={controller.operationRunning}
                   evidence={controller.evidence}
                   selectedNode={controller.selectedNode}
@@ -130,9 +133,23 @@ export function RecipePaneContent({
                     Source JSON ({controller.unknownFieldCount} unknown field
                     {controller.unknownFieldCount === 1 ? '' : 's'} preserved)
                   </summary>
-                  <pre className="mt-3 overflow-x-auto text-[11px] text-muted-foreground">
-                    {controller.sourceText}
-                  </pre>
+                  <div className="mt-3 space-y-2">
+                    <Textarea
+                      value={controller.draftSource}
+                      onChange={(event) => controller.setDraftSource(event.target.value)}
+                      aria-label="Mentu source JSON"
+                      className="min-h-48 resize-y font-mono text-[11px]"
+                      disabled={!controller.document || controller.busy}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => controller.applyDraft()}
+                      disabled={!controller.document || !controller.hasDraft || controller.busy}
+                    >
+                      Apply draft
+                    </Button>
+                  </div>
                 </details>
               </div>
             </ScrollArea>

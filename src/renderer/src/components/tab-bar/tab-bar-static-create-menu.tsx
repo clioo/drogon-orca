@@ -163,7 +163,7 @@ export function renderTabBarStaticCreateMenu({
         className="gap-2 rounded-[7px] px-2 py-1.5 text-[12px] leading-5 font-medium"
       >
         <Network className="size-4 text-muted-foreground" />
-        Recipe
+        Mentu
       </DropdownMenuItem>
     ) : null
   const openMarkdownMenuItem =

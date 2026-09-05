@@ -136,7 +136,7 @@ export function buildTabCreateMenuOptions(
     options.push({
       id: 'new-recipe',
       kind: 'new-recipe',
-      label: 'Recipe',
+      label: 'Mentu',
       keywords: ['recipe', 'mentu', 'workflow', 'run', 'steps']
     })
   }

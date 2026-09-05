@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useAppStore } from '@/store'
 import type { Tab } from '../../../../shared/tab-types'
 import {
   LOCAL_RUN_EVIDENCE,
@@ -15,14 +16,69 @@ import { buildRecipeGraph } from './recipe-graph'
 import { EvidenceView, MetricsView } from './recipe-pane-views'
 import RecipePane from './RecipePane'
 
-const storeState = {
-  activeWorkspaceExecutionHostId: undefined,
-  getKnownWorktreeById: vi.fn(() => ({ path: '/repo' }))
-}
-
-vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: typeof storeState) => unknown) => selector(storeState)
-}))
+vi.mock('@/store', async () => {
+  const { create } = await import('zustand')
+  const emptyRuntime = {
+    targetFingerprint: null,
+    loadedRecipePath: null,
+    catalog: null,
+    document: null,
+    sourceBaseline: null,
+    capability: null,
+    loading: false,
+    loadingRecipe: false,
+    runtimeMessage: null,
+    runtimeMessageKind: 'unavailable',
+    result: null,
+    evidence: null,
+    selectedNodeId: null,
+    saving: false,
+    operation: null
+  } as const
+  const defaultSession = { selectedPath: null, mode: 'graph', draftSourceByPath: {} } as const
+  const useAppStore = create((set) => ({
+    activeWorkspaceExecutionHostId: undefined,
+    activeWorktreeId: 'wt-1',
+    getKnownWorktreeById: () => ({ path: '/repo' }),
+    getActiveTab: () => ({
+      id: 'terminal-session-1',
+      entityId: 'terminal-session-1',
+      groupId: 'group-1',
+      worktreeId: 'wt-1',
+      contentType: 'terminal',
+      label: 'Terminal',
+      customLabel: null,
+      color: null,
+      sortOrder: 0,
+      createdAt: 1
+    }),
+    mentuSessionStatesByKey: {},
+    mentuRuntimeBySessionKey: {},
+    setMentuSessionState: (sessionKey: string, patch: Record<string, unknown>) =>
+      set((state) => ({
+        mentuSessionStatesByKey: {
+          ...state.mentuSessionStatesByKey,
+          [sessionKey]: {
+            ...defaultSession,
+            ...state.mentuSessionStatesByKey[sessionKey],
+            ...patch
+          }
+        }
+      })),
+    setMentuRuntimeState: (sessionKey: string, patch: Record<string, unknown>) =>
+      set((state) => ({
+        mentuRuntimeBySessionKey: {
+          ...state.mentuRuntimeBySessionKey,
+          [sessionKey]: {
+            ...emptyRuntime,
+            ...state.mentuRuntimeBySessionKey[sessionKey],
+            ...patch
+          }
+        }
+      }))
+  }))
+  return { useAppStore }
+})
 
 vi.mock('@/lib/resolved-worktree-execution-host', () => ({
   getResolvedExecutionHostIdForWorktree: vi.fn(() => 'local')
@@ -114,6 +170,7 @@ function editableRecipeDocument(): MentuRecipeDocument {
 describe('RecipePane', () => {
   afterEach(() => {
     cleanup()
+    useAppStore.setState({ mentuSessionStatesByKey: {}, mentuRuntimeBySessionKey: {} })
   })
 
   it('projects recipe tabs through the native order and focus model', () => {
