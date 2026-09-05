@@ -248,20 +248,23 @@ describe('Store', () => {
     expect(store.getUI().rightSidebarOpen).toBe(false)
   })
 
-  it('preserves explicit rightSidebarTab in persisted UI', async () => {
-    writeDataFile({
-      schemaVersion: 1,
-      repos: [],
-      worktreeMeta: {},
-      settings: {},
-      ui: { rightSidebarTab: 'checks' },
-      githubCache: { pr: {}, issue: {} },
-      workspaceSession: {}
-    })
+  it.each(['checks', 'mentu'])(
+    'preserves explicit %s rightSidebarTab in persisted UI',
+    async (tab) => {
+      writeDataFile({
+        schemaVersion: 1,
+        repos: [],
+        worktreeMeta: {},
+        settings: {},
+        ui: { rightSidebarTab: tab },
+        githubCache: { pr: {}, issue: {} },
+        workspaceSession: {}
+      })
 
-    const store = await createStore()
-    expect(store.getUI().rightSidebarTab).toBe('checks')
-  })
+      const store = await createStore()
+      expect(store.getUI().rightSidebarTab).toBe(tab)
+    }
+  )
 
   it('preserves explicit rightSidebarExplorerView in persisted UI', async () => {
     writeDataFile({

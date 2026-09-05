@@ -18,7 +18,9 @@ right panel and + menu, approving a plan, reading evidence and retrying a failed
 step. Explicitly state that Bots' persistent chat, reactive event adapters and
 the formal Commitment Protocol are not newly implemented by this recipe.
 
-Run the deterministic verify-all and verify-report validators. A failed or
+Run the deterministic verify-all and verify-report validators. Their generated
+verification reports are declared outputs; do not edit the underlying acceptance
+manifests, screenshots or run evidence. A failed or
 missing mandatory case means not ready. Do not label the feature ready based
 on a previous Spark probe or the image mockup. Only after evidence checks pass
 output DROGON_SESSION_MENTU_EVIDENCE_COMPLETE.

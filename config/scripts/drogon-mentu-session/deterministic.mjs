@@ -12,14 +12,22 @@ const NODE_TESTS = [
   'config/scripts/drogon-mentu-evidence.test.mjs',
   'config/scripts/drogon-spark-transport.test.mjs',
   'config/scripts/drogon-pi-isolation.test.mjs',
+  'tests/fixtures/drogon-review-events/fixture.test.mjs',
   'config/scripts/drogon-spark-mentu-comparison.test.mjs'
 ]
 const FOCUSED_VITEST = [
+  'src/main/persistence-right-sidebar-tab.test.ts',
+  'src/main/persistence-ui-state.test.ts',
   'src/main/mentu/mentu-doctor.test.ts',
   'src/main/mentu/mentu-runtime.test.ts',
   'src/main/mentu/mentu-session-execution.test.ts',
   'src/main/mentu/mentu-session-real-cli.test.ts',
+  'src/main/mentu/mentu-cli-process.test.ts',
+  'src/shared/mentu-session-approval.test.ts',
+  'src/shared/mentu-recipe-contract.test.ts',
   'src/renderer/src/components/mentu/RecipePane.test.tsx',
+  'src/renderer/src/components/mentu/mentu-evidence-restore.test.tsx',
+  'src/renderer/src/components/mentu/recipe-evidence-verification.test.tsx',
   'src/renderer/src/components/mentu/session-mentu-surface.test.tsx'
 ]
 
@@ -119,12 +127,12 @@ export async function runDeterministic({
   for (const id of [
     'unit-validators',
     'budget-enforcement',
-    'provider-and-credentials-isolation',
-    'unknown-json-and-cycles',
-    'duplicate-and-concurrency-recovery',
-    'runtime-absent-and-quarantine'
+    'provider-and-credentials-isolation'
   ]) {
-    await mark(attempt, id, isSuccessfulProcess(nodeTests), { command: 'new-node-tests' })
+    await mark(attempt, id, isSuccessfulProcess(nodeTests), {
+      command: 'new-node-tests',
+      files: NODE_TESTS
+    })
   }
 
   const vitest = await run(
@@ -134,16 +142,30 @@ export async function runDeterministic({
     { timeoutMs: 900_000 }
   )
   await mark(attempt, 'approval-content-admission', isSuccessfulProcess(vitest), {
-    command: 'focused-mentu-ui-vitest'
+    command: 'focused-mentu-ui-vitest',
+    files: [
+      'src/main/mentu/mentu-session-execution.test.ts',
+      'src/shared/mentu-session-approval.test.ts'
+    ]
+  })
+  await mark(attempt, 'unknown-json-and-cycles', isSuccessfulProcess(vitest), {
+    command: 'focused-mentu-ui-vitest',
+    files: ['src/shared/mentu-recipe-contract.test.ts', 'src/main/mentu/mentu-runtime.test.ts']
   })
   await mark(attempt, 'duplicate-and-concurrency-recovery', isSuccessfulProcess(vitest), {
-    command: 'focused-mentu-ui-vitest'
+    command: 'focused-mentu-ui-vitest',
+    files: ['src/main/mentu/mentu-session-execution.test.ts']
   })
   await mark(attempt, 'runtime-absent-and-quarantine', isSuccessfulProcess(vitest), {
-    command: 'focused-mentu-ui-vitest'
+    command: 'focused-mentu-ui-vitest',
+    files: ['src/main/mentu/mentu-runtime.test.ts']
   })
   await mark(attempt, 'remote-disconnect-and-status-vocabulary', isSuccessfulProcess(vitest), {
-    command: 'focused-mentu-ui-vitest'
+    command: 'focused-mentu-ui-vitest',
+    files: [
+      'src/main/mentu/mentu-session-execution.test.ts',
+      'src/renderer/src/components/mentu/mentu-evidence-restore.test.tsx'
+    ]
   })
   await mark(attempt, 'focused-ui-tests', isSuccessfulProcess(vitest), {
     command: 'focused-mentu-ui-vitest'
@@ -162,9 +184,38 @@ export async function runDeterministic({
     }
   )
 
-  const build = await run('fresh-desktop-build', 'pnpm', ['run', 'build:desktop'], {
-    timeoutMs: 1_200_000
-  })
+  // Compile the real product without build:cli's global developer-link installer.
+  const buildCommands = [
+    ['desktop-relay', ['config/scripts/build-relay.mjs']],
+    ['fresh-desktop-build', ['config/scripts/run-electron-vite-build.mjs', '--mode', 'e2e']],
+    [
+      'desktop-cli',
+      [
+        'node_modules/typescript/bin/tsc',
+        '-p',
+        'config/tsconfig.cli.json',
+        '--outDir',
+        'out',
+        '--composite',
+        'false',
+        '--incremental',
+        'false'
+      ]
+    ],
+    [
+      'desktop-cli-verification',
+      ['config/scripts/verify-cli-bin.mjs', '--fix-executable', '--fix-package-json']
+    ],
+    ['desktop-native-runtime', ['config/scripts/ensure-native-runtime.mjs', '--runtime=electron']]
+  ]
+  let buildPassed = true
+  for (const [label, args] of buildCommands) {
+    const result = await run(label, process.execPath, args, { timeoutMs: 1_200_000 })
+    if (!isSuccessfulProcess(result)) {
+      buildPassed = false
+      break
+    }
+  }
   const e2eResultPath = path.join(attempt.attemptRoot, 'e2e-result.json')
   let e2eScreenshotsRecorded = false
   const e2e = await run(
@@ -184,6 +235,7 @@ export async function runDeterministic({
       timeoutMs: 1_200_000,
       env: {
         ...childEnvironment,
+        SKIP_BUILD: '1',
         DROGON_MENTU_LIVE_E2E: undefined,
         DROGON_SESSION_MENTU_E2E_RESULT: e2eResultPath,
         DROGON_SESSION_MENTU_E2E_SCREENSHOT_DIR: path.join(attempt.attemptRoot, 'screenshots')
@@ -202,6 +254,9 @@ export async function runDeterministic({
     }
     for (const runId of result.actualRunIds ?? []) {
       attempt.manifest.actualRunIds.push(runId)
+    }
+    for (const [index, artifact] of (result.artifacts ?? []).entries()) {
+      await attempt.artifact(`electron-run-record-${index}`, artifact)
     }
     let screenshotsRecorded = Array.isArray(result.screenshots) && result.screenshots.length > 0
     for (const [index, screenshot] of (result.screenshots ?? []).entries()) {
@@ -235,13 +290,13 @@ export async function runDeterministic({
     .then((value) => JSON.parse(value))
     .catch(() => ({}))
   const cdpPassed =
-    isSuccessfulProcess(build) &&
+    buildPassed &&
     isSuccessfulProcess(e2e) &&
     e2eScreenshotsRecorded &&
     Array.isArray(e2eEvidence.screenshots) &&
     e2eEvidence.screenshots.length > 0
   await mark(attempt, 'desktop-build-and-electron-cdp', cdpPassed, {
-    build: isSuccessfulProcess(build),
+    build: buildPassed,
     e2e: isSuccessfulProcess(e2e)
   })
   for (const id of [

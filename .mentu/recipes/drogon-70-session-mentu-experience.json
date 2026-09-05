@@ -70,7 +70,10 @@
         "src/renderer/src/web/web-preload-api-ui.test.ts",
         "src/renderer/src/web/web-ui-pairing-state.test-fixture.ts",
         ".mentu/reports/session-mentu-upstream.md",
-        ".mentu/reports/session-mentu-upstream.json"
+        ".mentu/reports/session-mentu-upstream.json",
+        "src/main/persistence/applying-settings/ui-selection-normalization.ts",
+        "src/main/persistence-right-sidebar-tab.test.ts",
+        "src/main/persistence-ui-state.test.ts"
       ],
       "verify": {
         "commands": [
@@ -107,7 +110,10 @@
           "src/renderer/src/web/web-preload-api-ui.test.ts",
           "src/renderer/src/web/web-ui-pairing-state.test-fixture.ts",
           ".mentu/reports/session-mentu-upstream.md",
-          ".mentu/reports/session-mentu-upstream.json"
+          ".mentu/reports/session-mentu-upstream.json",
+          "src/main/persistence/applying-settings/ui-selection-normalization.ts",
+          "src/main/persistence-right-sidebar-tab.test.ts",
+          "src/main/persistence-ui-state.test.ts"
         ]
       },
       "timeout": 7200,
@@ -186,7 +192,10 @@
         "config/scripts/drogon-spark-mentu-comparison/",
         "tests/fixtures/drogon-spark-mentu-comparison/",
         "tests/fixtures/drogon-review-events/",
-        ".mentu/reports/spark-mentu-comparison/"
+        ".mentu/reports/spark-mentu-comparison/",
+        "src/main/persistence/applying-settings/ui-selection-normalization.ts",
+        "src/main/persistence-right-sidebar-tab.test.ts",
+        "src/main/persistence-ui-state.test.ts"
       ],
       "verify": {
         "commands": [
@@ -219,7 +228,10 @@
           "config/scripts/drogon-spark-mentu-comparison/",
           "tests/fixtures/drogon-spark-mentu-comparison/",
           "tests/fixtures/drogon-review-events/",
-          ".mentu/reports/spark-mentu-comparison/"
+          ".mentu/reports/spark-mentu-comparison/",
+          "src/main/persistence/applying-settings/ui-selection-normalization.ts",
+          "src/main/persistence-right-sidebar-tab.test.ts",
+          "src/main/persistence-ui-state.test.ts"
         ]
       },
       "timeout": 7200,
@@ -266,14 +278,24 @@
       "depends_on": ["verify-live-pi-spark-journey"],
       "prompt_file": "drogon/73-session-mentu-evidence.md",
       "completion_keyword": "DROGON_SESSION_MENTU_EVIDENCE_COMPLETE",
-      "expected_changes": [".mentu/reports/session-mentu-readiness.md"],
+      "expected_changes": [
+        ".mentu/reports/session-mentu-readiness.md",
+        ".mentu/reports/session-mentu/verify-deterministic/",
+        ".mentu/reports/session-mentu/verify-live/",
+        ".mentu/reports/session-mentu/verify-report/"
+      ],
       "verify": {
         "commands": [
           "node -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'",
           "node config/scripts/drogon-mentu-session-validation.mjs verify-all",
           "node config/scripts/drogon-mentu-session-validation.mjs verify-report"
         ],
-        "git_clean_outside": [".mentu/reports/session-mentu-readiness.md"]
+        "git_clean_outside": [
+          ".mentu/reports/session-mentu-readiness.md",
+          ".mentu/reports/session-mentu/verify-deterministic/",
+          ".mentu/reports/session-mentu/verify-live/",
+          ".mentu/reports/session-mentu/verify-report/"
+        ]
       },
       "timeout": 7200,
       "max_retries": 0,
@@ -287,8 +309,17 @@
       "timeout": 180,
       "max_retries": 0,
       "verify": {
-        "git_clean_outside": []
-      }
+        "git_clean_outside": [
+          ".mentu/reports/session-mentu/verify-deterministic/",
+          ".mentu/reports/session-mentu/verify-live/",
+          ".mentu/reports/session-mentu/verify-report/"
+        ]
+      },
+      "expected_changes": [
+        ".mentu/reports/session-mentu/verify-deterministic/",
+        ".mentu/reports/session-mentu/verify-live/",
+        ".mentu/reports/session-mentu/verify-report/"
+      ]
     },
     {
       "label": "compare-with-and-without-mentu",
