@@ -80,3 +80,28 @@ The user must handle any macOS Keychain authorization directly; the agent must
 not disable encryption or change Keychain access rules to make a test pass.
 After that, resume packaged rendering and Mentu UI checks using a short isolated
 profile. The development acceptance must not be relabeled as installed-app proof.
+
+## Follow-up isolation check, without launching the blocked app
+
+A native Node socket probe reproduced `listen EINVAL` at a new, private socket
+name in the original 112-byte temporary path. The same operation passed at a
+new 59-byte path under `/private/tmp/drogon-pkg-qa.cfJfWs/socket-probe/` and
+closed normally. No existing socket was replaced. This isolates the secondary
+failure to the test's long path; it is not a successful packaged-daemon or
+renderer test, and it does not resolve the separate Keychain wait.
+
+The prepared follow-up probe is
+`/tmp/drogon-pkg-qa.cfJfWs/inspect-installed-preview.mjs`, preserved alongside
+the original evidence as `follow-up-inspect-installed-preview.mjs`. It uses
+the installed app, creates a fresh short profile, verifies the actual profile
+and packaged identity, and reuses the repository's bounded Electron shutdown
+and owned-daemon cleanup. It records failure before cleanup, so a timeout does
+not disappear behind a hanging close. It does not inject a renderer store.
+
+Its syntax/import/runtime self-check passed without launching Electron. Its
+handoff guard was also tested: without `DROGON_PREVIEW_KEYCHAIN_HANDLED=yes`,
+it exits 1 before launch. Supply that workflow flag only after the user has
+handled the OS handoff; it is not proof of permission and never bypasses the
+Keychain. The real renderer check has not been rerun. Zero new inference,
+Keychain operations, global configuration writes, or app launches occurred in
+this follow-up. Orca remained running; the preview was not running at recheck.
