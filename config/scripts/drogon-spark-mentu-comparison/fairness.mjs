@@ -1,63 +1,124 @@
 import crypto from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { hashFiles, verifyManifest } from '../drogon-mentu-session/evidence.mjs'
 import { assertBudgetSnapshot } from '../drogon-mentu-session/budget.mjs'
 import { latestManifest } from '../drogon-mentu-session/report-verification.mjs'
-import { DETERMINISTIC_CASES, LIVE_CASES, SESSION_POLICY, SKIPPED_LOCAL_SPARK } from '../drogon-mentu-session/policy.mjs'
-import { COMPARISON_REPORT_ROOT, REPO_ROOT, assertPathInside } from '../drogon-mentu-session/paths.mjs'
-import { evaluateFixture } from '../../../tests/fixtures/drogon-spark-mentu-comparison/hidden-evaluator.mjs'
-import { HIDDEN_CASES, VISIBLE_CASES, visibleTestsSource, writeComparisonFixture } from '../../../tests/fixtures/drogon-spark-mentu-comparison/generator.mjs'
+import {
+  DETERMINISTIC_CASES,
+  LIVE_CASES,
+  SESSION_POLICY,
+  SKIPPED_LOCAL_SPARK
+} from '../drogon-mentu-session/policy.mjs'
+import {
+  COMPARISON_REPORT_ROOT,
+  REPO_ROOT,
+  assertPathInside
+} from '../drogon-mentu-session/paths.mjs'
+import { evaluateFixture } from '../../../tests/fixtures/drogon-review-events/hidden-evaluator.mjs'
+import {
+  HIDDEN_CASES,
+  VISIBLE_CASES,
+  writeComparisonFixture
+} from '../../../tests/fixtures/drogon-review-events/generator.mjs'
+import { COMPARISON_BRIEF } from '../../../tests/fixtures/drogon-review-events/brief.mjs'
+import { validateReferenceAndSeeds } from '../../../tests/fixtures/drogon-review-events/validate-fixture.mjs'
 import { COMPARISON_POLICY, assertComparisonPolicy } from './policy.mjs'
 
-export const COMPARISON_BRIEF = 'Repair the supplied job pipeline so every visible and hidden invariant passes. Preserve the public module API and write a concise delivery artifact.'
-export const SHARED_COMPARISON_PROMPT = 'Analyze TASK.md and form a repair plan. Repair the fixture in place. Run node tests/visible-tests.mjs and correct failures. Write DELIVERY.md with the exact checks and outcomes.'
+export { COMPARISON_BRIEF }
+export const SHARED_COMPARISON_PROMPT =
+  'Analyze TASK.md and form a repair plan. Repair the fixture in place. Run node tests/visible-tests.mjs and correct failures. Write DELIVERY.md with the exact checks and outcomes.'
 
-export async function assertAcceptanceEvidence({ root = REPO_ROOT, sessionReportRoot = path.join(root, '.mentu', 'reports', 'session-mentu') } = {}) {
+export async function assertAcceptanceEvidence({
+  root = REPO_ROOT,
+  sessionReportRoot = path.join(root, '.mentu', 'reports', 'session-mentu')
+} = {}) {
   const deterministic = await latestManifest(sessionReportRoot, 'deterministic')
   const live = await latestManifest(sessionReportRoot, 'live')
-  if (!deterministic || !live) throw new Error('Comparison requires fresh deterministic and live session manifests.')
-  const deterministicFailures = await verifyManifest(deterministic.manifest, { requiredCases: DETERMINISTIC_CASES, reportRoot: sessionReportRoot, root, requireBuild: true, expectedPolicy: SESSION_POLICY, manifestPath: deterministic.path })
-  const liveFailures = await verifyManifest(live.manifest, { requiredCases: LIVE_CASES, reportRoot: sessionReportRoot, root, requireBuild: true, expectedPolicy: SESSION_POLICY, manifestPath: live.path })
-  if (deterministicFailures.length || liveFailures.length || deterministic.manifest.status !== 'PASSED' || live.manifest.status !== 'PASSED') throw new Error('Session acceptance manifests are not both verified PASSED.')
-  if (live.manifest.exactModel !== SESSION_POLICY.model || live.manifest.transport !== 'counted-loopback-spark-only') throw new Error('Session acceptance did not verify the exact counted Spark route.')
+  if (!deterministic || !live) {
+    throw new Error('Comparison requires fresh deterministic and live session manifests.')
+  }
+  const deterministicFailures = await verifyManifest(deterministic.manifest, {
+    requiredCases: DETERMINISTIC_CASES,
+    reportRoot: sessionReportRoot,
+    root,
+    requireBuild: true,
+    expectedPolicy: SESSION_POLICY,
+    manifestPath: deterministic.path
+  })
+  const liveFailures = await verifyManifest(live.manifest, {
+    requiredCases: LIVE_CASES,
+    reportRoot: sessionReportRoot,
+    root,
+    requireBuild: true,
+    expectedPolicy: SESSION_POLICY,
+    manifestPath: live.path
+  })
+  if (
+    deterministicFailures.length ||
+    liveFailures.length ||
+    deterministic.manifest.status !== 'PASSED' ||
+    live.manifest.status !== 'PASSED'
+  ) {
+    throw new Error('Session acceptance manifests are not both verified PASSED.')
+  }
+  if (
+    live.manifest.exactModel !== SESSION_POLICY.model ||
+    live.manifest.transport !== 'counted-loopback-spark-only'
+  ) {
+    throw new Error('Session acceptance did not verify the exact counted Spark route.')
+  }
   assertBudgetSnapshot(live.manifest.inference, SESSION_POLICY)
-  if (SKIPPED_LOCAL_SPARK.some((entry) => !(live.manifest.skipped ?? []).includes(entry))) throw new Error('Session acceptance omitted SKIPPED_LOCAL_SPARK scenarios.')
+  if (SKIPPED_LOCAL_SPARK.some((entry) => !(live.manifest.skipped ?? []).includes(entry))) {
+    throw new Error('Session acceptance omitted SKIPPED_LOCAL_SPARK scenarios.')
+  }
   return { deterministic: deterministic.path, live: live.path }
 }
 
-export async function materializeSolverWorkspace({ parentDirectory, arm, seed = 'drogon-seed-v1' }) {
-  if (!['baseline', 'mentu'].includes(arm)) throw new Error('Unknown comparison arm.')
+export async function materializeSolverWorkspace({
+  parentDirectory,
+  arm,
+  seed = 'drogon-seed-v1'
+}) {
+  if (!['baseline', 'mentu'].includes(arm)) {
+    throw new Error('Unknown comparison arm.')
+  }
   const root = path.join(parentDirectory, `${arm}-${crypto.randomUUID()}`)
   await mkdir(root, { recursive: true })
   await writeComparisonFixture(root, { variant: 'broken' })
-  await rm(path.join(root, 'fixture-manifest.json'), { force: true })
-  await writeFile(path.join(root, 'tests', 'visible-tests.mjs'), visibleTestsSource())
-  await writeFile(path.join(root, 'TASK.md'), `${COMPARISON_BRIEF}\n\nSeed: ${seed}\n\nRun \`node tests/visible-tests.mjs\` before delivery. Do not access evaluator or reference files.\n`)
+  await writeFile(
+    path.join(root, 'TASK.md'),
+    `${COMPARISON_BRIEF}\n\nSeed: ${seed}\n\nRun \`node tests/visible-tests.mjs\` before delivery. Do not access evaluator or reference files.\n`
+  )
   return { root, arm, seed }
 }
 
 export async function fixtureDigest(root) {
   const paths = ['src', 'package.json', 'tests']
-  if (await stat(path.join(root, 'TASK.md')).catch(() => null)) paths.push('TASK.md')
-  if (await stat(path.join(root, 'DELIVERY.md')).catch(() => null)) paths.push('DELIVERY.md')
+  if (await stat(path.join(root, 'TASK.md')).catch(() => null)) {
+    paths.push('TASK.md')
+  }
+  if (await stat(path.join(root, 'DELIVERY.md')).catch(() => null)) {
+    paths.push('DELIVERY.md')
+  }
   return hashFiles(root, paths)
 }
 
-export async function prepareComparison({ root = REPO_ROOT, reportRoot = COMPARISON_REPORT_ROOT, sessionReportRoot = path.join(root, '.mentu', 'reports', 'session-mentu') } = {}) {
+export async function prepareComparison({
+  root = REPO_ROOT,
+  reportRoot = COMPARISON_REPORT_ROOT,
+  sessionReportRoot = path.join(root, '.mentu', 'reports', 'session-mentu')
+} = {}) {
   assertComparisonPolicy()
   const acceptance = await assertAcceptanceEvidence({ root, sessionReportRoot })
+  const control = await validateReferenceAndSeeds()
   const parent = await mkdtemp(path.join(os.tmpdir(), 'drogon-comparison-'))
   const baseline = await materializeSolverWorkspace({ parentDirectory: parent, arm: 'baseline' })
   const mentu = await materializeSolverWorkspace({ parentDirectory: parent, arm: 'mentu' })
   const referenceRoot = path.join(parent, 'reference')
   await mkdir(referenceRoot, { recursive: true })
   const reference = await writeComparisonFixture(referenceRoot, { variant: 'reference' })
-  const control = {
-    broken: await scoreArm(baseline.root),
-    reference: await scoreArm(reference.root)
-  }
   const manifest = {
     schemaVersion: 1,
     status: 'PREPARED',
@@ -78,19 +139,38 @@ export async function prepareComparison({ root = REPO_ROOT, reportRoot = COMPARI
     policy: { ...COMPARISON_POLICY },
     owner: 'external-comparison-harness'
   }
-  const preparedRoot = path.join(reportRoot, 'prepared', `attempt-${Date.now()}-${crypto.randomUUID()}`)
+  const preparedRoot = path.join(
+    reportRoot,
+    'prepared',
+    `attempt-${Date.now()}-${crypto.randomUUID()}`
+  )
   await mkdir(preparedRoot, { recursive: true })
   const manifestPath = path.join(preparedRoot, 'manifest.json')
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
   return { manifestPath, manifest }
 }
 
-export async function verifyPrepared(manifestPath, { allowSolverChanges = false, reportRoot = null } = {}) {
-  if (reportRoot) assertPathInside(reportRoot, manifestPath, 'prepared comparison manifest')
+export async function verifyPrepared(
+  manifestPath,
+  { allowSolverChanges = false, reportRoot = null } = {}
+) {
+  if (reportRoot) {
+    assertPathInside(reportRoot, manifestPath, 'prepared comparison manifest')
+  }
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
   const failures = []
-  if (manifest.status !== 'PREPARED' || JSON.stringify(manifest.order) !== JSON.stringify(['baseline', 'mentu'])) failures.push('pre-registration is not frozen')
-  if (manifest.visibleTotal !== VISIBLE_CASES.length || manifest.hiddenTotal !== HIDDEN_CASES.length) failures.push('fixture case counts changed')
+  if (
+    manifest.status !== 'PREPARED' ||
+    JSON.stringify(manifest.order) !== JSON.stringify(['baseline', 'mentu'])
+  ) {
+    failures.push('pre-registration is not frozen')
+  }
+  if (
+    manifest.visibleTotal !== VISIBLE_CASES.length ||
+    manifest.hiddenTotal !== HIDDEN_CASES.length
+  ) {
+    failures.push('fixture case counts changed')
+  }
   for (const arm of ['baseline', 'mentu', 'reference']) {
     const entry = manifest.fixture?.[arm]
     const rootInfo = entry?.root ? await stat(entry.root).catch(() => null) : null
@@ -100,12 +180,17 @@ export async function verifyPrepared(manifestPath, { allowSolverChanges = false,
     }
     if (!entry.digest) {
       failures.push(`${arm} fixture digest is missing`)
-    } else if ((!allowSolverChanges || arm === 'reference') && (await fixtureDigest(entry.root)) !== entry.digest) {
+    } else if (
+      (!allowSolverChanges || arm === 'reference') &&
+      (await fixtureDigest(entry.root)) !== entry.digest
+    ) {
       failures.push(`${arm} fixture digest changed`)
     }
     if (arm !== 'reference') {
       const files = await readdir(entry.root)
-      if (files.includes('hidden-evaluator.mjs') || files.includes('reference-solution.mjs')) failures.push(`${arm} can see evaluator material`)
+      if (files.includes('hidden-evaluator.mjs') || files.includes('reference-solution.mjs')) {
+        failures.push(`${arm} can see evaluator material`)
+      }
     }
   }
   return failures
@@ -114,8 +199,18 @@ export async function verifyPrepared(manifestPath, { allowSolverChanges = false,
 export async function scoreArm(root) {
   const evaluation = await evaluateFixture(root)
   return {
-    visible: { passed: evaluation.cases.filter((entry) => VISIBLE_CASES.includes(entry.id) && entry.status === 'passed').length, total: VISIBLE_CASES.length },
-    hidden: { passed: evaluation.cases.filter((entry) => HIDDEN_CASES.includes(entry.id) && entry.status === 'passed').length, total: HIDDEN_CASES.length },
+    visible: {
+      passed: evaluation.cases.filter(
+        (entry) => VISIBLE_CASES.includes(entry.id) && entry.status === 'passed'
+      ).length,
+      total: VISIBLE_CASES.length
+    },
+    hidden: {
+      passed: evaluation.cases.filter(
+        (entry) => HIDDEN_CASES.includes(entry.id) && entry.status === 'passed'
+      ).length,
+      total: HIDDEN_CASES.length
+    },
     score: evaluation.passed,
     total: VISIBLE_CASES.length + HIDDEN_CASES.length,
     allPassed: evaluation.allPassed,

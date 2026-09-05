@@ -10,7 +10,9 @@ report and verify commands; domain-specific modules under
 config/scripts/drogon-spark-mentu-comparison/ and a no-network node:test suite
 config/scripts/drogon-spark-mentu-comparison.test.mjs. Put deterministic fixture
 generation, seed defects, hidden evaluator and reference solution under
-tests/fixtures/drogon-spark-mentu-comparison/. They must never be exposed to a
+tests/fixtures/drogon-review-events/. Reuse its independently validated 10-defect
+review-event processor, 12 visible cases, 32 hidden cases and sandboxed evaluator;
+do not substitute a generic pipeline fixture. They must never be exposed to a
 solver together: materialize only the broken fixture and visible tests in each
 solver workspace. Do not use the real project as the repair task.
 

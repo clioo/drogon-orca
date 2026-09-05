@@ -57,18 +57,36 @@ catalog requests to the configured Tailscale Spark endpoint. Both returned HTTP
 inference attempts were **0**. This proves current reachability and routing, not
 successful Pi inference or completed product acceptance.
 
+## Fixture adoption and boundary checkpoint
+
+The comparison now materializes the approved review-event processor and scores
+it with the isolated evaluator. Preparation independently checks the reference,
+the fully broken fixture and each of the ten seeded defects. The comparison's
+candidate-write probe confirms that scoring cannot modify coordinator files.
+The four superseded generic-pipeline fixture files were removed; they remain
+recoverable in commit `56282a2c8`.
+
+The combined comparison, fixture and independent audit suites passed **42/42**
+using the pinned bundled Node executable. A first invocation using Homebrew
+Node 26 failed because its dynamic library is outside the evaluator sandbox;
+that infrastructure failure was not treated as a model score or worked around
+by expanding solver permissions. Use the bundled runtime for this experiment.
+
+The preparation recipe now declares the actual new tests/fixture paths and
+checks their permanent suites. The pinned runner's `check` passes and strict
+`doctor` scores **100, no findings**. This contract correction does not change
+the historical failed attempt into success; a bounded truthful retry is pending.
+
 ## Remaining before live acceptance
 
-1. Replace the old comparison fixture/evaluator wiring with the independently
-   validated review-event fixture and its isolated evaluator. The old evaluator's
-   unsafe coordinator-authority import remains a red independent audit case.
+1. Finish matched-pilot preregistration, randomized frozen order and shared
+   counted transport. Fixture adoption alone is not experimental readiness.
 2. Complete actual Pi isolation/tool-event evidence, admission-safe E2E seeding
    and case-by-case evidence verification. A marker or successful process exit
    does not prove a read tool was used or that a specific UI assertion happened.
 3. Reuse the permanent real recovery journey in full acceptance; remove the
    draft's grep-only hard-failure assumption and outdated success labels.
-4. Correct the preparation recipe's real write boundary, validate with the
-   official check/strict doctor, and perform a bounded truthful retry. Do not
+4. Perform a bounded truthful preparation retry after the remaining repairs. Do not
    restart an unrestricted author loop merely to obtain a green preparation step.
 5. Run full deterministic acceptance, then real Pi/Spark acceptance, then the
    preregistered matched pilot. Preserve equal approved external controls, exact
