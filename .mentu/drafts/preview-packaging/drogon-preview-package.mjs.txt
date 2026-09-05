@@ -1,0 +1,370 @@
+// INCOMPLETE HANDOFF DRAFT: restore imports/paths and resolve HANDOFF-20260905.md gates before use.
+// Packages a non-installing "Drogon Mentu Preview" build from this primary
+// checkout for coordinator-supervised install + QA. Reuses the repo's real
+// packaging hooks verbatim (electron-builder.config.cjs, the preview marker,
+// and the pinned Mentu runtime provisioning helpers) instead of reimplementing
+// them; this module only adds the sequencing, output isolation, and receipt
+// validation those hooks do not already provide. It never installs, publishes,
+// notarizes, or registers a protocol/CLI — that is Main's job once this
+// staging .app + receipt are reviewed.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import process from 'node:process'
+import { pathToFileURL } from 'node:url'
+
+import { createAttempt, sha256File, sourceTreeDigest } from './drogon-mentu-session/evidence.mjs'
+import { gitHead } from './drogon-mentu-session/evidence-source-revision.mjs'
+import { EXPECTED_APP_NAME } from './installed-mentu-build-fingerprint.mjs'
+import { REPO_ROOT } from './drogon-mentu-session/paths.mjs'
+
+const require = createRequire(import.meta.url)
+const { readMentuRuntimeLock } = require('./mentu-runtime-package.cjs')
+
+export const PREVIEW_APP_ID = 'com.clioo.drogon.mentu-preview'
+export const PREVIEW_PRODUCT_NAME = 'Drogon Mentu Preview'
+const LABEL_PATTERN = /^[0-9a-f]{7,40}$/
+
+// Why a required, explicit label rather than deriving one silently: the
+// output directory name and the packaged version string both embed it, so a
+// caller must state which source revision they intend to package instead of
+// this script guessing at "whatever HEAD happens to be" mid-run.
+export function assertValidLabel(label) {
+  if (typeof label !== 'string' || !LABEL_PATTERN.test(label)) {
+    throw new Error(`Preview build label must be a short/long git hex sha, got: ${label}`)
+  }
+  return label
+}
+
+export function buildPreviewVersion(baseVersion, label) {
+  assertValidLabel(label)
+  if (typeof baseVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(baseVersion)) {
+    throw new Error(`Unexpected base package.json version: ${baseVersion}`)
+  }
+  return `${baseVersion}-mentu-preview.${label}`
+}
+
+export function resolveOutputRoot(root, label) {
+  return path.join(root, 'dist', `mentu-preview-${assertValidLabel(label)}`)
+}
+
+// Why fail loudly instead of picking a fresh suffix: a stale output directory
+// from a previous attempt could contain partially-written or hand-edited
+// bytes; silently packaging alongside/over it would make the receipt's hashes
+// no longer provably describe only this run's output.
+export function assertNoOutputOverwrite(outputRoot) {
+  if (existsSync(outputRoot)) {
+    throw new Error(`Refusing to reuse an existing package output directory: ${outputRoot}`)
+  }
+}
+
+// Why compare the whole tracked-source digest, not just gitHead: an
+// uncommitted edit mid-build changes what gets packaged without moving HEAD,
+// and this run must fail rather than silently package a mix of two states.
+export function assertSourceUnchangedDuringBuild(before, after) {
+  if (before.gitHead !== after.gitHead) {
+    throw new Error(
+      `Source HEAD moved during packaging: started at ${before.gitHead}, now ${after.gitHead}`
+    )
+  }
+  if (before.treeDigest !== after.treeDigest) {
+    throw new Error('Tracked source changed during packaging (treeDigest drift).')
+  }
+}
+
+export function assertPreviewMarkerPresent(resourcesDir) {
+  const markerPath = path.join(resourcesDir, 'orca-local-preview.json')
+  if (!existsSync(markerPath)) {
+    throw new Error(
+      `Missing local-preview marker at ${markerPath}; packaging did not run with ORCA_LOCAL_PREVIEW_BUILD=1`
+    )
+  }
+  const marker = JSON.parse(readFileSync(markerPath, 'utf8'))
+  if (marker.isLocalPreview !== true) {
+    throw new Error(`Local-preview marker at ${markerPath} does not assert isLocalPreview: true`)
+  }
+  return marker
+}
+
+// Why this exact env shape: mirrors the historical reference attempt
+// (.mentu/reports/session-mentu/package/attempt-20260905-722e4d7aee4d/build-preview.mjs,
+// read for reference only, never executed) so the packaged bundle stays a
+// local dir target with no publish/notarization/dev-channel identity, but
+// scoped to this primary checkout instead of a separate packaging clone.
+export function buildPackageEnv(baseEnv) {
+  const env = {
+    ...baseEnv,
+    ORCA_LOCAL_PREVIEW_BUILD: '1',
+    CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+  }
+  for (const name of [
+    'ORCA_E2E',
+    'ORCA_E2E_USER_DATA_DIR',
+    'ORCA_MAC_RELEASE',
+    'ORCA_MAC_HOURLY',
+    'ORCA_MAC_DAILY',
+    'ORCA_MAC_ADHOC',
+    'ORCA_WIN_HOURLY',
+    'ORCA_WIN_DAILY',
+    'ORCA_WIN_ADHOC',
+    'CSC_NAME',
+    'CSC_LINK',
+    'CSC_KEY_PASSWORD'
+  ]) {
+    delete env[name]
+  }
+  return env
+}
+
+// Why a generated one-shot `node -e` script rather than a checked-in variant
+// config file: electron-builder's programmatic API takes a config object, and
+// the base config (config/electron-builder.config.cjs) is explicitly
+// off-limits to edit. This overrides only what a non-publishing, non-release,
+// dir-target preview build needs (appId/productName/output/no publish/no
+// protocols/no fileAssociations/ad-hoc identity) and reuses every hook
+// (afterPack, afterSign, mac.signIgnore, etc.) unmodified.
+export function buildPackagerInvocation({ outputRoot, appId, productName, version }) {
+  const script = `
+const {build, Platform, Arch}=require('electron-builder');
+const config=require('./config/electron-builder.config.cjs');
+config.productName=${JSON.stringify(productName)};
+config.appId=${JSON.stringify(appId)};
+config.protocols=[];
+config.publish=null;
+config.directories={...config.directories,output:${JSON.stringify(outputRoot)}};
+config.mac={...config.mac,identity:'-',fileAssociations:[]};
+config.extraMetadata={...config.extraMetadata,version:${JSON.stringify(version)}};
+build({targets:Platform.MAC.createTarget('dir',Arch.arm64),config,publish:'never'}).catch(error=>{console.error(error);process.exitCode=1;});
+`
+  return { command: process.execPath, args: ['-e', script] }
+}
+
+function runStep(label, command, args, { cwd, env, logDir, receipts }) {
+  return new Promise((resolve, reject) => {
+    const logPath = path.join(logDir, `${label}.log`)
+    const log = createWriteStream(logPath, { flags: 'wx', mode: 0o600 })
+    const startedAt = new Date().toISOString()
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    })
+    child.stdout.pipe(log, { end: false })
+    child.stderr.pipe(log, { end: false })
+    child.once('error', reject)
+    child.once('close', (exitCode) => {
+      log.end(() => {
+        receipts.push({
+          label,
+          command,
+          args,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          exitCode,
+          logPath
+        })
+        if (exitCode !== 0) {
+          reject(new Error(`${label} failed with exit code ${exitCode}: see ${logPath}`))
+          return
+        }
+        resolve()
+      })
+    })
+  })
+}
+
+const BUILD_STEPS = [
+  { label: 'typecheck', command: 'pnpm', args: ['tc'] },
+  { label: 'relay', command: 'pnpm', args: ['run', 'build:relay'] },
+  {
+    label: 'cli',
+    command: 'pnpm',
+    args: [
+      'exec',
+      'tsc',
+      '-p',
+      'config/tsconfig.cli.json',
+      '--outDir',
+      'out',
+      '--composite',
+      'false',
+      '--incremental',
+      'false'
+    ]
+  },
+  {
+    label: 'cli-layout',
+    command: process.execPath,
+    args: ['config/scripts/verify-cli-bin.mjs', '--fix-executable', '--fix-package-json']
+  },
+  { label: 'desktop', command: 'pnpm', args: ['run', 'build:electron-vite'] },
+  {
+    label: 'skills-cli',
+    command: 'pnpm',
+    args: ['run', 'verify:built-skills-cli']
+  },
+  { label: 'web', command: 'pnpm', args: ['run', 'build:web-from-renderer'] },
+  {
+    label: 'computer-helper',
+    command: process.execPath,
+    args: ['config/scripts/build-computer-macos.mjs']
+  },
+  {
+    label: 'keyboard-helper',
+    command: process.execPath,
+    args: ['config/scripts/build-keyboard-layout-macos.mjs', '--single-arch']
+  },
+  {
+    label: 'notification-helper',
+    command: process.execPath,
+    args: [
+      'config/scripts/build-notification-status-macos.mjs',
+      '--single-arch',
+      '--bundle-id',
+      PREVIEW_APP_ID
+    ]
+  },
+  {
+    label: 'native-runtime',
+    command: 'pnpm',
+    args: ['run', 'ensure:electron-runtime']
+  }
+]
+
+// Why exported rather than only run from main: a test can assert the step
+// list's shape (labels, exact commands) without spawning any of them.
+export { BUILD_STEPS }
+
+export async function packagePreview({ label, root = REPO_ROOT }) {
+  assert.equal(process.platform, 'darwin', 'Preview packaging is only validated on macOS arm64.')
+  assert.equal(process.arch, 'arm64', 'Preview packaging is only validated on macOS arm64.')
+  assertValidLabel(label)
+  const lock = readMentuRuntimeLock(root)
+
+  const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
+  const version = buildPreviewVersion(packageJson.version, label)
+  const outputRoot = resolveOutputRoot(root, label)
+  assertNoOutputOverwrite(outputRoot)
+
+  const attempt = await createAttempt({
+    phase: 'package',
+    root,
+    commandLine: ['node', 'config/scripts/drogon-preview-package.mjs', label],
+    transport: 'none',
+    skipped: ['publish', 'notarize', 'protocol-registration', 'cli-installer']
+  })
+  mkdirSync(attempt.attemptRoot, { recursive: true })
+
+  const before = {
+    gitHead: await gitHead(root),
+    treeDigest: await sourceTreeDigest(root)
+  }
+  const env = buildPackageEnv(process.env)
+  const receipts = []
+  for (const step of BUILD_STEPS) {
+    await runStep(step.label, step.command, step.args, {
+      cwd: root,
+      env,
+      logDir: attempt.attemptRoot,
+      receipts
+    })
+    await attempt.command({
+      command: [step.command, ...step.args],
+      exitCode: 0
+    })
+  }
+  const packager = buildPackagerInvocation({
+    outputRoot,
+    appId: PREVIEW_APP_ID,
+    productName: PREVIEW_PRODUCT_NAME,
+    version
+  })
+  await runStep('package', packager.command, packager.args, {
+    cwd: root,
+    env,
+    logDir: attempt.attemptRoot,
+    receipts
+  })
+  await attempt.command({
+    command: [packager.command, ...packager.args],
+    exitCode: 0
+  })
+
+  const after = {
+    gitHead: await gitHead(root),
+    treeDigest: await sourceTreeDigest(root)
+  }
+  assertSourceUnchangedDuringBuild(before, after)
+
+  const appPath = path.join(outputRoot, 'mac-arm64', `${PREVIEW_PRODUCT_NAME}.app`)
+  const resourcesDir = path.join(appPath, 'Contents', 'Resources')
+  const marker = assertPreviewMarkerPresent(resourcesDir)
+  const executablePath = path.join(appPath, 'Contents', 'MacOS', PREVIEW_PRODUCT_NAME)
+  const appAsarPath = path.join(resourcesDir, 'app.asar')
+  const runtimePath = path.join(
+    resourcesDir,
+    'mentu-runtime',
+    lock.revision,
+    'bin',
+    'mentu-recipes'
+  )
+  for (const [name, target] of [
+    ['executable', executablePath],
+    ['app.asar', appAsarPath],
+    ['runtime', runtimePath]
+  ]) {
+    if (!existsSync(target)) {
+      throw new Error(`Packaged output missing expected ${name} at ${target}`)
+    }
+  }
+
+  const receipt = {
+    schemaVersion: 1,
+    appId: PREVIEW_APP_ID,
+    // Why EXPECTED_APP_NAME (Electron's internal app.getName()) rather than
+    // PREVIEW_PRODUCT_NAME: this packaging script does not change the source
+    // that determines app.getName() at runtime, so the expectation this
+    // receipt hands to acceptance must stay the same identity the legacy
+    // pinned build already asserts — not the bundle/product display name.
+    appName: EXPECTED_APP_NAME,
+    productName: PREVIEW_PRODUCT_NAME,
+    appVersion: version,
+    appPath,
+    resourcesPath: resourcesDir,
+    runtimeRevision: lock.revision,
+    runtimeSha256: await sha256File(runtimePath),
+    appAsarSha256: await sha256File(appAsarPath),
+    executableSha256: await sha256File(executablePath),
+    source: before,
+    previewMarker: marker,
+    packagedAt: new Date().toISOString(),
+    receipts,
+    attemptRoot: attempt.attemptRoot
+  }
+  const receiptPath = path.join(attempt.attemptRoot, 'package-receipt.json')
+  writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, 'utf8')
+  await attempt.artifact('package-receipt', receiptPath)
+  await attempt.finalize('PASSED', {
+    buildPaths: [path.relative(root, receiptPath)]
+  })
+  return receipt
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const label = process.argv[2]
+  packagePreview({ label })
+    .then((receipt) => {
+      console.log(
+        JSON.stringify({
+          status: 'PACKAGED',
+          receiptPath: path.join(receipt.attemptRoot, 'package-receipt.json')
+        })
+      )
+    })
+    .catch((error) => {
+      console.error(error)
+      process.exitCode = 1
+    })
+}

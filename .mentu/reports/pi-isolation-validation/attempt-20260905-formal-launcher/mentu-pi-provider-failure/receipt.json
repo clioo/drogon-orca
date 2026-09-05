@@ -1,0 +1,243 @@
+{
+  "status": "passed",
+  "withMentu": true,
+  "providerFailure": true,
+  "actualPi": "0.84.1",
+  "inferenceRequests": 0,
+  "deterministicHttpRequests": 1,
+  "transport": {
+    "policy": {
+      "schemaVersion": 1,
+      "provider": "spark",
+      "model": "fixture-isolation",
+      "maxRequests": 5,
+      "maxConcurrent": 1,
+      "maxRetries": 0,
+      "maxOutputTokens": 2048,
+      "maxRequestInputBytes": 65536,
+      "maxCumulativeInputBytes": 1048576,
+      "deadlineMs": 30000,
+      "allowedInferencePath": "/v1/chat/completions",
+      "allowedModelPath": "/v1/models"
+    },
+    "startedAt": 1788600522778,
+    "active": 0,
+    "attempts": 1,
+    "forwardedAttempts": 0,
+    "unknownUsageAttempts": 1,
+    "usage": {
+      "known": false,
+      "promptTokens": null,
+      "completionTokens": null,
+      "totalTokens": null
+    },
+    "receipts": [
+      {
+        "attemptId": "826cb46e-aa1c-4ad5-877b-88b538e94e14",
+        "requestId": "826cb46e-aa1c-4ad5-877b-88b538e94e14",
+        "retryOf": null,
+        "provider": "spark",
+        "model": "fixture-isolation",
+        "targetUrl": "http://127.0.0.1/v1/chat/completions",
+        "inputBytes": 4156,
+        "maxOutputTokens": 256,
+        "status": "upstream-503",
+        "usage": {
+          "promptTokens": null,
+          "completionTokens": null,
+          "totalTokens": null,
+          "known": false
+        },
+        "admittedAt": 1788600524091,
+        "finishedAt": 1788600524098
+      }
+    ],
+    "journalPath": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/attempts.jsonl",
+    "upstreamEndpoint": "http://127.0.0.1:58538/v1",
+    "requestLog": [
+      {
+        "attemptId": "826cb46e-aa1c-4ad5-877b-88b538e94e14",
+        "status": "upstream-503",
+        "upstreamStatus": 503,
+        "upstreamEndpoint": "http://127.0.0.1:58538/v1/chat/completions",
+        "usageKnown": false,
+        "inputBytes": 4156,
+        "at": "2026-09-05T09:28:44.098Z"
+      }
+    ]
+  },
+  "process": {
+    "command": [
+      "/Users/carlos/Documents/Drogon-mentu-session/.mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes",
+      "run",
+      "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/solver/.mentu/recipes/isolation.json",
+      "--workspace",
+      "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/solver",
+      "--max-parallel",
+      "1",
+      "--plan-digest",
+      "4f90197f5ee7069fd24fbe3fc699671e4aa1810dedc294cfdf4a24519804e0ed",
+      "--request-key",
+      "fixture-isolation"
+    ],
+    "cwd": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/solver",
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 1027,
+    "stdout": "░░░░░░░░░░░░░░░░░░░░   0% 0/1 steps\n⏵ 1/1    exercise                spark            0s  running\n✗ 1/1    exercise                spark            0s  failed · exit 1\n\n✗ isolation · 1 step(s) · failed\nRun record: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/solver/.mentu/runs/run_081D22885C1A4042BCDFFDEC9A088F5B/run.json\n",
+    "stderr": "mentu-recipes: Recipe failed\n",
+    "stdoutTruncated": false,
+    "stderrTruncated": false
+  },
+  "run": {
+    "baseline_file": "baseline.json",
+    "cloud_mode": "local-only",
+    "ended_at": "2026-09-05T09:28:44Z",
+    "events_file": "events.jsonl",
+    "hooks": [],
+    "outcome": "failed",
+    "recipe_name": "isolation",
+    "recipe_ref": "/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/solver/.mentu/recipes/isolation.json",
+    "run_id": "run_081D22885C1A4042BCDFFDEC9A088F5B",
+    "started_at": "2026-09-05T09:28:43Z",
+    "state_file": "state.json",
+    "steps": [
+      {
+        "attempts": 1,
+        "backend": "spark",
+        "completion_method": "provider_complete",
+        "drift": {
+          "created_paths": [],
+          "expected_paths": [],
+          "ignored_run_state_paths": [],
+          "preexisting_paths": [],
+          "unexpected_paths": []
+        },
+        "duration_seconds": 0,
+        "error_file": "exercise.stderr",
+        "exit_code": 1,
+        "hooks": [],
+        "label": "exercise",
+        "local_complete": false,
+        "model": "fixture-isolation",
+        "outcome": "failed",
+        "output_file": "exercise.stdout",
+        "warnings": ["Completion policy was not satisfied"]
+      }
+    ]
+  },
+  "requests": [
+    {
+      "model": "fixture-isolation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an expert coding assistant operating inside pi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\n\nAvailable tools:\n- read: Read file contents\n- write: Create or overwrite files\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nIn addition to the tools above, you may have access to other custom tools depending on the project.\n\nGuidelines:\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- Use write only for new files or complete rewrites.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n\nPi documentation (read only when the user asks about pi itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), pi packages (docs/packages.md), environment variables (docs/environment-variables.md)\n- When working on pi topics, read the docs and examples, and follow .md cross-references before implementing\n- Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)\nCurrent working directory: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-mG85j7/solver"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<file name=\"/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/mentu-pi-B6024088-2A04-45D5-AAD0-B92B893F6C84/prompt.txt\">\nExecute the deterministic tool fixture.\n</file>\n"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 256,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": ["path", "content"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Bash command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            },
+            "strict": false
+          }
+        }
+      ]
+    }
+  ],
+  "invocations": [
+    {
+      "pid": 67409,
+      "ppid": 67405,
+      "kind": "version",
+      "profile": null,
+      "at": "2026-09-05T09:28:43.341Z"
+    },
+    {
+      "pid": 67411,
+      "ppid": 67405,
+      "kind": "agent",
+      "profile": "mentu-pi-B6024088-2A04-45D5-AAD0-B92B893F6C84",
+      "at": "2026-09-05T09:28:43.705Z"
+    }
+  ]
+}

@@ -48,6 +48,21 @@ function bot(id: string, displayName: string, responsibilityName: string): Drogo
 }
 
 describe('BotsPage', () => {
+  it.each([
+    { title: 'Reviewer', instructions: 'Review changes', expected: 'Reviewer' },
+    { title: null, instructions: 'Review changes', expected: 'Review changes' },
+    { title: null, instructions: '', expected: 'Ready for a purpose' }
+  ])(
+    'renders the Bot description fallback: $expected',
+    async ({ title, instructions, expected }) => {
+      const item = bot('description-bot', 'Watcher', 'Review duty')
+      item.displayIdentity.title = title
+      item.instructions = instructions
+      render(<BotsPage loadSnapshot={async () => ({ ...emptySnapshot, bots: [item] })} />)
+      expect(await screen.findByText(expected)).toBeTruthy()
+    }
+  )
+
   it('renders an actionable empty state', async () => {
     render(<BotsPage loadSnapshot={async () => emptySnapshot} />)
     await waitFor(() => expect(screen.getByText('No Bots yet')).toBeTruthy())

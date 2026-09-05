@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "status": "failed",
+  "checked_at": "2026-09-05T06:53:29.256Z",
+  "root": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-BWqcUj",
+  "node": "v24.19.0",
+  "pi_version": "0.84.1",
+  "profile_sha256": "fec506587b5f313136122ddfea3ac96dfac82cf32089ccf68d4ae1934f998002",
+  "process": {
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  "timedOut": false,
+  "mode": "mentu-pi-cancel",
+  "cancellationElapsed": 2028,
+  "supervisor_sandboxed": false,
+  "pi_sandboxed": true,
+  "cancellation_controller": "Drogon runProcess terminationBarrier",
+  "cancellationProcesses": [
+    {
+      "stage": "before-abort",
+      "rows": "39004 39000 39004 /Users/carlos/Documents/Drogon-mentu-session/.mentu/runtime/35656eb84639711fbfbfa739661c3cab63e1cb91/bin/mentu-recipes run isolation --workspace /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-BWqcUj/solver --max-parallel 1 --plan-digest 6ff55abafbeec19462ecc6682ae95d872deb496e64dcc0dd45c4eddc3e867488 --request-key isolation-proof\n39018 39004 39018 pi                     \n39019 39018 39019 /Users/carlos/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node -e const fs=require('fs');const marker=\"drogon-cancel-53b0c115-a6fb-4eae-a25b-0fcd6ec115a7\";fs.writeFileSync(\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-BWqcUj/solver/cancel-child.json\",JSON.stringify({pid:process.pid,ppid:process.ppid,marker}));setInterval(()=>{},1000);setTimeout(()=>process.exit(0),30000)\n"
+    },
+    {
+      "stage": "after-abort",
+      "rows": "39019 39018 39019 /Users/carlos/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node -e const fs=require('fs');const marker=\"drogon-cancel-53b0c115-a6fb-4eae-a25b-0fcd6ec115a7\";fs.writeFileSync(\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-BWqcUj/solver/cancel-child.json\",JSON.stringify({pid:process.pid,ppid:process.ppid,marker}));setInterval(()=>{},1000);setTimeout(()=>process.exit(0),30000)\n"
+    }
+  ],
+  "cleanupSignalSent": true,
+  "inference_requests": 0,
+  "local_fixture_requests": [
+    {
+      "index": 1,
+      "bytes": 4168,
+      "model": "fixture-isolation"
+    }
+  ],
+  "toolResults": [],
+  "failure": "AssertionError [ERR_ASSERTION]: Owned detached Bash tool child survived Pi cancellation",
+  "stderr": "",
+  "stdout_tail": "░░░░░░░░░░░░░░░░░░░░   0% 0/1 steps\n⏵ 1/1    exercise                fixture          0s  running\n",
+  "limitations": [
+    "macOS private/deprecated sandbox API, host-specific probe",
+    "Not a production sandbox or Spark/UI acceptance",
+    "External test transport, evaluator integrity, cancellation and full Mentu-arm isolation still require final harness tests"
+  ]
+}

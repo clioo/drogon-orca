@@ -10,6 +10,7 @@ import type {
   MentuRunRequest,
   MentuWorkspaceTarget
 } from '../../../../shared/mentu-recipe-contract'
+import type { MentuSessionExecutionRequest } from '../../../../shared/mentu-session-approval'
 import { MENTU_RPC_METHODS } from '../../../../shared/mentu-recipe-contract'
 import { mentuRuntime } from '../../../mentu/mentu-runtime'
 import { defineMethod, type RpcMethod } from '../core'
@@ -38,6 +39,29 @@ const RunRequest = RecipeReference.extend({
 })
 const ResumeRequest = z.object({ runId: z.string().min(1), workspace: WorkspaceTarget })
 const RetryStepRequest = ResumeRequest.extend({ stepLabel: z.string().min(1) })
+const SkillSnapshot = z.object({
+  label: z.string().min(1),
+  digest: z.string().min(1),
+  source: z.enum(['recipe', 'explicit'])
+})
+const ProfileSnapshot = z.object({
+  label: z.string().min(1),
+  digest: z.string().min(1),
+  skills: z.array(SkillSnapshot)
+})
+const SessionReviewRequest = RecipeReference.extend({
+  sessionId: z.string().min(1),
+  intent: z.enum(['run', 'resume', 'retry-step']),
+  runId: z.string().optional(),
+  stepLabel: z.string().optional(),
+  backend: z.string().optional(),
+  model: z.string().optional(),
+  cloud: z.boolean().optional(),
+  maxParallel: z.number().int().nonnegative().optional(),
+  vars: z.record(z.string(), z.string()).optional(),
+  profile: ProfileSnapshot.optional()
+})
+const SessionIdRequest = z.string().min(1)
 
 type WorkspaceTargetInput = z.infer<typeof WorkspaceTarget>
 
@@ -55,6 +79,15 @@ function referenceForThisRuntime(reference: z.infer<typeof RecipeReference>): Me
     ...reference,
     workspace: targetForThisRuntime(reference.workspace)
   } as MentuRecipeReference
+}
+
+function sessionRequestForThisRuntime(
+  request: z.infer<typeof SessionReviewRequest>
+): MentuSessionExecutionRequest {
+  return {
+    ...request,
+    workspace: targetForThisRuntime(request.workspace)
+  } as MentuSessionExecutionRequest
 }
 
 export const MENTU_METHODS: RpcMethod[] = [
@@ -128,5 +161,25 @@ export const MENTU_METHODS: RpcMethod[] = [
         ...request,
         workspace: targetForThisRuntime(request.workspace)
       } as MentuResumeRequest)
+  }),
+  defineMethod({
+    name: MENTU_RPC_METHODS.sessionReview,
+    params: SessionReviewRequest,
+    handler: (request) => mentuRuntime.reviewSession(sessionRequestForThisRuntime(request))
+  }),
+  defineMethod({
+    name: MENTU_RPC_METHODS.sessionApprove,
+    params: SessionIdRequest,
+    handler: (reviewId) => mentuRuntime.approveSession(reviewId)
+  }),
+  defineMethod({
+    name: MENTU_RPC_METHODS.sessionExecute,
+    params: SessionIdRequest,
+    handler: (approvalId) => mentuRuntime.executeSession(approvalId)
+  }),
+  defineMethod({
+    name: MENTU_RPC_METHODS.sessionCancel,
+    params: SessionIdRequest,
+    handler: (approvalId) => mentuRuntime.cancelSession(approvalId)
   })
 ]

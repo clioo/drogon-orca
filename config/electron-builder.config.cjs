@@ -19,6 +19,20 @@ const {
 } = require('./scripts/verify-packaged-node-pty-job-ownership.cjs')
 const { verifySkillsCliRuntime } = require('./scripts/verify-skills-cli-runtime.cjs')
 const { verifyStaticAppImagePackage } = require('./scripts/static-appimage-package-contract.cjs')
+const {
+  isLocalPreviewPackageBuild,
+  writeLocalPreviewMarker
+} = require('./scripts/local-preview-build-marker.cjs')
+const {
+  preparePackagedMentuRuntime,
+  readMentuRuntimeLock,
+  mentuRuntimeSignIgnore,
+  sourceRelativePath,
+  targetPlatform,
+  verifyMentuRuntimeSource,
+  verifyPackagedMentuRuntime,
+  resourceRelativePath
+} = require('./scripts/mentu-runtime-package.cjs')
 
 // Why: dev-channel builds must carry the *release* identity — same bundle id,
 // Developer ID signature, and notarization ticket — or Squirrel.Mac refuses to
@@ -103,6 +117,14 @@ const commonExtraResources = [
   skillFreshnessResources,
   emojiShortcodeDatasetResource
 ]
+const mentuRuntimeLock = readMentuRuntimeLock()
+// Why pinned: admitted Mentu execution must not fall through to a user's PATH or a
+// workspace-provided binary. The approved lock currently has only a macOS arm64
+// runtime; other targets fail closed in the runtime identity check.
+const pinnedMentuRuntimeResource = {
+  from: sourceRelativePath(mentuRuntimeLock),
+  to: resourceRelativePath(mentuRuntimeLock)
+}
 // Why: native speech addons must be real files outside app.asar; copy only the
 // package matching the artifact target instead of every optional variant.
 const macSpeechNativeResource = {
@@ -202,6 +224,10 @@ module.exports = {
     '!electron.vite.config.{js,ts,mjs,cjs}',
     '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,README.md}',
     '!{.env,.env.*,.npmrc,pnpm-lock.yaml}',
+    // Why: recipes, prompts, reports, run evidence, and test state are workspace
+    // inputs, never application resources. The approved runtime is copied separately
+    // below from this tree after its lock and digest are verified.
+    '!.mentu{,/**/*}',
     '!tsconfig.json',
     // Why: feature-wall media is copied via extraResources so runtime can read
     // it from process.resourcesPath; exclude the source copy from app.asar.
@@ -277,6 +303,11 @@ module.exports = {
       verifyStaticAppImagePackage(file, arch)
     }
   },
+  beforePack: async (context) => {
+    if (targetPlatform(mentuRuntimeLock, context.electronPlatformName, context.arch)) {
+      verifyMentuRuntimeSource({ lock: mentuRuntimeLock })
+    }
+  },
   afterPack: async (context) => {
     // Why: a Linux runner-image glibc bump silently shipped a node-pty pty.node
     // requiring GLIBC_2.34, crashing the app on startup on Ubuntu 20.04 (#9902).
@@ -300,9 +331,26 @@ module.exports = {
     if (!existsSync(resourcesDir)) {
       throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
     }
+    const mentuRuntimePackage = preparePackagedMentuRuntime({
+      resourcesDir,
+      platform: context.electronPlatformName,
+      arch: context.arch,
+      lock: mentuRuntimeLock
+    })
+    if (mentuRuntimePackage.status === 'unsupported') {
+      console.log(
+        `[mentu-runtime] admitted execution unavailable for ${context.electronPlatformName}-${String(context.arch)}; no runtime packaged`
+      )
+    }
     // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
     if (context.electronPlatformName === 'linux') {
       writeFileSync(join(resourcesDir, 'package-type'), 'AppImage')
+    }
+    // Why here (not gated by productName/appId): a preview build's updater isolation must not rely
+    // on the visible app name or bundle id, which a packaging script can freely override. This marker
+    // is the one immutable, explicit signal src/main/updater-local-preview-marker.ts trusts.
+    if (isLocalPreviewPackageBuild()) {
+      writeLocalPreviewMarker(resourcesDir)
     }
     if (context.electronPlatformName === 'darwin') {
       const architectureByEnum = { 1: 'x64', 3: 'arm64' }
@@ -388,6 +436,25 @@ module.exports = {
       )
     }
   },
+  afterSign: async (context) => {
+    const resourcesDir =
+      context.electronPlatformName === 'darwin'
+        ? join(
+            context.appOutDir,
+            `${context.packager.appInfo.productFilename}.app`,
+            'Contents',
+            'Resources'
+          )
+        : join(context.appOutDir, 'resources')
+    // Verify again after signing. If a signer rewrites the executable bytes,
+    // the approved lock must fail closed instead of being waived.
+    verifyPackagedMentuRuntime({
+      resourcesDir,
+      platform: context.electronPlatformName,
+      arch: context.arch,
+      lock: mentuRuntimeLock
+    })
+  },
   win: {
     executableName: 'Orca',
     // Why: Windows installers are signed after electron-builder packaging by
@@ -440,6 +507,8 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
+    // Preserve the audited nested signature locally; release signing remains unchanged.
+    signIgnore: mentuRuntimeSignIgnore(mentuRuntimeLock, isMacRelease),
     // Why rank Alternate: Orca joins Finder's "Open With" list for Markdown without claiming
     // LSHandlerRank ownership, so whichever editor the user already prefers stays the default.
     // Why one entry per extension: app-builder-lib globs `*.${ext}`, which an array would break.
@@ -489,6 +558,7 @@ module.exports = {
     notarize: isMacRelease,
     extraResources: [
       ...commonExtraResources,
+      pinnedMentuRuntimeResource,
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       macSpeechNativeResource,
       {

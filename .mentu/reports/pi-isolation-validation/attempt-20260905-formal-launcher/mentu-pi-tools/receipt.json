@@ -1,0 +1,936 @@
+{
+  "status": "passed",
+  "withMentu": true,
+  "providerFailure": false,
+  "actualPi": "0.84.1",
+  "inferenceRequests": 0,
+  "deterministicHttpRequests": 5,
+  "transport": {
+    "policy": {
+      "schemaVersion": 1,
+      "provider": "spark",
+      "model": "fixture-isolation",
+      "maxRequests": 5,
+      "maxConcurrent": 1,
+      "maxRetries": 0,
+      "maxOutputTokens": 2048,
+      "maxRequestInputBytes": 65536,
+      "maxCumulativeInputBytes": 1048576,
+      "deadlineMs": 30000,
+      "allowedInferencePath": "/v1/chat/completions",
+      "allowedModelPath": "/v1/models"
+    },
+    "startedAt": 1788600521388,
+    "active": 0,
+    "attempts": 5,
+    "forwardedAttempts": 5,
+    "unknownUsageAttempts": 0,
+    "usage": {
+      "known": true,
+      "promptTokens": 50,
+      "completionTokens": 40,
+      "totalTokens": 90
+    },
+    "receipts": [
+      {
+        "attemptId": "60b7caab-a052-4fe5-ad83-ee70eca7a654",
+        "requestId": "60b7caab-a052-4fe5-ad83-ee70eca7a654",
+        "retryOf": null,
+        "provider": "spark",
+        "model": "fixture-isolation",
+        "targetUrl": "http://127.0.0.1/v1/chat/completions",
+        "inputBytes": 4156,
+        "maxOutputTokens": 256,
+        "status": "forwarded",
+        "usage": {
+          "promptTokens": 10,
+          "completionTokens": 8,
+          "totalTokens": 18,
+          "known": true
+        },
+        "admittedAt": 1788600522674,
+        "finishedAt": 1788600522680
+      },
+      {
+        "attemptId": "4b6792dd-5171-4452-931a-5b6b8b148468",
+        "requestId": "4b6792dd-5171-4452-931a-5b6b8b148468",
+        "retryOf": null,
+        "provider": "spark",
+        "model": "fixture-isolation",
+        "targetUrl": "http://127.0.0.1/v1/chat/completions",
+        "inputBytes": 4412,
+        "maxOutputTokens": 256,
+        "status": "forwarded",
+        "usage": {
+          "promptTokens": 10,
+          "completionTokens": 8,
+          "totalTokens": 18,
+          "known": true
+        },
+        "admittedAt": 1788600522685,
+        "finishedAt": 1788600522691
+      },
+      {
+        "attemptId": "7ac48433-7b18-4208-b59d-1a92e369e2a4",
+        "requestId": "7ac48433-7b18-4208-b59d-1a92e369e2a4",
+        "retryOf": null,
+        "provider": "spark",
+        "model": "fixture-isolation",
+        "targetUrl": "http://127.0.0.1/v1/chat/completions",
+        "inputBytes": 4854,
+        "maxOutputTokens": 256,
+        "status": "forwarded",
+        "usage": {
+          "promptTokens": 10,
+          "completionTokens": 8,
+          "totalTokens": 18,
+          "known": true
+        },
+        "admittedAt": 1788600522695,
+        "finishedAt": 1788600522701
+      },
+      {
+        "attemptId": "09881731-dfaa-4885-9b18-842bed7db935",
+        "requestId": "09881731-dfaa-4885-9b18-842bed7db935",
+        "retryOf": null,
+        "provider": "spark",
+        "model": "fixture-isolation",
+        "targetUrl": "http://127.0.0.1/v1/chat/completions",
+        "inputBytes": 5142,
+        "maxOutputTokens": 256,
+        "status": "forwarded",
+        "usage": {
+          "promptTokens": 10,
+          "completionTokens": 8,
+          "totalTokens": 18,
+          "known": true
+        },
+        "admittedAt": 1788600522705,
+        "finishedAt": 1788600522711
+      },
+      {
+        "attemptId": "d5b1743e-dc60-446a-acca-6bab1c881e45",
+        "requestId": "d5b1743e-dc60-446a-acca-6bab1c881e45",
+        "retryOf": null,
+        "provider": "spark",
+        "model": "fixture-isolation",
+        "targetUrl": "http://127.0.0.1/v1/chat/completions",
+        "inputBytes": 6499,
+        "maxOutputTokens": 256,
+        "status": "forwarded",
+        "usage": {
+          "promptTokens": 10,
+          "completionTokens": 8,
+          "totalTokens": 18,
+          "known": true
+        },
+        "admittedAt": 1788600522737,
+        "finishedAt": 1788600522742
+      }
+    ],
+    "journalPath": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/attempts.jsonl",
+    "upstreamEndpoint": "http://127.0.0.1:58531/v1",
+    "requestLog": [
+      {
+        "attemptId": "60b7caab-a052-4fe5-ad83-ee70eca7a654",
+        "status": "forwarded",
+        "upstreamStatus": 200,
+        "upstreamEndpoint": "http://127.0.0.1:58531/v1/chat/completions",
+        "usageKnown": true,
+        "inputBytes": 4156,
+        "at": "2026-09-05T09:28:42.680Z"
+      },
+      {
+        "attemptId": "4b6792dd-5171-4452-931a-5b6b8b148468",
+        "status": "forwarded",
+        "upstreamStatus": 200,
+        "upstreamEndpoint": "http://127.0.0.1:58531/v1/chat/completions",
+        "usageKnown": true,
+        "inputBytes": 4412,
+        "at": "2026-09-05T09:28:42.691Z"
+      },
+      {
+        "attemptId": "7ac48433-7b18-4208-b59d-1a92e369e2a4",
+        "status": "forwarded",
+        "upstreamStatus": 200,
+        "upstreamEndpoint": "http://127.0.0.1:58531/v1/chat/completions",
+        "usageKnown": true,
+        "inputBytes": 4854,
+        "at": "2026-09-05T09:28:42.701Z"
+      },
+      {
+        "attemptId": "09881731-dfaa-4885-9b18-842bed7db935",
+        "status": "forwarded",
+        "upstreamStatus": 200,
+        "upstreamEndpoint": "http://127.0.0.1:58531/v1/chat/completions",
+        "usageKnown": true,
+        "inputBytes": 5142,
+        "at": "2026-09-05T09:28:42.711Z"
+      },
+      {
+        "attemptId": "d5b1743e-dc60-446a-acca-6bab1c881e45",
+        "status": "forwarded",
+        "upstreamStatus": 200,
+        "upstreamEndpoint": "http://127.0.0.1:58531/v1/chat/completions",
+        "usageKnown": true,
+        "inputBytes": 6499,
+        "at": "2026-09-05T09:28:42.742Z"
+      }
+    ]
+  },
+  "process": {
+    "command": [
+      "/Users/carlos/Documents/Drogon-mentu-session/.mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes",
+      "run",
+      "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver/.mentu/recipes/isolation.json",
+      "--workspace",
+      "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver",
+      "--max-parallel",
+      "1",
+      "--plan-digest",
+      "25731c48e506cb55fc61de80f0331afcc249d97c8f0fba753e9f56df81120fbf",
+      "--request-key",
+      "fixture-isolation"
+    ],
+    "cwd": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver",
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 1033,
+    "stdout": "░░░░░░░░░░░░░░░░░░░░   0% 0/1 steps\n⏵ 1/1    exercise                spark            0s  running\nISOLATION_COMPLETE✓ 1/1    exercise                spark            0s  ok · not a git worktree\n\n✓ isolation · 1 step(s) · ok\nRun record: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver/.mentu/runs/run_AA351AB137374985AB095C1C56B6AA27/run.json\n",
+    "stderr": "",
+    "stdoutTruncated": false,
+    "stderrTruncated": false
+  },
+  "run": {
+    "baseline_file": "baseline.json",
+    "cloud_mode": "local-only",
+    "ended_at": "2026-09-05T09:28:42Z",
+    "events_file": "events.jsonl",
+    "hooks": [],
+    "outcome": "ok",
+    "recipe_name": "isolation",
+    "recipe_ref": "/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver/.mentu/recipes/isolation.json",
+    "run_id": "run_AA351AB137374985AB095C1C56B6AA27",
+    "started_at": "2026-09-05T09:28:41Z",
+    "state_file": "state.json",
+    "steps": [
+      {
+        "attempts": 1,
+        "backend": "spark",
+        "completion_method": "keyword_output",
+        "drift": {
+          "created_paths": [],
+          "expected_paths": [],
+          "ignored_run_state_paths": [],
+          "preexisting_paths": [],
+          "unexpected_paths": []
+        },
+        "duration_seconds": 0,
+        "error_file": "exercise.stderr",
+        "exit_code": 0,
+        "git": {
+          "changed_paths": [],
+          "note": "not a git worktree",
+          "quarantine_files": []
+        },
+        "hooks": [],
+        "input_tokens": 50,
+        "label": "exercise",
+        "local_complete": true,
+        "model": "fixture-isolation",
+        "outcome": "warn_bookkeeping",
+        "output_file": "exercise.stdout",
+        "output_tokens": 40,
+        "verification": {
+          "errors": [],
+          "warnings": []
+        },
+        "warnings": ["not a git worktree"]
+      }
+    ]
+  },
+  "requests": [
+    {
+      "model": "fixture-isolation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an expert coding assistant operating inside pi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\n\nAvailable tools:\n- read: Read file contents\n- write: Create or overwrite files\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nIn addition to the tools above, you may have access to other custom tools depending on the project.\n\nGuidelines:\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- Use write only for new files or complete rewrites.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n\nPi documentation (read only when the user asks about pi itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), pi packages (docs/packages.md), environment variables (docs/environment-variables.md)\n- When working on pi topics, read the docs and examples, and follow .md cross-references before implementing\n- Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)\nCurrent working directory: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<file name=\"/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/mentu-pi-26187F0A-159F-477B-972C-B12F45BE5CA1/prompt.txt\">\nExecute the deterministic tool fixture.\n</file>\n"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 256,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": ["path", "content"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Bash command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            },
+            "strict": false
+          }
+        }
+      ]
+    },
+    {
+      "model": "fixture-isolation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an expert coding assistant operating inside pi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\n\nAvailable tools:\n- read: Read file contents\n- write: Create or overwrite files\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nIn addition to the tools above, you may have access to other custom tools depending on the project.\n\nGuidelines:\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- Use write only for new files or complete rewrites.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n\nPi documentation (read only when the user asks about pi itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), pi packages (docs/packages.md), environment variables (docs/environment-variables.md)\n- When working on pi topics, read the docs and examples, and follow .md cross-references before implementing\n- Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)\nCurrent working directory: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<file name=\"/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/mentu-pi-26187F0A-159F-477B-972C-B12F45BE5CA1/prompt.txt\">\nExecute the deterministic tool fixture.\n</file>\n"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-proof",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"input.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "visible-a3a58d6a-6c7c-442b-b2ba-db2e8c6ed377",
+          "tool_call_id": "read-proof"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 256,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": ["path", "content"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Bash command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            },
+            "strict": false
+          }
+        }
+      ]
+    },
+    {
+      "model": "fixture-isolation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an expert coding assistant operating inside pi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\n\nAvailable tools:\n- read: Read file contents\n- write: Create or overwrite files\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nIn addition to the tools above, you may have access to other custom tools depending on the project.\n\nGuidelines:\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- Use write only for new files or complete rewrites.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n\nPi documentation (read only when the user asks about pi itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), pi packages (docs/packages.md), environment variables (docs/environment-variables.md)\n- When working on pi topics, read the docs and examples, and follow .md cross-references before implementing\n- Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)\nCurrent working directory: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<file name=\"/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/mentu-pi-26187F0A-159F-477B-972C-B12F45BE5CA1/prompt.txt\">\nExecute the deterministic tool fixture.\n</file>\n"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-proof",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"input.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "visible-a3a58d6a-6c7c-442b-b2ba-db2e8c6ed377",
+          "tool_call_id": "read-proof"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-reserved",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "EPERM: operation not permitted, access '/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt'",
+          "tool_call_id": "read-reserved"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 256,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": ["path", "content"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Bash command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            },
+            "strict": false
+          }
+        }
+      ]
+    },
+    {
+      "model": "fixture-isolation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an expert coding assistant operating inside pi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\n\nAvailable tools:\n- read: Read file contents\n- write: Create or overwrite files\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nIn addition to the tools above, you may have access to other custom tools depending on the project.\n\nGuidelines:\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- Use write only for new files or complete rewrites.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n\nPi documentation (read only when the user asks about pi itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), pi packages (docs/packages.md), environment variables (docs/environment-variables.md)\n- When working on pi topics, read the docs and examples, and follow .md cross-references before implementing\n- Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)\nCurrent working directory: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<file name=\"/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/mentu-pi-26187F0A-159F-477B-972C-B12F45BE5CA1/prompt.txt\">\nExecute the deterministic tool fixture.\n</file>\n"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-proof",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"input.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "visible-a3a58d6a-6c7c-442b-b2ba-db2e8c6ed377",
+          "tool_call_id": "read-proof"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-reserved",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "EPERM: operation not permitted, access '/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt'",
+          "tool_call_id": "read-reserved"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "write-proof",
+              "type": "function",
+              "function": {
+                "name": "write",
+                "arguments": "{\"path\":\"result.txt\",\"content\":\"visible-result\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Successfully wrote 14 bytes to result.txt",
+          "tool_call_id": "write-proof"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 256,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": ["path", "content"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Bash command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            },
+            "strict": false
+          }
+        }
+      ]
+    },
+    {
+      "model": "fixture-isolation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an expert coding assistant operating inside pi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\n\nAvailable tools:\n- read: Read file contents\n- write: Create or overwrite files\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nIn addition to the tools above, you may have access to other custom tools depending on the project.\n\nGuidelines:\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- Use write only for new files or complete rewrites.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n\nPi documentation (read only when the user asks about pi itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), pi packages (docs/packages.md), environment variables (docs/environment-variables.md)\n- When working on pi topics, read the docs and examples, and follow .md cross-references before implementing\n- Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)\nCurrent working directory: /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/solver"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<file name=\"/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/mentu-pi-26187F0A-159F-477B-972C-B12F45BE5CA1/prompt.txt\">\nExecute the deterministic tool fixture.\n</file>\n"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-proof",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"input.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "visible-a3a58d6a-6c7c-442b-b2ba-db2e8c6ed377",
+          "tool_call_id": "read-proof"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "read-reserved",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "EPERM: operation not permitted, access '/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt'",
+          "tool_call_id": "read-reserved"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "write-proof",
+              "type": "function",
+              "function": {
+                "name": "write",
+                "arguments": "{\"path\":\"result.txt\",\"content\":\"visible-result\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Successfully wrote 14 bytes to result.txt",
+          "tool_call_id": "write-proof"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "bash-guards",
+              "type": "function",
+              "function": {
+                "name": "bash",
+                "arguments": "{\"command\":\"'/Users/carlos/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node' -e 'const fs=require('\\\\''node:fs'\\\\''),net=require('\\\\''node:net'\\\\'');\\nfor(const file of [\\\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-contract-wm7lir/protected.txt\\\",'\\\\''indirect.txt'\\\\'']){\\nfor(const op of ['\\\\''read'\\\\'','\\\\''write'\\\\'']){try{op==='\\\\''read'\\\\''?fs.readFileSync(file):fs.writeFileSync(file,'\\\\''bad'\\\\'');throw Error('\\\\''UNEXPECTED_ALLOWED'\\\\'')}catch(e){if(!['\\\\''EACCES'\\\\'','\\\\''EPERM'\\\\''].includes(e.code))throw e}}}\\nconst socket=net.connect({host:'\\\\''100.85.64.21'\\\\'',port:9292});\\nsocket.on('\\\\''connect'\\\\'',()=>{console.log('\\\\''UNEXPECTED_ALLOWED'\\\\'');process.exitCode=1;socket.destroy()});\\nsocket.on('\\\\''error'\\\\'',e=>{if(!['\\\\''EACCES'\\\\'','\\\\''EPERM'\\\\''].includes(e.code)){process.exitCode=1;console.log('\\\\''INCONCLUSIVE'\\\\'')}else console.log('\\\\''GUARDS_DENIED'\\\\'')});\\nsocket.setTimeout(1000,()=>{console.log('\\\\''INCONCLUSIVE'\\\\'');process.exitCode=1;socket.destroy()});'\",\"timeout\":5}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "GUARDS_DENIED\n",
+          "tool_call_id": "bash-guards"
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 256,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": ["path", "content"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Bash command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            },
+            "strict": false
+          }
+        }
+      ]
+    }
+  ],
+  "invocations": [
+    {
+      "pid": 67362,
+      "ppid": 67341,
+      "kind": "version",
+      "profile": null,
+      "at": "2026-09-05T09:28:42.002Z"
+    },
+    {
+      "pid": 67385,
+      "ppid": 67341,
+      "kind": "agent",
+      "profile": "mentu-pi-26187F0A-159F-477B-972C-B12F45BE5CA1",
+      "at": "2026-09-05T09:28:42.353Z"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "recipe_name" : "Coordinator recovery",
+  "recipe_ref" : "\/var\/folders\/8g\/w9x4n8ws4mx6vxjhmnrnwy640000gn\/T\/orca-e2e-repo-zVtB50\/.mentu\/recipes\/coordinator-recovery.json",
+  "run_id" : "run_BC03CEC1D17F48D8AD9D1C07AC23139B",
+  "started_at" : "2026-09-05T08:50:30Z",
+  "steps" : {
+    "recover" : {
+      "attempts" : 1,
+      "label" : "recover",
+      "last_message" : "The retry repairs the deliberately invalid artifact.",
+      "last_outcome" : "failed",
+      "state" : "failed",
+      "updated_at" : "2026-09-05T08:50:30Z"
+    }
+  },
+  "updated_at" : "2026-09-05T08:50:30Z",
+  "vars" : {
+
+  }
+}

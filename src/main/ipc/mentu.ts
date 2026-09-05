@@ -11,6 +11,7 @@ import type {
   MentuRunRequest,
   MentuWorkspaceTarget
 } from '../../shared/mentu-recipe-contract'
+import type { MentuSessionExecutionRequest } from '../../shared/mentu-session-approval'
 
 function handleMentuIpc<Args extends unknown[], Result>(
   channel: string,
@@ -35,7 +36,11 @@ export function registerMentuHandlers(): void {
     'mentu:run',
     'mentu:resume',
     'mentu:retryStep',
-    'mentu:readRun'
+    'mentu:readRun',
+    'mentu:sessionReview',
+    'mentu:sessionApprove',
+    'mentu:sessionExecute',
+    'mentu:sessionCancel'
   ] as const
   for (const channel of channels) {
     ipcMain.removeHandler(channel)
@@ -59,4 +64,16 @@ export function registerMentuHandlers(): void {
   handleMentuIpc('mentu:resume', (args: MentuResumeRequest) => mentuRuntime.resume(args))
   handleMentuIpc('mentu:retryStep', (args: MentuRetryStepRequest) => mentuRuntime.retryStep(args))
   handleMentuIpc('mentu:readRun', (args: MentuResumeRequest) => mentuRuntime.readRun(args))
+  handleMentuIpc('mentu:sessionReview', (args: MentuSessionExecutionRequest) =>
+    mentuRuntime.reviewSession(args)
+  )
+  handleMentuIpc('mentu:sessionApprove', (reviewId: string) =>
+    mentuRuntime.approveSession(reviewId)
+  )
+  handleMentuIpc('mentu:sessionExecute', (approvalId: string) =>
+    mentuRuntime.executeSession(approvalId)
+  )
+  handleMentuIpc('mentu:sessionCancel', (approvalId: string) =>
+    mentuRuntime.cancelSession(approvalId)
+  )
 }

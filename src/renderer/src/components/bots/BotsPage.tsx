@@ -45,7 +45,7 @@ export default function BotsPage(props: BotsPageProps = {}): React.JSX.Element {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base font-semibold">Bots</h1>
           <p className="truncate text-xs text-muted-foreground">
-            Persistent identities with reactive and scheduled responsibilities.
+            Your team of agents, with memory and a purpose.
           </p>
         </div>
         <Button
@@ -57,20 +57,13 @@ export default function BotsPage(props: BotsPageProps = {}): React.JSX.Element {
         >
           <RefreshCw className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
         </Button>
-        <Button size="sm" onClick={() => setShowBotForm(true)}>
+        <Button size="sm" disabled={showBotForm || busy} onClick={() => setShowBotForm(true)}>
           <Plus />
           New Bot
         </Button>
       </header>
       <div className="flex-1 overflow-y-auto scrollbar-sleek">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-5 sm:p-7">
-          <div>
-            <h2 className="text-base font-semibold">Your Bots</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Bots keep their identity and memory across harness sessions. Optional character
-              presets suggest a working style without changing Drogon&apos;s visual system.
-            </p>
-          </div>
           {actionError ? (
             <div
               className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive"
@@ -89,7 +82,7 @@ export default function BotsPage(props: BotsPageProps = {}): React.JSX.Element {
               onSubmit={() => void createBot()}
             />
           ) : null}
-          {loading ? (
+          {showBotForm ? null : loading ? (
             <BotLoadingState />
           ) : error ? (
             <BotsErrorState error={error} onRetry={() => void refresh()} />

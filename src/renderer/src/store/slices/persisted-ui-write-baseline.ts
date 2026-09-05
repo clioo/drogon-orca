@@ -1,4 +1,5 @@
 import type { PersistedUIState } from '../../../../shared/persisted-ui-state-types'
+import { persistedUIValuesEqual } from '../../../../shared/persisted-ui-equality'
 
 /**
  * Mirror-shaped snapshot of the fields the debounced persisted-UI writer owns.
@@ -31,6 +32,7 @@ export type PersistedUIWriteBaseline = {
   acknowledgedAgentsByPaneKey: Record<string, number>
   activityClearedAtByPaneKey: Record<string, number>
   manuallyUnreadTurnsByPaneKey: Record<string, number>
+  mentuSessionStatesByKey: NonNullable<PersistedUIState['mentuSessionStatesByKey']>
 }
 
 // Why `satisfies Record<...>` rather than a keyof[] annotation: a plain `satisfies
@@ -59,7 +61,8 @@ const PERSISTED_UI_WRITE_BASELINE_FIELD_SET = {
   filterRepoIds: true,
   acknowledgedAgentsByPaneKey: true,
   activityClearedAtByPaneKey: true,
-  manuallyUnreadTurnsByPaneKey: true
+  manuallyUnreadTurnsByPaneKey: true,
+  mentuSessionStatesByKey: true
 } satisfies Record<keyof PersistedUIWriteBaseline, true>
 
 export const PERSISTED_UI_WRITE_BASELINE_FIELDS = Object.keys(
@@ -109,6 +112,9 @@ function writeFieldEqual(field: keyof PersistedUIWriteBaseline, a: unknown, b: u
       a as Record<string, unknown> | undefined,
       b as Record<string, unknown> | undefined
     )
+  }
+  if (field === 'mentuSessionStatesByKey') {
+    return persistedUIValuesEqual(a, b)
   }
   return Object.is(a, b)
 }

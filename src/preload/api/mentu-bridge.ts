@@ -11,5 +11,9 @@ export const mentuApi: MentuApi = {
   run: (args) => ipcRenderer.invoke('mentu:run', args),
   resume: (args) => ipcRenderer.invoke('mentu:resume', args),
   retryStep: (args) => ipcRenderer.invoke('mentu:retryStep', args),
-  readRun: (args) => ipcRenderer.invoke('mentu:readRun', args)
+  readRun: (args) => ipcRenderer.invoke('mentu:readRun', args),
+  reviewSession: (args) => ipcRenderer.invoke('mentu:sessionReview', args),
+  approveSession: (reviewId) => ipcRenderer.invoke('mentu:sessionApprove', reviewId),
+  executeSession: (approvalId) => ipcRenderer.invoke('mentu:sessionExecute', approvalId),
+  cancelSession: (approvalId) => ipcRenderer.invoke('mentu:sessionCancel', approvalId)
 }

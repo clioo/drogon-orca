@@ -57,6 +57,27 @@ describe('TabsSlice', () => {
       expect(tab.label).toBe('main.ts')
     })
 
+    it('associates native Mentu tabs with the originating session', () => {
+      const terminal = store.getState().createUnifiedTab(WT, 'terminal', { id: 'session-a' })
+      const recipe = store.getState().createUnifiedTab(WT, 'recipe', { label: 'Recipe' })
+
+      expect(recipe).toMatchObject({
+        contentType: 'recipe',
+        label: 'Mentu',
+        mentuSessionId: 'session-a'
+      })
+
+      const splitRecipe = store.getState().createUnifiedTabInSplit(WT, 'recipe', {
+        sourceGroupId: terminal.groupId,
+        splitDirection: 'right'
+      })
+      expect(splitRecipe).toMatchObject({
+        contentType: 'recipe',
+        label: 'Mentu',
+        mentuSessionId: 'session-a'
+      })
+    })
+
     it('stamps tabs with the active execution host', () => {
       store.setState({
         activeWorktreeId: WT,

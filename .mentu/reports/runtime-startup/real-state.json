@@ -1,0 +1,19 @@
+{
+  "recipe_name" : "Coordinator smoke",
+  "recipe_ref" : "\/var\/folders\/8g\/w9x4n8ws4mx6vxjhmnrnwy640000gn\/T\/orca-e2e-repo-sBMyBs\/.mentu\/recipes\/coordinator-smoke.json",
+  "run_id" : "run_DEA22B37ED574F389F128712DF4A9DBD",
+  "started_at" : "2026-09-05T07:58:21Z",
+  "steps" : {
+    "write-evidence" : {
+      "attempts" : 1,
+      "label" : "write-evidence",
+      "last_outcome" : "success",
+      "state" : "success",
+      "updated_at" : "2026-09-05T07:58:21Z"
+    }
+  },
+  "updated_at" : "2026-09-05T07:58:21Z",
+  "vars" : {
+
+  }
+}

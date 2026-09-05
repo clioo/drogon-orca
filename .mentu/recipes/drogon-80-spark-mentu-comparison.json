@@ -1,0 +1,65 @@
+{
+  "name": "drogon-80-spark-mentu-comparison",
+  "description": "APPROVED; see session-mentu-approval.md. After session acceptance, compare the same Pi and local Spark model on one frozen difficult synthetic repair task, with and without real Mentu. All inference exclusively on Spark. Equal generous budgets: 128 requests and 90 minutes per arm. Deterministic evaluation, no paid model judge, no hidden repeated attempts.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "prepare-matched-comparison",
+      "prompt": "set -eu\nnode -e 'if(process.env.DROGON_MENTU_SESSION_APPROVED!==\"yes\")throw Error(\"Approve the reviewed session plan before running its comparison\")'\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nnode config/scripts/drogon-mentu-session-validation.mjs verify-all\nnode config/scripts/drogon-mentu-session-validation.mjs verify-report\nnode --test config/scripts/drogon-spark-mentu-comparison.test.mjs\nnode config/scripts/drogon-spark-mentu-comparison.mjs prepare\necho DROGON_COMPARISON_PREPARED",
+      "completion_keyword": "DROGON_COMPARISON_PREPARED",
+      "expected_changes": [
+        ".mentu/reports/spark-mentu-comparison/"
+      ],
+      "verify": {
+        "git_clean_outside": [
+          ".mentu/reports/spark-mentu-comparison/"
+        ]
+      },
+      "timeout": 300,
+      "max_retries": 0,
+      "max_output_bytes": 2000000
+    },
+    {
+      "label": "run-matched-comparison",
+      "depends_on": [
+        "prepare-matched-comparison"
+      ],
+      "prompt": "set -eu\nnode config/scripts/drogon-spark-mentu-comparison.mjs run\necho DROGON_COMPARISON_RUNS_COLLECTED",
+      "completion_keyword": "DROGON_COMPARISON_RUNS_COLLECTED",
+      "expected_changes": [
+        ".mentu/reports/spark-mentu-comparison/"
+      ],
+      "verify": {
+        "git_clean_outside": [
+          ".mentu/reports/spark-mentu-comparison/"
+        ]
+      },
+      "timeout": 11000,
+      "max_retries": 0,
+      "max_output_bytes": 2000000
+    },
+    {
+      "label": "report-matched-comparison",
+      "depends_on": [
+        "run-matched-comparison"
+      ],
+      "prompt": "set -eu\nnode config/scripts/drogon-spark-mentu-comparison.mjs report\nnode config/scripts/drogon-spark-mentu-comparison.mjs verify\necho DROGON_COMPARISON_EVIDENCE_VERIFIED",
+      "completion_keyword": "DROGON_COMPARISON_EVIDENCE_VERIFIED",
+      "expected_changes": [
+        ".mentu/reports/spark-mentu-comparison/"
+      ],
+      "verify": {
+        "commands": [
+          "node config/scripts/drogon-spark-mentu-comparison.mjs verify"
+        ],
+        "git_clean_outside": [
+          ".mentu/reports/spark-mentu-comparison/"
+        ]
+      },
+      "timeout": 180,
+      "max_retries": 0,
+      "max_output_bytes": 2000000
+    }
+  ]
+}

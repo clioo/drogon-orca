@@ -17,6 +17,7 @@ import { createUpdaterDiagnosticLogger } from '../linux-package-install-diagnost
 import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+import { isPackagedLocalPreview } from '../updater-local-preview-marker'
 import { AUTO_UPDATE_CHECK_INTERVAL_MS } from './updater-state'
 import { UpdaterDownloadInstall } from './updater-download-install'
 import type { UpdateInstallMode } from './updater-state'
@@ -133,6 +134,18 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       return
     }
     if (is.dev) {
+      return
+    }
+    // Why here, before the feed URL, event handlers, background check, and nudge polling are ever
+    // set up: a marked local preview must not just decline to *act* on an update, it must never
+    // start a check in the first place. No listener below this point is ever registered.
+    //
+    // Why quiet (no sendStatus), matching the unpackaged/dev return above: this runs on every
+    // boot, and an 'error' status here would render a permanent "Update failed" status-bar
+    // segment for a build that was never supposed to update. currentStatus stays 'idle' — silent
+    // until a user-initiated action (menu check, download, quit-and-install) explicitly asks and
+    // gets the explanatory non-retryable status back.
+    if (isPackagedLocalPreview()) {
       return
     }
 

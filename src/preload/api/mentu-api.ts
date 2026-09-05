@@ -14,6 +14,12 @@ import type {
   MentuRunReadResult,
   MentuWorkspaceTarget
 } from '../../shared/mentu-recipe-contract'
+import type {
+  MentuSessionApprovalResult,
+  MentuSessionCancelResult,
+  MentuSessionExecutionRequest,
+  MentuSessionReviewResult
+} from '../../shared/mentu-session-approval'
 
 export type MentuApi = {
   capability: (target?: MentuWorkspaceTarget) => Promise<MentuCapability>
@@ -26,4 +32,8 @@ export type MentuApi = {
   resume: (args: MentuResumeRequest) => Promise<MentuCommandResult>
   retryStep: (args: MentuRetryStepRequest) => Promise<MentuCommandResult>
   readRun: (args: MentuResumeRequest) => Promise<MentuRunReadResult>
+  reviewSession: (args: MentuSessionExecutionRequest) => Promise<MentuSessionReviewResult>
+  approveSession: (reviewId: string) => Promise<MentuSessionApprovalResult>
+  executeSession: (approvalId: string) => Promise<MentuCommandResult>
+  cancelSession: (approvalId: string) => Promise<MentuSessionCancelResult>
 }

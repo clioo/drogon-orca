@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Plug, Files, GitBranch, ListChecks, Workflow } from 'lucide-react'
+import { Plug, Files, GitBranch, ListChecks, Network, Workflow } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useRepoById } from '@/store/selectors'
 import { isFolderRepo } from '../../../../shared/repo-kind'
@@ -68,6 +68,13 @@ export function useRightSidebarActivityItems({
         shortcut: explorerShortcut === 'Unassigned' ? '' : explorerShortcut
       },
       {
+        id: 'mentu',
+        icon: Network,
+        title: 'Mentu',
+        shortcut: '',
+        workspaceOnly: true
+      },
+      {
         id: 'vault',
         icon: AgentSessionHistoryIcon,
         title: translate('auto.components.right.sidebar.index.aiVaultSessionHistory', 'Agents'),
@@ -130,9 +137,10 @@ export function useRightSidebarActivityItems({
       getVisibleRightSidebarActivityItems(activityItems, {
         isFolder,
         isFolderWorkspace,
-        isSshRepo
+        isSshRepo,
+        hasActiveWorktree: Boolean(activeWorktreeId)
       }),
-    [activityItems, isFolder, isFolderWorkspace, isSshRepo]
+    [activityItems, activeWorktreeId, isFolder, isFolderWorkspace, isSshRepo]
   )
 
   const activeFolderWorkspaceKey = isFolderWorkspace ? (activeWorktreeId ?? null) : null

@@ -32,6 +32,44 @@ Familiar, accountable, quietly playful. Drogon should feel dependable and techni
 4. **Progressive capability.** Keep common paths direct; reveal harness, model, responsibility, and evidence detail only when it helps a decision.
 5. **Local authority.** Keep user files, execution, and optional integrations local, explicit, and safely owned.
 
+## Bot creation UX
+
+Bot creation should feel brief and obvious inside Drogon's existing shell. The
+reference images establish a minimalist principle, not a Hermes layout to copy.
+
+- The primary flow is a compact, single-screen identity setup. Keep the useful
+  choices visible and move harness/model policy, instructions, memories, and
+  responsibilities into progressive disclosure or an advanced section. Avoid
+  long explanatory paragraphs and a form that feels like a configuration
+  console.
+- The identity choice is a preloaded Game of Thrones character preset. Each
+  preset has a maintainer-approved local character image and a canonical
+  character name. The first slice does not need image generation, upload, or
+  pet/avatar modes, and it must not depend on a network image at runtime.
+- The custom name is optional when a character is selected. An empty name uses
+  the selected character's canonical name; a supplied name is a deliberate
+  display-name override. Editing the name must not replace the selected
+  character image or silently invent a different identity.
+- A compatibility `No preset` path may remain only where existing data requires
+  it; it must not fabricate a Game of Thrones image or name. The normal new-Bot
+  path should make the preloaded character choices discoverable immediately.
+- Keep Drogon's established Orca-derived typography, controls, spacing, and
+  quiet visual system. Minimal means less cognitive load and less copy, not a
+  second product shell or a visual clone of Hermes.
+
+### Bot creation acceptance
+
+- The loaded character catalog renders deterministically and selecting a
+  character updates its image and default name.
+- Creating with the name blank persists the selected character's canonical
+  name; creating with a custom name persists the override and the same image.
+- Reloading the Bots view preserves the character, name, and identity fields.
+- The flow is tested through Drogon's existing Electron surface and the
+  local-model validation gate. Live Spark checks remain bounded functional
+  smoke tests; token-abuse/exhaustion, maximum-context, concurrency,
+  retry-storm, benchmark, load, and stress scenarios are recorded as
+  `SKIPPED_LOCAL_SPARK`.
+
 ## Accessibility & Inclusion
 
 Preserve Orca's keyboard-first navigation, visible focus treatment, light and dark themes, touch-safe controls, and reduced-motion behavior. New states must not depend on color alone, loading and empty states must remain understandable to assistive technology, and user-facing text should meet WCAG AA contrast against the existing tokenized surfaces. Platform-specific capabilities must be stated plainly without making the rest of the product unusable.

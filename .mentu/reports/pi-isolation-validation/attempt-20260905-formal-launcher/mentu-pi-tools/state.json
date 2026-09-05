@@ -1,0 +1,18 @@
+{
+  "recipe_name": "isolation",
+  "recipe_ref": "\/var\/folders\/8g\/w9x4n8ws4mx6vxjhmnrnwy640000gn\/T\/drogon-pi-contract-wm7lir\/solver\/.mentu\/recipes\/isolation.json",
+  "run_id": "run_AA351AB137374985AB095C1C56B6AA27",
+  "started_at": "2026-09-05T09:28:41Z",
+  "steps": {
+    "exercise": {
+      "attempts": 1,
+      "label": "exercise",
+      "last_message": "not a git worktree",
+      "last_outcome": "warn_bookkeeping",
+      "state": "warn_bookkeeping",
+      "updated_at": "2026-09-05T09:28:42Z"
+    }
+  },
+  "updated_at": "2026-09-05T09:28:42Z",
+  "vars": {}
+}

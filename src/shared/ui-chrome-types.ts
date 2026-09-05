@@ -88,6 +88,7 @@ export type TaskResumeState = {
 export type RightSidebarTab =
   | 'explorer'
   | 'search'
+  | 'mentu'
   | 'vault'
   | 'workspaces'
   | 'pr-checks'

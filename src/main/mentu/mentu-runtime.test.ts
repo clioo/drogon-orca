@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { ProcessResult, ProcessSpec } from '../../shared/child-process/run-process'
 import type { WslResult, WslSpec } from '../wsl/wsl-runner'
 import { MentuRuntime } from './mentu-runtime'
+import { resolvePinnedMentuExecutable } from './mentu-runtime-identity'
 
 const tempRoots: string[] = []
 
@@ -62,8 +63,8 @@ describe('Mentu host runtime', () => {
       supports_structured_completion: false
     })
     expect(calls.map((call) => [call.program, call.args])).toEqual([
-      ['mentu-recipes', ['--version']],
-      ['mentu-recipes', ['adapters', '--json']]
+      [resolvePinnedMentuExecutable(), ['--version']],
+      [resolvePinnedMentuExecutable(), ['adapters', '--json']]
     ])
   })
 
@@ -416,19 +417,27 @@ describe('Mentu host runtime', () => {
     })
     await runtime.check({ recipe: 'demo', workspace: { workspacePath: root } })
     await runtime.doctor({ recipe: 'demo', workspace: { workspacePath: root }, strict: true })
-    await runtime.run({
+    const directRun = await runtime.run({
       recipe: 'demo',
       workspace: { workspacePath: root },
       vars: { MESSAGE: 'hello; do not interpret' }
     })
-    await runtime.resume({ runId: 'run_20260904_ABC', workspace: { workspacePath: root } })
-    await runtime.retryStep({
+    const directResume = await runtime.resume({
+      runId: 'run_20260904_ABC',
+      workspace: { workspacePath: root }
+    })
+    const directRetry = await runtime.retryStep({
       runId: 'run_20260904_ABC',
       stepLabel: 'build',
       workspace: { workspacePath: root }
     })
-    expect(calls.every((call) => call.program === 'mentu-recipes')).toBe(true)
-    expect(calls.some((call) => call.args?.includes('MESSAGE=hello; do not interpret'))).toBe(true)
+    expect([directRun, directResume, directRetry]).toMatchObject([
+      { status: 'invalid', admission: { kind: 'legacy-bypass-refused' } },
+      { status: 'invalid', admission: { kind: 'legacy-bypass-refused' } },
+      { status: 'invalid', admission: { kind: 'legacy-bypass-refused' } }
+    ])
+    expect(calls.every((call) => call.program === resolvePinnedMentuExecutable())).toBe(true)
+    expect(calls.some((call) => call.args?.includes('MESSAGE=hello; do not interpret'))).toBe(false)
     expect(
       calls.every((call) => call.args?.every((argument) => typeof argument === 'string'))
     ).toBe(true)
@@ -451,7 +460,7 @@ describe('Mentu host runtime', () => {
       hostObservation: 'unverifiable',
       owner: { transport: 'paired-runtime', runtimeEnvironmentId: 'paired-host' }
     })
-    expect(calls).toHaveLength(5)
+    expect(calls).toHaveLength(2)
   })
 
   it('preserves a failed CLI exit as failed evidence', async () => {
@@ -507,15 +516,14 @@ describe('Mentu host runtime', () => {
       }
     })
     expect(calls[0]).toMatchObject({
-      program: 'mentu-recipes',
+      program: resolvePinnedMentuExecutable(),
       cwd: '/workspace',
       distro: 'Ubuntu',
       loginPath: 'preferred'
     })
     expect(calls.map((call) => call.args)).toEqual([
-      ['check', '/workspace/.mentu/recipes/demo.json'],
-      ['run', '/workspace/.mentu/recipes/demo.json', '--workspace', '/workspace'],
-      ['resume', 'run_20260904_ABC', '--workspace', '/workspace']
+      ['check', '/workspace/.mentu/recipes/demo.json']
     ])
+    expect(calls).toHaveLength(1)
   })
 })

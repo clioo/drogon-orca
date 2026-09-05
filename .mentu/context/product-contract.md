@@ -40,6 +40,10 @@ This is the durable implementation contract consumed by the Mentu recipes in thi
 - A Bot binds identity, character preset, harness/model policy, instructions, memories, and responsibilities.
 - Scheduling belongs to Drogon/Orca. Reuse Orca's automation persistence and scheduler for proactive responsibilities.
 - Bot-owned automation appears both in the Bot responsibility history and in the existing global automation surface where appropriate.
+- Bot creation is a compact, minimalist flow inside the existing shell. Keep identity choices direct and reveal harness, model, instructions, memories, and responsibilities progressively.
+- Preloaded Game of Thrones character presets are the primary identity choices. Use maintainer-approved local character images and canonical character names; do not add Hermes-style image-generation, upload, or pet/avatar modes to the first slice.
+- The display name is optional after selecting a character. A blank name persists the selected character's canonical name; a supplied name is an explicit override and must not change the selected image.
+- Test both default-name and custom-name persistence, reload behavior, deterministic preset assets, and the compact flow through Drogon's Electron surface.
 
 ## Meetings contract
 
@@ -56,3 +60,21 @@ This is the durable implementation contract consumed by the Mentu recipes in thi
 - Add focused tests for every new contract and run `pnpm tc` plus targeted tests before a recipe step claims completion.
 - Keep files cohesive and under the repository's size ratchets; do not disable them.
 - Every recipe step must end with its declared completion keyword. Mentu's run record is the evidence that the step ran and its deterministic checks passed.
+
+## Local-model validation boundary
+
+- Pi's `dgx-spark` provider is reserved for bounded, functional smoke tests of Drogon Bots and Mentu Recipes. It is not a benchmark or capacity-test target.
+- Use the exact model identifier returned by the Spark `/v1/models` endpoint. Before a feature run, verify `/health`, `/v1/models`, and one brief `/v1/chat/completions` response; if the chat probe fails or hangs, mark the gate blocked and stop.
+- Never send token-abuse, token-exhaustion, maximum-context, concurrency, retry-storm, benchmark, load, or stress scenarios to the DGX Spark. Record those scenarios as `SKIPPED_LOCAL_SPARK` without executing them.
+- Keep model-backed checks deterministic and small: one controlled request per functional assertion, no exploratory retries, and no unbounded agent sessions. Contract, type, and UI tests remain local validation and must not be presented as live Spark evidence.
+
+### Later explicit exception: paired local-model comparison
+
+The maintainer subsequently requested a difficult, bounded comparison of the
+same task with and without Mentu, using Spark for all experiment inference,
+after session integration passes acceptance. The sole benchmark exception is
+`.mentu/plans/spark-mentu-comparison.md` and recipe
+`drogon-80-spark-mentu-comparison`. It does not relax the smoke-test limits or
+authorize stress, load, maximum context or token exhaustion. Its equal per-arm
+budgets, deterministic evaluator and no-cloud route are mandatory. No live
+experiment has been run by authoring this exception.

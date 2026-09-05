@@ -130,6 +130,9 @@ const tabSchema = z.object({
   // Why: a structured terminal tab must recover its durable host session after
   // restart; omitting this additive field silently routes it back through PTY.
   structuredSessionId: z.string().min(1).optional().catch(undefined),
+  // Why: native Mentu tabs follow the session that opened them instead of
+  // creating a new scope from the recipe tab's own ID.
+  mentuSessionId: z.string().min(1).optional().catch(undefined),
   label: z.string(),
   generatedLabel: z.string().nullable().optional(),
   aiVaultTitle: z

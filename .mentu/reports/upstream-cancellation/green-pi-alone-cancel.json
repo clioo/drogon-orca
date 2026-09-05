@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "status": "prerequisite_passed_not_acceptance",
+  "checked_at": "2026-09-05T07:18:46.170Z",
+  "root": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-i3k9f2",
+  "node": "v24.19.0",
+  "pi_version": "0.84.1",
+  "mentuBinary": null,
+  "binarySHA": null,
+  "graceful": false,
+  "profile_sha256": "0801277864bb28cdfac077e69013d1f2a19c6ca4d2d7baf4c557031ce3b5d4b3",
+  "process": {
+    "code": 143,
+    "signal": null
+  },
+  "timedOut": false,
+  "mode": "cancel",
+  "cancellationElapsed": 5,
+  "supervisor_sandboxed": true,
+  "pi_sandboxed": true,
+  "cancellation_controller": "direct process-group signal",
+  "cancellationProcesses": [
+    {
+      "stage": "after-abort",
+      "rows": ""
+    }
+  ],
+  "cleanupSignalSent": false,
+  "inference_requests": 0,
+  "local_fixture_requests": [
+    {
+      "index": 1,
+      "bytes": 4034,
+      "model": "fixture-isolation"
+    }
+  ],
+  "toolResults": [],
+  "stderr": "",
+  "limitations": [
+    "macOS private/deprecated sandbox API, host-specific probe",
+    "Not a production sandbox or Spark/UI acceptance",
+    "External test transport, evaluator integrity, cancellation and full Mentu-arm isolation still require final harness tests"
+  ]
+}

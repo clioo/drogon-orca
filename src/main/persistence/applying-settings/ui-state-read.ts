@@ -22,6 +22,7 @@ import { normalizeBrowserPageZoomLevel } from '../../../shared/browser-page-zoom
 import { normalizeFeatureTipIds } from '../../../shared/feature-tips'
 import { normalizeContextualTourIds } from '../../../shared/contextual-tours'
 import { normalizeFeatureInteractions } from '../../../shared/feature-interactions'
+import { normalizeMentuSessionStates } from '../../../shared/mentu-session-state-types'
 import {
   normalizeGroupBy,
   normalizeProjectOrderBy,
@@ -70,6 +71,7 @@ export function getPersistedUI(
     featureTipsSeenIds: normalizeFeatureTipIds(state.ui?.featureTipsSeenIds),
     contextualToursSeenIds: normalizeContextualTourIds(state.ui?.contextualToursSeenIds),
     featureInteractions: normalizeFeatureInteractions(state.ui?.featureInteractions),
+    mentuSessionStatesByKey: normalizeMentuSessionStates(state.ui?.mentuSessionStatesByKey),
     activeView: activeView
   }
 }

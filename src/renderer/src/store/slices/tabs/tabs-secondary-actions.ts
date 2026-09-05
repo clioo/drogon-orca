@@ -2,6 +2,7 @@ import type { TabGroupLayoutNode } from '../../../../../shared/tab-types'
 import type { TabsSlice, TabsSliceGet, TabsSliceSet } from './tabs-slice-contract'
 import { findGroupAndWorktree, findTabAndWorktree } from '../tab-group-state'
 import { findSiblingGroupId, updateSplitRatio } from './tabs-layout'
+import { getMentuSessionIdForTab } from '../../../../../shared/mentu-session-identity'
 
 export function createTabsSecondaryActions(
   set: TabsSliceSet,
@@ -18,6 +19,7 @@ export function createTabsSecondaryActions(
       return get().createUnifiedTab(worktreeId, tab.contentType, {
         entityId: init?.entityId ?? tab.entityId,
         executionHostId: tab.executionHostId,
+        mentuSessionId: init?.mentuSessionId ?? getMentuSessionIdForTab(tab) ?? undefined,
         label: init?.label ?? tab.label,
         generatedLabel: init?.generatedLabel ?? tab.generatedLabel,
         quickCommandLabel: init?.quickCommandLabel ?? tab.quickCommandLabel,

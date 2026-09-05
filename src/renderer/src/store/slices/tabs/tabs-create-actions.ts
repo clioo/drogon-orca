@@ -13,6 +13,7 @@ import {
   updateGroup
 } from '../tab-group-state'
 import { canReplacePreviewContentType } from './tabs-tab-order'
+import { getMentuSessionIdForTab } from '../../../../../shared/mentu-session-identity'
 
 export function createTabsCreateActions(
   set: TabsSliceSet,
@@ -50,6 +51,11 @@ export function createTabsCreateActions(
         const createdAt = Date.now()
         const executionHostId =
           init?.executionHostId ?? getActiveExecutionHostIdForWorktree(state, worktreeId)
+        const originatingTab = existingTabs.find((tab) => tab.id === group.activeTabId)
+        const mentuSessionId =
+          contentType === 'recipe'
+            ? (init?.mentuSessionId ?? getMentuSessionIdForTab(originatingTab))
+            : undefined
         created = {
           id,
           entityId: init?.entityId ?? id,
@@ -57,9 +63,12 @@ export function createTabsCreateActions(
           worktreeId,
           ...(executionHostId ? { executionHostId } : {}),
           contentType,
+          ...(mentuSessionId ? { mentuSessionId } : {}),
           label:
-            init?.label ??
-            (contentType === 'terminal' ? `Terminal ${existingTabs.length + 1}` : id),
+            contentType === 'recipe' && (!init?.label || init.label === 'Recipe')
+              ? 'Mentu'
+              : (init?.label ??
+                (contentType === 'terminal' ? `Terminal ${existingTabs.length + 1}` : id)),
           ...(init?.generatedLabel !== undefined ? { generatedLabel: init.generatedLabel } : {}),
           ...(init?.quickCommandLabel !== undefined
             ? { quickCommandLabel: init.quickCommandLabel }
@@ -131,6 +140,11 @@ export function createTabsCreateActions(
         const createdAt = Date.now()
         const executionHostId =
           init?.executionHostId ?? getActiveExecutionHostIdForWorktree(state, worktreeId)
+        const originatingTab = existingTabs.find((tab) => tab.id === sourceGroup.activeTabId)
+        const mentuSessionId =
+          contentType === 'recipe'
+            ? (init?.mentuSessionId ?? getMentuSessionIdForTab(originatingTab))
+            : undefined
         const createdTab: Tab = {
           id,
           entityId: init?.entityId ?? id,
@@ -138,9 +152,12 @@ export function createTabsCreateActions(
           worktreeId,
           ...(executionHostId ? { executionHostId } : {}),
           contentType,
+          ...(mentuSessionId ? { mentuSessionId } : {}),
           label:
-            init?.label ??
-            (contentType === 'terminal' ? `Terminal ${existingTabs.length + 1}` : id),
+            contentType === 'recipe' && (!init?.label || init.label === 'Recipe')
+              ? 'Mentu'
+              : (init?.label ??
+                (contentType === 'terminal' ? `Terminal ${existingTabs.length + 1}` : id)),
           ...(init?.generatedLabel !== undefined ? { generatedLabel: init.generatedLabel } : {}),
           ...(init?.quickCommandLabel !== undefined
             ? { quickCommandLabel: init.quickCommandLabel }

@@ -1,0 +1,151 @@
+// INCOMPLETE HANDOFF DRAFT: companion tests; not an executable test in this location.
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+
+import {
+  BUILD_STEPS,
+  PREVIEW_APP_ID,
+  PREVIEW_PRODUCT_NAME,
+  assertNoOutputOverwrite,
+  assertPreviewMarkerPresent,
+  assertSourceUnchangedDuringBuild,
+  assertValidLabel,
+  buildPackageEnv,
+  buildPackagerInvocation,
+  buildPreviewVersion,
+  resolveOutputRoot
+} from './drogon-preview-package.mjs'
+
+// Why this file only exercises pure/validation helpers: packagePreview()
+// itself spawns pnpm/electron-builder and produces a real .app, which is
+// explicitly out of scope to run here (no builds/Electron in this envelope).
+
+test('assertValidLabel accepts short and long git hex shas, rejects everything else', () => {
+  assert.equal(assertValidLabel('722e4d7aee4d'), '722e4d7aee4d')
+  assert.throws(() => assertValidLabel('not-a-sha'))
+  assert.throws(() => assertValidLabel(''))
+  assert.throws(() => assertValidLabel(undefined))
+})
+
+test('buildPreviewVersion embeds the label onto the package.json base version', () => {
+  assert.equal(buildPreviewVersion('1.4.197', '722e4d7aee4d'), '1.4.197-mentu-preview.722e4d7aee4d')
+  assert.throws(() => buildPreviewVersion('not-semver', '722e4d7aee4d'))
+})
+
+test('resolveOutputRoot namespaces by label so distinct attempts cannot collide', () => {
+  const a = resolveOutputRoot('/repo', '722e4d7aee4d')
+  const b = resolveOutputRoot('/repo', 'abcdef1234567')
+  assert.notEqual(a, b)
+  assert.match(a, /mentu-preview-722e4d7aee4d$/)
+})
+
+test('assertNoOutputOverwrite refuses an existing output directory', () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'preview-package-test-'))
+  try {
+    const existingRoot = path.join(tmp, 'dist', 'mentu-preview-deadbeef')
+    mkdirSync(existingRoot, { recursive: true })
+    assert.throws(() => assertNoOutputOverwrite(existingRoot), /Refusing to reuse/)
+    assert.doesNotThrow(() =>
+      assertNoOutputOverwrite(path.join(tmp, 'dist', 'mentu-preview-freshsha'))
+    )
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('assertSourceUnchangedDuringBuild passes when nothing moved', () => {
+  const snapshot = { gitHead: 'abc', treeDigest: 'digest-a' }
+  assert.doesNotThrow(() => assertSourceUnchangedDuringBuild(snapshot, { ...snapshot }))
+})
+
+test('assertSourceUnchangedDuringBuild flags HEAD moving mid-build', () => {
+  assert.throws(
+    () =>
+      assertSourceUnchangedDuringBuild(
+        { gitHead: 'abc', treeDigest: 'digest-a' },
+        { gitHead: 'def', treeDigest: 'digest-a' }
+      ),
+    /Source HEAD moved during packaging/
+  )
+})
+
+test('assertSourceUnchangedDuringBuild flags a tree digest drift with HEAD unchanged', () => {
+  assert.throws(
+    () =>
+      assertSourceUnchangedDuringBuild(
+        { gitHead: 'abc', treeDigest: 'digest-a' },
+        { gitHead: 'abc', treeDigest: 'digest-b' }
+      ),
+    /treeDigest drift/
+  )
+})
+
+test('assertPreviewMarkerPresent requires the marker file and isLocalPreview: true', () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'preview-package-test-'))
+  try {
+    assert.throws(() => assertPreviewMarkerPresent(tmp), /Missing local-preview marker/)
+    writeFileSync(
+      path.join(tmp, 'orca-local-preview.json'),
+      JSON.stringify({ formatVersion: 1, isLocalPreview: false })
+    )
+    assert.throws(() => assertPreviewMarkerPresent(tmp), /does not assert isLocalPreview/)
+    writeFileSync(
+      path.join(tmp, 'orca-local-preview.json'),
+      JSON.stringify({ formatVersion: 1, isLocalPreview: true })
+    )
+    assert.deepEqual(assertPreviewMarkerPresent(tmp), {
+      formatVersion: 1,
+      isLocalPreview: true
+    })
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('buildPackageEnv sets ORCA_LOCAL_PREVIEW_BUILD and strips dev-channel/signing env', () => {
+  const env = buildPackageEnv({
+    PATH: '/usr/bin',
+    ORCA_MAC_RELEASE: '1',
+    ORCA_MAC_HOURLY: '1',
+    CSC_NAME: 'someone',
+    CSC_LINK: 'https://example.invalid/cert'
+  })
+  assert.equal(env.ORCA_LOCAL_PREVIEW_BUILD, '1')
+  assert.equal(env.CSC_IDENTITY_AUTO_DISCOVERY, 'false')
+  assert.equal(env.PATH, '/usr/bin')
+  for (const key of ['ORCA_MAC_RELEASE', 'ORCA_MAC_HOURLY', 'CSC_NAME', 'CSC_LINK']) {
+    assert.equal(key in env, false)
+  }
+})
+
+test('buildPackagerInvocation targets a dir build with no publish/protocols and the preview identity', () => {
+  const { command, args } = buildPackagerInvocation({
+    outputRoot: '/tmp/out',
+    appId: PREVIEW_APP_ID,
+    productName: PREVIEW_PRODUCT_NAME,
+    version: '1.4.197-mentu-preview.deadbeef'
+  })
+  assert.equal(command, process.execPath)
+  assert.equal(args[0], '-e')
+  const script = args[1]
+  assert.match(script, /config\.publish=null/)
+  assert.match(script, /config\.protocols=\[\]/)
+  assert.match(script, /Arch\.arm64/)
+  assert.match(script, new RegExp(PREVIEW_APP_ID.replace(/\./g, '\\.')))
+  assert.match(script, /1\.4\.197-mentu-preview\.deadbeef/)
+})
+
+test('BUILD_STEPS never includes a publish, notarize, or CLI-install step', () => {
+  const labels = BUILD_STEPS.map((step) => step.label)
+  assert.equal(labels.includes('package'), false, 'packaging itself is invoked separately')
+  for (const forbidden of ['publish', 'notariz', 'install', 'protocol']) {
+    assert.equal(
+      labels.some((label) => label.includes(forbidden)),
+      false,
+      `unexpected build step containing "${forbidden}"`
+    )
+  }
+})

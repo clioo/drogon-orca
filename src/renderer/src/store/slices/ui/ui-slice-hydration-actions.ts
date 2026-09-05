@@ -36,6 +36,7 @@ import { parsePersistedAutomationHostFilter } from '../../../../../shared/automa
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/usage-percentage-display'
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar-usage-mode'
 import { normalizeBrowserPageZoomLevel } from '../../../../../shared/browser-page-zoom'
+import { normalizeMentuSessionStates } from '../../../../../shared/mentu-session-state-types'
 import { normalizeKagiSessionLink } from '../../../../../shared/browser-url'
 import { isReleaseChannel } from '../../../../../shared/release-channel'
 import type { StatusBarItem } from '../../../../../shared/ui-chrome-types'
@@ -268,6 +269,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           // Why: default false so existing users still see the CTA; only explicit dismissal persists true.
           usageEmptyStateDismissed: ui.usageEmptyStateDismissed === true,
           ...hydrateAgentReadState(ui),
+          mentuSessionStatesByKey: normalizeMentuSessionStates(ui.mentuSessionStatesByKey),
           workspaceCleanupDismissals: sanitizeWorkspaceCleanupDismissals(
             ui.workspaceCleanup?.dismissals
           ),

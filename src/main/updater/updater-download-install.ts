@@ -2,12 +2,21 @@ import { beginMacUpdateDownload, deferMacQuitUntilInstallerReady } from '../upda
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { isExternallyManagedLinuxInstall } from '../linux-update-package-type'
 import { LINUX_PACKAGE_EXTERNALLY_MANAGED_MESSAGE } from '../linux-package-downloaded-status'
+import { isPackagedLocalPreview } from '../updater-local-preview-marker'
+import { createLocalPreviewUnsupportedStatus } from '../updater-local-preview-status'
 import { QUIT_AND_INSTALL_DELAY_MS } from './updater-state'
 import { UpdaterRemoteStatus } from './updater-remote-status'
 
 /** Coordinates renderer-facing download/install actions and their duplicate guards. */
 export abstract class UpdaterDownloadInstall extends UpdaterRemoteStatus {
   protected quitAndInstall(): void {
+    // Why first: a marked preview can never have a downloaded update staged (download() below
+    // already refuses), but a direct IPC call must still be refused rather than fall through to a
+    // no-op quit that looks like it did something.
+    if (isPackagedLocalPreview()) {
+      this.sendStatus(createLocalPreviewUnsupportedStatus())
+      return
+    }
     if (
       this.localBuildSelectionInProgress ||
       this.pinnedBuildSelectionInProgress ||
@@ -38,6 +47,10 @@ export abstract class UpdaterDownloadInstall extends UpdaterRemoteStatus {
   }
 
   protected downloadUpdate(): void {
+    if (isPackagedLocalPreview()) {
+      this.sendStatus(createLocalPreviewUnsupportedStatus())
+      return
+    }
     if (
       this.localBuildSelectionInProgress ||
       this.pinnedBuildSelectionInProgress ||

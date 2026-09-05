@@ -1,0 +1,31 @@
+{
+  "name": "drogon-90-followup-foundations",
+  "description": "Verify the new responsible-Bot dispatch foundation and Spark generation preflight without model calls. This checkpoint is not installed UI acceptance, a completed comparison, or activation of Bots. Implementation is coordinated with gpt-5.3-codex-spark workers under drogon-followup-swarm.md.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-reactive-foundation",
+      "prompt": "echo REACTIVE_FOUNDATION_CHECK_COMPLETE",
+      "completion_keyword": "REACTIVE_FOUNDATION_CHECK_COMPLETE",
+      "verify": {
+        "commands": [
+          "pnpm exec vitest run --config config/vitest.config.ts src/main/bots/bot-reactive-dispatch.test.ts src/shared/drogon-bot-prompt.test.ts src/shared/drogon-bot-contract.test.ts"
+        ]
+      },
+      "timeout": 120,
+      "max_retries": 0
+    },
+    {
+      "label": "verify-generation-preflight-contract",
+      "depends_on": ["verify-reactive-foundation"],
+      "prompt": "echo GENERATION_PREFLIGHT_CHECK_COMPLETE",
+      "completion_keyword": "GENERATION_PREFLIGHT_CHECK_COMPLETE",
+      "verify": {
+        "commands": ["node --test config/scripts/drogon-spark-generation-preflight.test.mjs"]
+      },
+      "timeout": 120,
+      "max_retries": 0
+    }
+  ]
+}

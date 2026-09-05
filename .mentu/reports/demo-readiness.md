@@ -71,6 +71,21 @@ hash-chained protocol evidence.
 
 ## Known gaps and deliberate boundaries
 
+- A full Drogon branding review is still outstanding. The translation catalogs
+  are projected through the Drogon brand adapter, but inherited user-facing
+  literals still bypass it in crash reporting, browser/runtime recovery,
+  onboarding, mobile, updates, automations, account surfaces, and some native
+  or web fallbacks. The review must cover rendered English and non-English
+  surfaces, menus, tray copy, notifications, app metadata, links, and the
+  crash overlay. Compatibility identifiers such as `orca://`, `ORCA_*`,
+  persisted keys, legacy CLI names, and upstream code symbols should be
+  classified separately rather than renamed blindly.
+- The recoverable renderer error shown by the local Drogon run needs a separate
+  root-cause investigation. The visible report currently proves that the
+  boundary caught a React render failure, but does not identify which surface
+  failed or whether the trigger is limited to development/HMR state. Do not
+  treat the local run as branding-complete until that path is reproduced and
+  its recovery behavior is recorded.
 - Reactive Bot responsibilities are modeled, but no external event adapter is
   wired yet. Scheduled proactive responsibilities are the implemented path.
 - A Bot can reference a recipe, but automatic scheduled Mentu invocation and
@@ -87,6 +102,37 @@ hash-chained protocol evidence.
   open a new task before subsequent visual explorations.
 - Validation covers local macOS and headless Electron. Windows, Linux, and
   remote-host product journeys were not run and are not claimed.
+
+## Local-model validation gate
+
+The Pi provider is configured globally at `/Users/carlos/.pi/agent/models.json`:
+
+- Provider: `dgx-spark`
+- Base URL: the configured Tailscale Spark endpoint
+- Exact configured model: `qwen3.6-35b-a3b-nvfp4-fast`
+- Pi model catalog and auth readiness: passed
+- Spark `/health` and `/v1/models`: passed (HTTP 200)
+- Spark `/v1/chat/completions`: **blocked**; the brief probe returned HTTP 500 and
+  subsequent bounded probes timed out without a response
+
+Pi's global default remains unchanged until one brief chat probe succeeds. Do
+not repeatedly retry the endpoint while it is blocked; the local-model gate is
+not green and no live Bot or Mentu model-backed result should be called
+verified yet.
+
+The safety boundary for the pending feature validation is explicit: the DGX
+Spark may receive only bounded functional smoke tests for Drogon Bots and
+Mentu Recipes. Token-abuse or token-exhaustion tests, maximum-context tests,
+concurrency, retry storms, benchmarks, load tests, and stress tests must be
+recorded as `SKIPPED_LOCAL_SPARK` and must not be sent to the Spark. Contract,
+type, and UI tests can continue locally, but are separate from live-model
+evidence.
+
+Once the chat gate is healthy, the pending validation order is: Mentu Recipe
+discovery/edit/run/evidence, Bot creation/persistence/launch/responsibility,
+then the cross-feature link between a Bot responsibility and a Mentu run. The
+existing Drogon UI and shell remain the execution surface; Pi is the local
+model provider, not a second UI or product shell.
 
 ## Demo operator notes
 

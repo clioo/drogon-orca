@@ -6,7 +6,7 @@ import {
   parseOptionalMentuString
 } from './mentu-recipe-value-validation'
 
-const PROVIDER_APIS = new Set(['responses', 'chat_completions', 'cli', 'shell'])
+const PROVIDER_APIS = new Set(['responses', 'chat_completions', 'cli', 'shell', 'pi'])
 const HOOK_FIELDS = ['before_run', 'before_step', 'after_step', 'on_error', 'after_run'] as const
 
 export function validateMentuProviders(
@@ -33,7 +33,7 @@ export function validateMentuProviders(
     ) {
       issues.push({
         path: `${providerPath}.api`,
-        message: 'must be responses, chat_completions, cli, or shell'
+        message: 'must be responses, chat_completions, cli, shell, or pi'
       })
     }
     parseOptionalMentuString(provider.base_url, `${providerPath}.base_url`, issues)

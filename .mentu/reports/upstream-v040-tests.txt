@@ -1,0 +1,202 @@
+[0/1] Planning build
+Building for debugging...
+[0/4] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.11s)
+Test Suite 'All tests' started at 2026-09-04 17:16:03.346.
+Test Suite 'mentu-recipesPackageTests.xctest' started at 2026-09-04 17:16:03.347.
+Test Suite 'AdmissionFollowUpTests' started at 2026-09-04 17:16:03.347.
+Test Case '-[MentuRecipesCoreTests.AdmissionFollowUpTests testDigestIgnoresSessionScopedEnvironmentButBindsTheRest]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionFollowUpTests testDigestIgnoresSessionScopedEnvironmentButBindsTheRest]' passed (0.006 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionFollowUpTests testTimeoutStopsTheStepInsteadOfWaitingForIt]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionFollowUpTests testTimeoutStopsTheStepInsteadOfWaitingForIt]' passed (1.025 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionFollowUpTests testUnverifiableErrorNamesTheMarkerFile]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionFollowUpTests testUnverifiableErrorNamesTheMarkerFile]' passed (0.000 seconds).
+Test Suite 'AdmissionFollowUpTests' passed at 2026-09-04 17:16:04.379.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 1.032 (1.032) seconds
+Test Suite 'AdmissionTests' started at 2026-09-04 17:16:04.379.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testAgentBackendAndModelMustBeExplicit]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testAgentBackendAndModelMustBeExplicit]' passed (0.003 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testCapturedPromptIsNotRereadAfterExecutionStarts]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testCapturedPromptIsNotRereadAfterExecutionStarts]' passed (0.041 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testChildRunIdentitySurvivesParentRecovery]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testChildRunIdentitySurvivesParentRecovery]' passed (0.077 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testCLIAdmissionTyposCannotStartLegacyWork]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testCLIAdmissionTyposCannotStartLegacyWork]' passed (0.020 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testConcurrentCLIProcessesDeduplicateAndExcludeDifferentIntents]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testConcurrentCLIProcessesDeduplicateAndExcludeDifferentIntents]' passed (1.066 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testDigestStableAndReviewDoesNotSerializePromptOrEnvironmentSecrets]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testDigestStableAndReviewDoesNotSerializePromptOrEnvironmentSecrets]' passed (0.003 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testEqualLengthVariablesRenderInStableOrder]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testEqualLengthVariablesRenderInStableOrder]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testMalformedAdmissionDoesNotFallBackToLegacy]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testMalformedAdmissionDoesNotFallBackToLegacy]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testOversizedPromptIsRejectedBeforeExecution]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testOversizedPromptIsRejectedBeforeExecution]' passed (0.037 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testPromptChangeRefusesExecutionBeforeAnyHookOrRecord]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testPromptChangeRefusesExecutionBeforeAnyHookOrRecord]' passed (0.003 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRecoveryChangeDoesNotMutateState]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRecoveryChangeDoesNotMutateState]' passed (0.035 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRecursiveRecipesAndDuplicateNodeLabelsAreRejected]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRecursiveRecipesAndDuplicateNodeLabelsAreRejected]' passed (0.002 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRepeatedIntentReturnsSameRunAcrossRunnerInstances]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRepeatedIntentReturnsSameRunAcrossRunnerInstances]' passed (0.035 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testResumeRequiresOriginalPlanAndPreservesAttempts]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testResumeRequiresOriginalPlanAndPreservesAttempts]' passed (0.056 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRetryInvalidatesDependentEvidenceAndLeavesIndependentStepComplete]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testRetryInvalidatesDependentEvidenceAndLeavesIndependentStepComplete]' passed (0.112 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testUnverifiableChildEvidenceKeepsWorkspaceClosed]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testUnverifiableChildEvidenceKeepsWorkspaceClosed]' passed (0.046 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testUnverifiableOwnerDoesNotGetSilentlyReplaced]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testUnverifiableOwnerDoesNotGetSilentlyReplaced]' passed (0.003 seconds).
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testWorkspaceLeaseIsIndependentOfIntentAndCanonicalizesSymlinks]' started.
+Test Case '-[MentuRecipesCoreTests.AdmissionTests testWorkspaceLeaseIsIndependentOfIntentAndCanonicalizesSymlinks]' passed (0.002 seconds).
+Test Suite 'AdmissionTests' passed at 2026-09-04 17:16:05.922.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 1.542 (1.543) seconds
+Test Suite 'MentuRecipesCoreTests' started at 2026-09-04 17:16:05.922.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testAdapterRegistryMetadata]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testAdapterRegistryMetadata]' passed (0.003 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testBookkeepingVerificationWarningUnblocksDownstream]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testBookkeepingVerificationWarningUnblocksDownstream]' passed (0.045 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testClaudeAgentEnvironmentDoesNotInheritOtherProviderSecrets]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testClaudeAgentEnvironmentDoesNotInheritOtherProviderSecrets]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testClaudeJSONParserStreamsTextAndSuppressesDiagnostics]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testClaudeJSONParserStreamsTextAndSuppressesDiagnostics]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testCodexJSONParserSuppressesCLIChrome]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testCodexJSONParserSuppressesCLIChrome]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testCredentialEnvAliases]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testCredentialEnvAliases]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testDAGStepsRunInParallelWaves]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testDAGStepsRunInParallelWaves]' passed (1.066 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testDependencyCycleFails]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testDependencyCycleFails]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testDoctorAndAnalyzerProduceLocalIntelligence]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testDoctorAndAnalyzerProduceLocalIntelligence]' passed (0.030 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testEventLogToleratesMalformedTrailingLine]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testEventLogToleratesMalformedTrailingLine]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testGitAutoCommitAndQuarantine]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testGitAutoCommitAndQuarantine]' passed (0.198 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testGitCleanOutsideIgnoresPreexistingDirtyFiles]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testGitCleanOutsideIgnoresPreexistingDirtyFiles]' passed (0.208 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testGitCleanOutsideSatisfiesWriteBoundaryCheck]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testGitCleanOutsideSatisfiesWriteBoundaryCheck]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testHooksAreRecorded]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testHooksAreRecorded]' passed (0.036 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testMockCloudClient]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testMockCloudClient]' passed (0.003 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testPromptFilesStayInPromptRoots]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testPromptFilesStayInPromptRoots]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testPromptRendering]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testPromptRendering]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testPromptSymlinksCannotEscapePromptRoots]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testPromptSymlinksCannotEscapePromptRoots]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testProviderCredentialsCannotBeSentToUnexpectedHosts]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testProviderCredentialsCannotBeSentToUnexpectedHosts]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testProviderLogSanitizerSuppressesAgentDiagnosticsButKeepsShellRaw]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testProviderLogSanitizerSuppressesAgentDiagnosticsButKeepsShellRaw]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testRecipeDiscoveryAndValidation]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testRecipeDiscoveryAndValidation]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testRecipeFilesStayInRecipeRoots]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testRecipeFilesStayInRecipeRoots]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testReleaseScannerFindsBinaryArtifactLeaks]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testReleaseScannerFindsBinaryArtifactLeaks]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testReleaseScannerFindsProtectedContent]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testReleaseScannerFindsProtectedContent]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testReleaseScannerFindsProtectedPaths]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testReleaseScannerFindsProtectedPaths]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testResumeRerunsOnlyIncompleteSteps]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testResumeRerunsOnlyIncompleteSteps]' passed (0.069 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testRunReporterRendersMarkdownAndCSV]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testRunReporterRendersMarkdownAndCSV]' passed (0.028 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testShellRecipeRunsOffline]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testShellRecipeRunsOffline]' passed (0.029 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testStepDirCannotEscapeWorkspace]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testStepDirCannotEscapeWorkspace]' passed (0.010 seconds).
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testUnsafeStepLabelFailsValidation]' started.
+Test Case '-[MentuRecipesCoreTests.MentuRecipesCoreTests testUnsafeStepLabelFailsValidation]' passed (0.000 seconds).
+Test Suite 'MentuRecipesCoreTests' passed at 2026-09-04 17:16:07.656.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 1.733 (1.734) seconds
+Test Suite 'OnboardingTests' started at 2026-09-04 17:16:07.656.
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testExampleRecipeDecodes]' started.
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testExampleRecipeDecodes]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testExampleRunsWithShellBackend]' started.
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testExampleRunsWithShellBackend]' passed (0.060 seconds).
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testIgnoreRunArtifactsWritesOnceAndKeepsRecipesTracked]' started.
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testIgnoreRunArtifactsWritesOnceAndKeepsRecipesTracked]' passed (0.001 seconds).
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testScaffoldWritesOnceAndNeverOverwrites]' started.
+Test Case '-[MentuRecipesCoreTests.OnboardingTests testScaffoldWritesOnceAndNeverOverwrites]' passed (0.001 seconds).
+Test Suite 'OnboardingTests' passed at 2026-09-04 17:16:07.718.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.062 (0.062) seconds
+Test Suite 'PiCLIFixtureTests' started at 2026-09-04 17:16:07.718.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testAbsentProviderUsageStaysUnknown]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testAbsentProviderUsageStaysUnknown]' passed (0.979 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testAlternateOutputTokenFieldReachesProvider]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testAlternateOutputTokenFieldReachesProvider]' passed (0.753 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testCacheReadTokensAreIncludedOnceInInputTotal]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testCacheReadTokensAreIncludedOnceInInputTotal]' passed (0.781 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testPiUsageIsPersistedInExistingRunRecords]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testPiUsageIsPersistedInExistingRunRecords]' passed (0.785 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiCanUseExplicitlyAllowedWriteTool]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiCanUseExplicitlyAllowedWriteTool]' passed (0.759 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiDoesNotAutomaticallyRetryProviderFailure]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiDoesNotAutomaticallyRetryProviderFailure]' passed (0.766 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiLoadsOnlyExplicitlyConfiguredSkill]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiLoadsOnlyExplicitlyConfiguredSkill]' passed (0.716 seconds).
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiReadsFixtureAndReportsEveryTurnWithoutBudget]' started.
+Test Case '-[MentuRecipesCoreTests.PiCLIFixtureTests testRealPiReadsFixtureAndReportsEveryTurnWithoutBudget]' passed (0.755 seconds).
+Test Suite 'PiCLIFixtureTests' passed at 2026-09-04 17:16:14.013.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 6.294 (6.295) seconds
+Test Suite 'PiJSONParserTests' started at 2026-09-04 17:16:14.013.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testEarlierErrorCannotBeHiddenBySuccessfulAgentEnd]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testEarlierErrorCannotBeHiddenBySuccessfulAgentEnd]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testFinalEventOnlyCanReportUsageAndTextAcrossChunks]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testFinalEventOnlyCanReportUsageAndTextAcrossChunks]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testLengthErrorAndMissingFinalEventDoNotComplete]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testLengthErrorAndMissingFinalEventDoNotComplete]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testMalformedAndOversizedStreamsFailClosed]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testMalformedAndOversizedStreamsFailClosed]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testPiIsExplicitAndEnvironmentDropsForeignCredentialsAndExtensions]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testPiIsExplicitAndEnvironmentDropsForeignCredentialsAndExtensions]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testProfileContainsOnlyCredentialReferenceAndExplicitResources]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testProfileContainsOnlyCredentialReferenceAndExplicitResources]' passed (0.002 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testUnknownInvalidOrPartialUsageDoesNotBecomeZero]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testUnknownInvalidOrPartialUsageDoesNotBecomeZero]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testUsageAddsEveryAssistantTurnWithoutCountingAgentEndAgain]' started.
+Test Case '-[MentuRecipesCoreTests.PiJSONParserTests testUsageAddsEveryAssistantTurnWithoutCountingAgentEndAgain]' passed (0.000 seconds).
+Test Suite 'PiJSONParserTests' passed at 2026-09-04 17:16:14.016.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ProgressRenderTests' started at 2026-09-04 17:16:14.016.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testBarIsFixedWidthAndCarriesThePercent]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testBarIsFixedWidthAndCarriesThePercent]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testBarToleratesZeroTotalAndOutOfRangeCounts]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testBarToleratesZeroTotalAndOutOfRangeCounts]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testDurationsReadTheSameWayTheSummaryLineWritesThem]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testDurationsReadTheSameWayTheSummaryLineWritesThem]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testEveryStepLineHandsOffToTheOutcomeAtTheSameColumn]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testEveryStepLineHandsOffToTheOutcomeAtTheSameColumn]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testLayerLinesShareTheStepLineColumns]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testLayerLinesShareTheStepLineColumns]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testOverLongLabelIsTruncatedRatherThanPushingColumnsRight]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testOverLongLabelIsTruncatedRatherThanPushingColumnsRight]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testQueuedLayerNamesWhatItIsWaitingFor]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testQueuedLayerNamesWhatItIsWaitingFor]' passed (0.000 seconds).
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testStateVocabularyIsExactlyFiveGlyphs]' started.
+Test Case '-[MentuRecipesCoreTests.ProgressRenderTests testStateVocabularyIsExactlyFiveGlyphs]' passed (0.000 seconds).
+Test Suite 'ProgressRenderTests' passed at 2026-09-04 17:16:14.017.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'QuarantineWarningTests' started at 2026-09-04 17:16:14.017.
+Test Case '-[MentuRecipesCoreTests.QuarantineWarningTests testFailedProcessDoesNotClaimAQuarantinePatch]' started.
+Test Case '-[MentuRecipesCoreTests.QuarantineWarningTests testFailedProcessDoesNotClaimAQuarantinePatch]' passed (0.137 seconds).
+Test Case '-[MentuRecipesCoreTests.QuarantineWarningTests testFailedVerificationDoesNotClaimAQuarantinePatch]' started.
+Test Case '-[MentuRecipesCoreTests.QuarantineWarningTests testFailedVerificationDoesNotClaimAQuarantinePatch]' passed (0.130 seconds).
+Test Case '-[MentuRecipesCoreTests.QuarantineWarningTests testRecordedQuarantinePatchIsReportedWithoutMovingFiles]' started.
+Test Case '-[MentuRecipesCoreTests.QuarantineWarningTests testRecordedQuarantinePatchIsReportedWithoutMovingFiles]' passed (0.212 seconds).
+Test Suite 'QuarantineWarningTests' passed at 2026-09-04 17:16:14.496.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.480 (0.480) seconds
+Test Suite 'mentu-recipesPackageTests.xctest' passed at 2026-09-04 17:16:14.496.
+	 Executed 82 tests, with 0 failures (0 unexpected) in 11.145 (11.150) seconds
+Test Suite 'All tests' passed at 2026-09-04 17:16:14.496.
+	 Executed 82 tests, with 0 failures (0 unexpected) in 11.145 (11.150) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

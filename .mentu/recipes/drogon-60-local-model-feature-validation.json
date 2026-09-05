@@ -1,0 +1,36 @@
+{
+  "name": "drogon-60-local-model-feature-validation",
+  "description": "Gate Pi on the local DGX Spark, then validate Drogon Bots and Mentu Recipes with bounded functional smoke checks.",
+  "type": "sequence",
+  "backend": "shell",
+  "steps": [
+    {
+      "label": "verify-dgx-spark-pi-gate",
+      "prompt": "set -eu\nmodel='qwen3.6-35b-a3b-nvfp4-fast'\nreport='.mentu/reports/local-model-feature-validation.md'\nprobe_output=$(mktemp -t drogon-pi-probe.XXXXXX)\ntrap 'rm -f \"$probe_output\"' EXIT\nmkdir -p .mentu/reports\nhealth_code=$(curl -sS --connect-timeout 5 --max-time 10 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer local' 'http://100.85.64.21:9292/health')\nmodels_json=$(curl -fsS --connect-timeout 5 --max-time 10 -H 'Authorization: Bearer local' 'http://100.85.64.21:9292/v1/models')\n{\n  echo '# Drogon local-model feature validation'\n  echo\n  echo '- Provider: `dgx-spark`'\n  echo \"- Model: \\`$model\\`\"\n  echo \"- Spark health: HTTP $health_code\"\n  echo '- Safety boundary: functional smoke tests only'\n  echo '- Forbidden scenarios: `SKIPPED_LOCAL_SPARK` (token abuse/exhaustion, maximum context, concurrency, retry storms, benchmarks, load, stress)'\n} > \"$report\"\nif [ \"$health_code\" != '200' ]; then\n  echo '- Gate: BLOCKED (Spark health did not return HTTP 200)' >> \"$report\"\n  exit 1\nfi\nif ! printf '%s' \"$models_json\" | grep -Fq \"$model\"; then\n  echo '- Gate: BLOCKED (configured model id was not returned by `/v1/models`)' >> \"$report\"\n  exit 1\nfi\nif perl -e 'alarm 60; exec @ARGV' -- pi --provider dgx-spark --model \"$model\" --thinking off --no-session --no-tools --print 'Reply only with PI_DGX_SPARK_OK' >\"$probe_output\" 2>&1 && grep -Fq 'PI_DGX_SPARK_OK' \"$probe_output\"; then\n  echo '- Pi chat probe: PASSED' >> \"$report\"\n  echo DROGON_LOCAL_MODEL_GATE_VERIFIED\nelse\n  echo '- Pi chat probe: BLOCKED (no bounded response)' >> \"$report\"\n  exit 1\nfi",
+      "completion_keyword": "DROGON_LOCAL_MODEL_GATE_VERIFIED",
+      "expected_changes": [
+        ".mentu/reports/local-model-feature-validation.md"
+      ],
+      "timeout": 180,
+      "max_retries": 0
+    },
+    {
+      "label": "verify-bounded-bot-recipe-contracts",
+      "depends_on": [
+        "verify-dgx-spark-pi-gate"
+      ],
+      "prompt": "echo DROGON_LOCAL_FEATURES_VERIFIED",
+      "completion_keyword": "DROGON_LOCAL_FEATURES_VERIFIED",
+      "verify": {
+        "commands": [
+          "mentu-recipes check drogon-20-mentu-vertical-slice",
+          "mentu-recipes doctor drogon-20-mentu-vertical-slice --strict",
+          "mentu-recipes check drogon-40-bots-responsibilities",
+          "mentu-recipes doctor drogon-40-bots-responsibilities --strict",
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-recipe-contract.test.ts src/main/mentu/mentu-runtime.test.ts src/renderer/src/components/mentu/RecipePane.test.tsx src/shared/drogon-bot-contract.test.ts src/main/bots/bot-responsibility-owner.test.ts src/main/ipc/bot-schemas.test.ts src/main/persistence-bot-automation.test.ts src/renderer/src/components/bots/BotsPage.test.tsx src/renderer/src/lib/launch-drogon-bot-session.test.ts"
+        ]
+      },
+      "timeout": 2400
+    }
+  ]
+}

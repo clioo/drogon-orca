@@ -1,0 +1,48 @@
+{
+  "baseline_file": "baseline.json",
+  "cloud_mode": "local-only",
+  "ended_at": "2026-09-05T09:28:42Z",
+  "events_file": "events.jsonl",
+  "hooks": [],
+  "outcome": "ok",
+  "recipe_name": "isolation",
+  "recipe_ref": "\/var\/folders\/8g\/w9x4n8ws4mx6vxjhmnrnwy640000gn\/T\/drogon-pi-contract-wm7lir\/solver\/.mentu\/recipes\/isolation.json",
+  "run_id": "run_AA351AB137374985AB095C1C56B6AA27",
+  "started_at": "2026-09-05T09:28:41Z",
+  "state_file": "state.json",
+  "steps": [
+    {
+      "attempts": 1,
+      "backend": "spark",
+      "completion_method": "keyword_output",
+      "drift": {
+        "created_paths": [],
+        "expected_paths": [],
+        "ignored_run_state_paths": [],
+        "preexisting_paths": [],
+        "unexpected_paths": []
+      },
+      "duration_seconds": 0,
+      "error_file": "exercise.stderr",
+      "exit_code": 0,
+      "git": {
+        "changed_paths": [],
+        "note": "not a git worktree",
+        "quarantine_files": []
+      },
+      "hooks": [],
+      "input_tokens": 50,
+      "label": "exercise",
+      "local_complete": true,
+      "model": "fixture-isolation",
+      "outcome": "warn_bookkeeping",
+      "output_file": "exercise.stdout",
+      "output_tokens": 40,
+      "verification": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": ["not a git worktree"]
+    }
+  ]
+}
