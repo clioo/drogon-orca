@@ -81,9 +81,13 @@ export function useBotsPageController(props: BotsPageControllerProps) {
         !(event.target instanceof HTMLInputElement) &&
         !(event.target instanceof HTMLTextAreaElement)
       ) {
-        if (showBotForm) setShowBotForm(false)
-        else if (showResponsibilityForm) setShowResponsibilityForm(false)
-        else closeBotsPage()
+        if (showBotForm) {
+          setShowBotForm(false)
+        } else if (showResponsibilityForm) {
+          setShowResponsibilityForm(false)
+        } else {
+          closeBotsPage()
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -104,7 +108,9 @@ export function useBotsPageController(props: BotsPageControllerProps) {
     snapshot?.bots.find((bot) => bot.id === selectedBotId) ?? snapshot?.bots[0] ?? null
 
   const createBot = async (): Promise<void> => {
-    if (busy) return
+    if (busy) {
+      return
+    }
     if (!harnesses.includes(botForm.harness)) {
       setActionError('Install or refresh a supported harness before creating a Bot.')
       return
@@ -119,7 +125,10 @@ export function useBotsPageController(props: BotsPageControllerProps) {
           handle: botForm.handle || null,
           title: botForm.title || null
         },
-        harnessPolicy: { defaultHarness: botForm.harness, explicitModel: botForm.model.trim() || null },
+        harnessPolicy: {
+          defaultHarness: botForm.harness,
+          explicitModel: botForm.model.trim() || null
+        },
         instructions: botForm.instructions,
         memories: botForm.memories
           .split('\n')

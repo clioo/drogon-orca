@@ -7,6 +7,7 @@ import { REPO_ROOT, SESSION_REPORT_ROOT, assertPathInside, pathInside } from './
 
 const execFileAsync = promisify(execFile)
 const MAX_CAPTURED_OUTPUT = 4096
+const MAX_LOG_OUTPUT = 256 * 1024
 
 async function existingEvidencePath(root, candidate, label) {
   const absolute = assertPathInside(root, candidate, label)
@@ -162,6 +163,31 @@ export function boundedOutput(value, limit = MAX_CAPTURED_OUTPUT) {
   return text.length <= limit ? text : `${text.slice(0, limit)}\n[output truncated]`
 }
 
+async function captureCommandOutput(attemptRoot, manifest, entry) {
+  const logId = crypto.randomUUID()
+  const captured = {}
+  for (const stream of ['stdout', 'stderr']) {
+    const text = redactText(entry[stream] ?? '')
+    const relative = `logs/command-${logId}.${stream}.log`
+    const target = path.join(attemptRoot, relative)
+    await writeFile(target, boundedOutput(text, MAX_LOG_OUTPUT), { flag: 'wx', mode: 0o600 })
+    manifest.artifacts.push({
+      label: `command-${logId}-${stream}`,
+      path: relative,
+      required: true,
+      sha256: await sha256File(target)
+    })
+    captured[stream] = boundedOutput(text)
+    captured[`${stream}Truncated`] =
+      Boolean(entry[`${stream}Truncated`]) || text.length > MAX_CAPTURED_OUTPUT
+    captured[`${stream}Capture`] = {
+      path: relative,
+      truncated: Boolean(entry[`${stream}Truncated`]) || text.length > MAX_LOG_OUTPUT
+    }
+  }
+  return captured
+}
+
 export async function createAttempt({
   phase,
   reportRoot = SESSION_REPORT_ROOT,
@@ -212,11 +238,11 @@ export async function createAttempt({
     attemptRoot,
     manifest,
     async command(entry) {
+      const captured = await captureCommandOutput(attemptRoot, manifest, entry)
       manifest.commands.push({
         ...entry,
         command: Array.isArray(entry.command) ? entry.command : [entry.command],
-        stdout: boundedOutput(entry.stdout),
-        stderr: boundedOutput(entry.stderr),
+        ...captured,
         recordedAt: new Date().toISOString()
       })
       await writeManifest(attemptRoot, manifest, reportRoot)

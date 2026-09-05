@@ -162,7 +162,10 @@ export function registerWriteThatDownBridgeHandlers(
   store: MeetingWorkspaceStore
 ): void {
   const rootConfigPath = () => join(app.getPath('userData'), 'drogon-meetings.json')
-  const bridge = createWriteThatDownBridge({ store, transcriptRoot: () => readMeetingTranscriptRoot(rootConfigPath()) })
+  const bridge = createWriteThatDownBridge({
+    store,
+    transcriptRoot: () => readMeetingTranscriptRoot(rootConfigPath())
+  })
   ipcMain.removeHandler('meetings:list')
   ipcMain.removeHandler('meetings:mount')
   ipcMain.removeHandler('meetings:select-root')
@@ -170,9 +173,13 @@ export function registerWriteThatDownBridgeHandlers(
     assertTrustedMeetingSender(event)
     const args = ListArgsSchema.parse(rawArgs ?? {})
     const selected = await dialog.showOpenDialog(mainWindow, {
-      title: 'Choose transcript folder', buttonLabel: 'Use folder', properties: ['openDirectory']
+      title: 'Choose transcript folder',
+      buttonLabel: 'Use folder',
+      properties: ['openDirectory']
     })
-    if (selected.canceled || !selected.filePaths[0]) return null
+    if (selected.canceled || !selected.filePaths[0]) {
+      return null
+    }
     saveMeetingTranscriptRoot(rootConfigPath(), selected.filePaths[0])
     return bridge.listMeetings(args?.harnessPolicy)
   })

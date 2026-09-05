@@ -63,7 +63,7 @@ async function latestPrepared(reportRoot) {
   const prepared = path.join(reportRoot, 'prepared')
   const entries = await readdir(prepared, { withFileTypes: true }).catch(() => [])
   const candidates = []
-  for (const entry of await entries) {
+  for (const entry of entries) {
     if (!entry.isDirectory()) {
       continue
     }

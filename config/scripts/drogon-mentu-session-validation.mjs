@@ -2,7 +2,12 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { runDeterministic } from './drogon-mentu-session/deterministic.mjs'
 import { runLive } from './drogon-mentu-session/live.mjs'
-import { verifyAll, verifyClosingReport, verifyDeterministic, verifyLive } from './drogon-mentu-session/report-verification.mjs'
+import {
+  verifyAll,
+  verifyClosingReport,
+  verifyDeterministic,
+  verifyLive
+} from './drogon-mentu-session/report-verification.mjs'
 
 function usage() {
   return 'Usage: node config/scripts/drogon-mentu-session-validation.mjs <deterministic|live|verify-deterministic|verify-live|verify-all|verify-report>'
@@ -29,11 +34,17 @@ export async function runValidationCommand(command, options = {}) {
 
 async function main() {
   const command = process.argv[2]
-  if (!command) throw new Error(usage())
+  if (!command) {
+    throw new Error(usage())
+  }
   const result = await runValidationCommand(command)
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
-  if (result.status && result.status !== 'PASSED' && result.status !== 'pass') process.exitCode = 1
-  if (result.ok === false) process.exitCode = 1
+  if (result.status && result.status !== 'PASSED' && result.status !== 'pass') {
+    process.exitCode = 1
+  }
+  if (result.ok === false) {
+    process.exitCode = 1
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

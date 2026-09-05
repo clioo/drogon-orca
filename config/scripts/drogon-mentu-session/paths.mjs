@@ -1,8 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const moduleDirectory = path.dirname(fileURLToPath(import.meta.url))
+const moduleDirectory = import.meta.dirname
 
 export const REPO_ROOT = path.resolve(moduleDirectory, '..', '..', '..')
 export const SESSION_REPORT_ROOT = path.join(REPO_ROOT, '.mentu', 'reports', 'session-mentu')
@@ -17,7 +16,9 @@ export const RUNTIME_LOCK_PATH = path.join(REPO_ROOT, '.mentu', 'mentu-runtime-l
 export function pathInside(root, candidate) {
   const resolvedRoot = path.resolve(root)
   const resolvedCandidate = path.resolve(candidate)
-  return resolvedCandidate === resolvedRoot || resolvedCandidate.startsWith(`${resolvedRoot}${path.sep}`)
+  return (
+    resolvedCandidate === resolvedRoot || resolvedCandidate.startsWith(`${resolvedRoot}${path.sep}`)
+  )
 }
 
 export function assertPathInside(root, candidate, label = 'path') {

@@ -26,7 +26,9 @@ function appendLimited(chunks, chunk, state) {
 }
 
 function terminateTree(child) {
-  if (child.pid === undefined) return
+  if (child.pid === undefined) {
+    return
+  }
   if (process.platform === 'win32') {
     spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], {
       stdio: 'ignore',
@@ -46,7 +48,9 @@ function terminateTree(child) {
 }
 
 function forceTerminateTree(child) {
-  if (child.pid === undefined) return
+  if (child.pid === undefined) {
+    return
+  }
   if (process.platform === 'win32') {
     spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], {
       stdio: 'ignore',
@@ -65,13 +69,11 @@ function forceTerminateTree(child) {
   }
 }
 
-export function runBounded(command, args = [], {
-  cwd,
-  env = process.env,
-  timeoutMs = 120_000,
-  input,
-  label = command
-} = {}) {
+export function runBounded(
+  command,
+  args = [],
+  { cwd, env = process.env, timeoutMs = 120_000, input, label = command } = {}
+) {
   if (!Array.isArray(args) || args.some((arg) => typeof arg !== 'string')) {
     throw new TypeError(`${label}: child arguments must be strings.`)
   }
@@ -106,7 +108,9 @@ export function runBounded(command, args = [], {
       escalation = setTimeout(() => forceTerminateTree(child), 2_000)
     }, timeoutMs)
     const finish = (code, signal) => {
-      if (settled) return
+      if (settled) {
+        return
+      }
       settled = true
       clearTimeout(timeout)
       clearTimeout(escalation)

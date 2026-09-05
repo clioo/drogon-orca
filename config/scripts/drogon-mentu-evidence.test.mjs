@@ -176,6 +176,38 @@ test('finalization preserves run IDs already recorded by the real E2E phase', as
   assert.deepEqual(attempt.manifest.actualRunIds, ['run_REAL_FIXTURE_ID'])
 })
 
+test('command summaries disclose truncation and retain bounded redacted output artifacts', async (t) => {
+  const { attempt, reportRoot } = await fabricatedAttempt(t)
+  const stdout = `${'x'.repeat(6000)}\nAuthorization: Bearer fixture-private-key\nfinal result`
+  await attempt.command({
+    command: ['fixture'],
+    exitCode: 0,
+    stdout,
+    stderr: 'error',
+    stdoutTruncated: false,
+    stderrTruncated: true
+  })
+  const command = attempt.manifest.commands.at(-1)
+  assert.equal(command.stdoutTruncated, true)
+  assert.equal(command.stderrTruncated, true)
+  assert.match(command.stdout, /output truncated/)
+  assert.equal(command.stdoutCapture.truncated, false)
+  assert.equal(command.stderrCapture.truncated, true)
+  const fullOutput = await readFile(
+    path.join(attempt.attemptRoot, command.stdoutCapture.path),
+    'utf8'
+  )
+  assert.ok(fullOutput.endsWith('final result'))
+  assert.ok(!fullOutput.includes('fixture-private-key'))
+  assert.deepEqual(await verifyArtifactHashes(attempt.manifest, { reportRoot }), [])
+  await attempt.command({ command: ['large-fixture'], stdout: 'y'.repeat(300_000) })
+  const bounded = attempt.manifest.commands.at(-1)
+  assert.equal(bounded.stdoutCapture.truncated, true)
+  assert.ok(
+    (await readFile(path.join(attempt.attemptRoot, bounded.stdoutCapture.path))).length < 263_000
+  )
+})
+
 test('an artifact symlink cannot borrow coordinator data from outside the evidence directory', async (t) => {
   const { root, reportRoot, attempt, placeholder } = await fabricatedAttempt(t)
   const outside = path.join(root, 'outside.txt')
