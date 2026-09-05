@@ -207,11 +207,11 @@ export async function verifyClosingReport({
   })
   try {
     const candidates = [
-      { path: path.join(reportRoot, 'closing-report.json'), format: 'json' },
       {
         path: path.join(root, '.mentu', 'reports', 'session-mentu-readiness.md'),
         format: 'markdown'
-      }
+      },
+      { path: path.join(reportRoot, 'closing-report.json'), format: 'json' }
     ]
     let report = null
     for (const candidate of candidates) {

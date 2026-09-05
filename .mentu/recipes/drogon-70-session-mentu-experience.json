@@ -1,6 +1,6 @@
 {
   "name": "drogon-70-session-mentu-experience",
-  "description": "APPROVED; see session-mentu-approval.md. Assess Mentu upstream gaps, implement session sidebar/+ integration and authorization, verify real Pi/Spark acceptance, then run the matched Spark-only comparison with the expanded approved budget. Unverified upstream gaps block dependent work. Codex implements; all comparison inference stays on Spark. Bots chat/events excluded.",
+  "description": "APPROVED; see session-mentu-approval.md. Assess Mentu upstream gaps, implement session sidebar/+ integration and authorization, and verify real Pi/Spark acceptance. The matched Spark-only comparison already ran at 0e3bd776; audit that recorded experiment without repeating inference or selecting a better outcome. Unverified upstream gaps block dependent work. Codex implements; all test inference stays on Spark. Bots chat/events excluded.",
   "type": "sequence",
   "backend": "shell",
   "steps": [
@@ -327,11 +327,13 @@
     {
       "label": "compare-with-and-without-mentu",
       "depends_on": ["verify-final-acceptance"],
-      "prompt": "set -eu\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nmentu-recipes run drogon-80-spark-mentu-comparison\nnode config/scripts/drogon-spark-mentu-comparison.mjs verify\necho DROGON_SPARK_MENTU_COMPARISON_COMPLETE",
+      "prompt": "set -eu\nnode -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'\nnode config/scripts/drogon-spark-mentu-comparison/verify-recorded.mjs --source-revision 0e3bd7764480a1a65b3be9dee5619b85fc565883\necho DROGON_SPARK_MENTU_COMPARISON_COMPLETE",
       "completion_keyword": "DROGON_SPARK_MENTU_COMPARISON_COMPLETE",
       "expected_changes": [".mentu/reports/spark-mentu-comparison/"],
       "verify": {
-        "commands": ["node config/scripts/drogon-spark-mentu-comparison.mjs verify"],
+        "commands": [
+          "node config/scripts/drogon-spark-mentu-comparison/verify-recorded.mjs --source-revision 0e3bd7764480a1a65b3be9dee5619b85fc565883"
+        ],
         "git_clean_outside": [".mentu/reports/spark-mentu-comparison/"]
       },
       "timeout": 12000,

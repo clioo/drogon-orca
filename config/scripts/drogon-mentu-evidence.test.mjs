@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises'
 import {
   buildTreeDigest,
@@ -15,7 +16,13 @@ import {
 import { startCountedSparkProxy, createProxyClient } from './drogon-mentu-session/spark-proxy.mjs'
 import { SESSION_POLICY, DETERMINISTIC_CASES } from './drogon-mentu-session/policy.mjs'
 import { configuredSparkEndpoint } from './drogon-mentu-session/spark-endpoint.mjs'
-import { latestManifest, verifyDeterministic } from './drogon-mentu-session/report-verification.mjs'
+import {
+  latestManifest,
+  verifyDeterministic,
+  verifyClosingReport
+} from './drogon-mentu-session/report-verification.mjs'
+import { acceptsEvidenceRevision } from './drogon-mentu-session/evidence-source-revision.mjs'
+import { archiveRecordedSource } from './drogon-spark-mentu-comparison/recorded-source.mjs'
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'drogon-evidence-audit-'))
@@ -35,6 +42,54 @@ test('build fingerprint changes when the rendered application changes', async (t
   await writeFile(path.join(root, 'out', 'app.js'), 'version-two')
   const after = await buildTreeDigest(root)
   assert.notEqual(before, after)
+})
+
+test('acceptance permits a descendant evidence report, never source or recipe changes', async (t) => {
+  const root = await fixture(t)
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+  git('init', '-q')
+  git('config', 'user.name', 'Evidence fixture')
+  git('config', 'user.email', 'fixture@example.invalid')
+  git('config', 'commit.gpgsign', 'false')
+  git('add', '.')
+  git('commit', '-qm', 'Tested source')
+  await mkdir(path.join(root, '.mentu'), { recursive: true })
+  await writeFile(path.join(root, '.mentu/mentu-runtime-lock.json'), '{}')
+  // The archive contract requires the same tracked inputs as a real acceptance run.
+  for (const file of ['src/app.ts', 'config/build.mjs', 'tests/input.mjs']) {
+    await writeFile(path.join(root, file), 'tested input\n')
+  }
+  git('add', '.')
+  git('commit', '-qm', 'Archive inputs')
+  const archivedHead = git('rev-parse', 'HEAD')
+  const archivedDigest = await sourceTreeDigest(root)
+  assert.equal(await acceptsEvidenceRevision(root, archivedHead), true)
+  assert.equal(await acceptsEvidenceRevision(root, null), false)
+  await mkdir(path.join(root, '.mentu/reports'), { recursive: true })
+  await writeFile(path.join(root, '.mentu/reports/readiness.md'), 'Reviewed actual evidence.\n')
+  git('add', '.')
+  git('commit', '-qm', 'Evidence review')
+  assert.equal(await acceptsEvidenceRevision(root, archivedHead), true)
+  await writeFile(path.join(root, 'src/app.ts'), 'different tested source\n')
+  git('add', '.')
+  git('commit', '-qm', 'Source change')
+  assert.equal(await acceptsEvidenceRevision(root, archivedHead), false)
+  const snapshot = await archiveRecordedSource(root, archivedHead)
+  try {
+    assert.equal(snapshot.treeDigest, archivedDigest)
+    assert.notEqual(snapshot.treeDigest, await sourceTreeDigest(root))
+    assert.equal(git('rev-parse', 'HEAD') === archivedHead, false)
+  } finally {
+    await snapshot.cleanup()
+  }
+  await assert.rejects(archiveRecordedSource(root, 'HEAD'), /exact committed source revision/)
+  const beforeRecipe = git('rev-parse', 'HEAD')
+  await mkdir(path.join(root, '.mentu/recipes'), { recursive: true })
+  await writeFile(path.join(root, '.mentu/recipes/changed.json'), '{}')
+  git('add', '.')
+  git('commit', '-qm', 'Recipe change')
+  assert.equal(await acceptsEvidenceRevision(root, beforeRecipe), false)
+  assert.equal(await acceptsEvidenceRevision(root, 'f'.repeat(40)), false)
 })
 
 test('source fingerprint ignores only compiler bookkeeping, not build inputs', async (t) => {
@@ -173,6 +228,22 @@ async function fabricatedAttempt(t) {
   await attempt.finalize('PASSED')
   return { root, reportRoot, attempt, placeholder }
 }
+
+test('the recipe readiness report takes precedence over a previous manual closing summary', async (t) => {
+  const { root, reportRoot } = await fabricatedAttempt(t)
+  const readiness = path.join(root, '.mentu/reports/session-mentu-readiness.md')
+  await mkdir(path.dirname(readiness), { recursive: true })
+  await writeFile(readiness, 'deterministic: FAIL\nlive: FAIL\n')
+  await writeFile(
+    path.join(reportRoot, 'closing-report.json'),
+    JSON.stringify({ claims: { deterministic: 'PASSED', live: 'PASSED' } })
+  )
+  const result = await verifyClosingReport({ root, reportRoot })
+  assert.equal(result.ok, false)
+  assert.equal(result.report, readiness)
+  assert.equal(result.claims.deterministic, 'FAIL')
+  assert.equal(result.claims.live, 'FAIL')
+})
 
 test('one arbitrary artifact and all labels cannot replace execution receipts', async (t) => {
   const { root, reportRoot, attempt } = await fabricatedAttempt(t)

@@ -1,11 +1,9 @@
 import crypto from 'node:crypto'
-import { execFile } from 'node:child_process'
 import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { promisify } from 'node:util'
 import { REPO_ROOT, SESSION_REPORT_ROOT, assertPathInside, pathInside } from './paths.mjs'
+import { gitHead, acceptsEvidenceRevision } from './evidence-source-revision.mjs'
 
-const execFileAsync = promisify(execFile)
 const MAX_CAPTURED_OUTPUT = 4096
 const MAX_LOG_OUTPUT = 256 * 1024
 
@@ -98,21 +96,22 @@ export async function hashFiles(root, paths, { excludedParts = HASH_EXCLUDED_PAR
   return hash.digest('hex')
 }
 
+export const SOURCE_PATHS = [
+  'package.json',
+  'pnpm-lock.yaml',
+  'src',
+  'config',
+  'tests',
+  '.mentu/mentu-runtime-lock.json'
+]
+
 export async function sourceTreeDigest(root = REPO_ROOT) {
-  const sourcePaths = [
-    'package.json',
-    'pnpm-lock.yaml',
-    'src',
-    'config',
-    'tests',
-    '.mentu/mentu-runtime-lock.json'
-  ]
   // Typechecks rewrite these caches without changing an input to the tested application.
   const excludedParts = new Set([
     ...HASH_EXCLUDED_PARTS,
     ...['node', 'tc.cli', 'tc.web', 'web'].map((name) => `config/tsconfig.${name}.tsbuildinfo`)
   ])
-  return hashFiles(root, sourcePaths, { excludedParts })
+  return hashFiles(root, SOURCE_PATHS, { excludedParts })
 }
 
 export async function buildTreeDigest(root = REPO_ROOT, buildPaths = ['out']) {
@@ -149,15 +148,6 @@ export async function sha256File(filePath) {
   const hash = digest()
   hash.update(await readFile(filePath))
   return hash.digest('hex')
-}
-
-async function gitHead(root) {
-  try {
-    const { stdout } = await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })
-    return stdout.trim()
-  } catch {
-    return null
-  }
 }
 
 export function redactText(value) {
@@ -434,11 +424,8 @@ export async function verifyManifest(
       failures.push(`artifact hash is invalid: ${artifact.label ?? artifact.path}`)
     }
   }
-  if (
-    typeof manifest.source?.gitHead === 'string' &&
-    manifest.source.gitHead !== (await gitHead(root))
-  ) {
-    failures.push('tested Git head does not match the evidence manifest')
+  if (!(await acceptsEvidenceRevision(root, manifest.source?.gitHead))) {
+    failures.push('tested Git head is not current or followed only by evidence reports')
   }
   const actualSourceDigest = await sourceTreeDigest(root)
   if (manifest.source?.treeDigest !== actualSourceDigest) {
