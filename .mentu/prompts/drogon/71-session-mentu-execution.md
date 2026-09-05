@@ -1,5 +1,14 @@
 Implement real authorization and execution for the session-native Mentu surface.
 
+Resume from the completed surface at eae79c310. This step's first attempt was
+stopped at its start with exit 15 and no source changes, to update the runtime
+and scope. Read .mentu/reports/session-mentu-runtime-update.md. The current pin
+is the 0.4.0-based 35656eb revision, not the superseded 6d111cd budget runtime.
+The user explicitly withdrew inference_budget: implement reported token usage,
+not a budget subsystem, gateway, reservation ledger or product budget UI.
+External matched Spark test controls belong to the next harness step. Preserve
+unknown usage and distinguish invocation counters from lifetime retry totals.
+
 The user approved upstream changes and installation; see the approval record
 and upstream-integrated-validation.md under .mentu/reports. The tested pinned
 runtime is specified in .mentu/mentu-runtime-lock.json and is on this recipe's
@@ -20,8 +29,10 @@ Follow the upstream assessment and approved integration revision. If admission,
 execution uniqueness or recovery needs a reusable primitive that Mentu lacks,
 update the declared upstream reports, mark needs-maintainer-decision and discuss
 the smallest upstream PR with the maintainer. Do not fake the guarantee in a
-UI wrapper or reduce the contract to fit today's runner. External changes are
-prepared in a separate scope only after specific approval.
+UI wrapper or reduce the contract to fit today's runner. Technical upstream
+PRs and pinned local integration for this objective are already authorized;
+do not request the same approval again. Keep external work in a separate scope.
+Material expansion beyond the approved objective still requires discussion.
 
 Implement a backend-checked admission flow shared by panel, tab, resume and
 retry. Resolve the effective recipe, child recipes, prompt files, substitutions,

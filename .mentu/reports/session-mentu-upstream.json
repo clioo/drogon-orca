@@ -2,34 +2,32 @@
   "schema_version": 1,
   "status": "clear",
   "assessment_scope": "Mentu upstream extension needs for the Drogon session experience; product UI and live provider acceptance are separate downstream work.",
-  "installed_version": "mentu-recipes 0.3.2",
+  "installed_version": "mentu-recipes 0.4.0",
   "runtime_identity": {
-    "repository": "https://github.com/clioo/mentu-recipes",
-    "integrated_revision": "6d111cd0e31daf98717cb490cd1ead971f0bdb54",
-    "upstream_base": "0e9f3d6c04597babb9c4543f92eeee4228662f27",
+    "repository": "https://github.com/clioo/mentu-recipes.git",
+    "integrated_revision": "35656eb84639711fbfbfa739661c3cab63e1cb91",
+    "upstream_base": "1779c2ea955e5755b04be0427826a9abbe18aa44",
     "composed_revisions": {
-      "pr_8": "a42510fd3ceb82a6ea68d9f020a2be8749f61366",
-      "pr_9": "d14894c03adf6e65f01ba958b1b62eec8ff00a2d"
+      "pr_8_direct_upstream": "1b6b286",
+      "pr_9": "c2712db839014edb6860e0f6fb72c9a98a723bb9",
+      "pr_10_source": "655d88924347cabc7bf3ec4881aabeb4cf6b5aa6"
     },
     "platform": "darwin-arm64",
-    "binary": ".mentu/runtime/6d111cd0e31daf98717cb490cd1ead971f0bdb54/bin/mentu-recipes",
-    "sha256": "61bd355fcf1b4fa924c35d1909c7038f88791f187cb343f8cd9ace75211f2d29",
+    "binary": ".mentu/runtime/35656eb84639711fbfbfa739661c3cab63e1cb91/bin/mentu-recipes",
+    "sha256": "68e367bc1e4ef611661da4b31f7c458c9d67ccf2c26e93aade220d374540cbb8",
     "pi_version_tested": "0.84.1",
-    "node_version_tested": "26.0.0",
+    "node_version_tested": "24.19.0",
     "swift_version_tested": "6.3.3",
-    "upstream_merge_status": "not merged; integrated local revision only"
+    "upstream_merge_status": "PR 8 directly incorporated by maintainer in official 0.4.0; PRs 9 and 10 open, locally composed"
   },
   "source_refs": [
-    "https://github.com/clioo/mentu-recipes/tree/0e9f3d6c04597babb9c4543f92eeee4228662f27",
-    "https://github.com/clioo/mentu-recipes/releases/tag/v0.3.2",
+    "https://github.com/clioo/mentu-recipes/tree/35656eb84639711fbfbfa739661c3cab63e1cb91",
     "https://github.com/mentu-ai/mentu-recipes/pull/8",
     "https://github.com/mentu-ai/mentu-recipes/pull/9",
+    "https://github.com/mentu-ai/mentu-recipes/pull/10",
     ".mentu/mentu-runtime-lock.json",
     ".mentu/reports/upstream-integrated-validation.md",
-    ".mentu/reports/upstream-integrated-tests.txt",
-    ".mentu/reports/upstream-admission-validation.md",
-    ".mentu/reports/upstream-pi-validation.md",
-    ".mentu/reports/upstream-pr-pi-budget.md",
+    ".mentu/reports/upstream-v040-tests.txt",
     ".mentu/reports/session-mentu-approval.md"
   ],
   "reviewed_capabilities": [
@@ -73,8 +71,7 @@
       "id": "structured-results-recovery",
       "status": "resolved-upstream",
       "evidence": [
-        "Integrated runner retains run/state/events, attempts, child IDs, admission artifacts, and per-attempt output",
-        "Pi fixture tests cover child identity and budget retention across recovery"
+        "AdmissionTests cover same-run attempts, child IDs, changed-input rejection and dependent evidence invalidation; see upstream-v040-tests.txt."
       ],
       "disposition": "Drogon projects records while preserving unknown fields and host verdict vocabulary."
     },
@@ -82,19 +79,9 @@
       "id": "pi-adapter",
       "status": "resolved-upstream",
       "evidence": [
-        "Pinned adapters --json and adapters --explain pi report the explicit Pi adapter",
-        "Pi transport and CLI fixture suites pass with deterministic local providers"
+        "Eight real PiCLIFixtureTests and eight PiJSONParserTests passed without an inference_budget subsystem; see upstream-v040-tests.txt."
       ],
       "disposition": "Use explicit Pi selection; do not auto-detect or shell-proxy Pi."
-    },
-    {
-      "id": "observable-limits",
-      "status": "resolved-upstream",
-      "evidence": [
-        "PiBudgetRuntime reserves and accounts actual requests with deadline, concurrency, input, and output checks",
-        "Integrated tests cover shared child/recovery budgets and chat cap mapping"
-      ],
-      "disposition": "Configure the approved session/comparison budgets downstream and reject unsupported routes."
     },
     {
       "id": "execution-host-routing",
@@ -107,11 +94,8 @@
     },
     {
       "id": "ui-composition",
-      "status": "drogon-owned-and-pending",
-      "evidence": [
-        "Existing recipe pane, controller, IPC, and evidence views provide composition points",
-        "Integrated upstream validation explicitly excludes product UI acceptance"
-      ],
+      "status": "drogon-owned-implementation-in-progress",
+      "evidence": ["Session surface committed at eae79c310; product acceptance remains pending."],
       "disposition": "Complete and accept the session UI in Drogon; do not add UI concerns to Mentu."
     },
     {
@@ -122,6 +106,21 @@
         "The session requirement is content-bound admission, not a formal consent ledger"
       ],
       "disposition": "Do not reimplement or imply formal Commitment Protocol proof."
+    },
+    {
+      "id": "reported-token-usage",
+      "status": "resolved-upstream",
+      "evidence": [
+        "Pi usage sums authoritative assistant completion events once per invocation; absent or invalid usage stays unknown.",
+        "PiCLIFixtureTests cover cache accounting, missing usage and persisted admitted-run usage."
+      ],
+      "disposition": "Use existing step input_tokens/output_tokens. Capture every experiment attempt externally; do not claim lifetime totals or provider billing."
+    },
+    {
+      "id": "matched-experiment-controls",
+      "status": "downstream-test-owned-and-pending",
+      "evidence": ["The latest user decision withdrew inference_budget from the product runner."],
+      "disposition": "External Spark-only instrumentation for both arms; retain the frozen equal experiment policy."
     }
   ],
   "gaps": [
@@ -134,7 +133,7 @@
         "upstream-integrated-validation.md records persisted admission.json and plan.json artifacts."
       ],
       "target_repo": "mentu-ai/mentu-recipes",
-      "proposal": "Add an opt-in admitted-plan digest and request contract that recaptures the effective root/child plan, inputs, target, backend/model, policy, and budget before run creation, then fails closed on mismatch.",
+      "proposal": "Use official 0.4.0 opt-in admitted plan capture/digest and request contract, with the maintainer's explicit unbound-environment follow-up. No inference_budget input is required.",
       "alternatives": [
         "Drogon-only hashing cannot protect direct runner entrypoints or TOCTOU.",
         "Full Commitment Protocol integration is larger and out of scope.",
@@ -148,12 +147,11 @@
       ],
       "resolution_status": "resolved",
       "approval_reference": ".mentu/reports/session-mentu-approval.md",
-      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=6d111cd0e31daf98717cb490cd1ead971f0bdb54",
+      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=35656eb84639711fbfbfa739661c3cab63e1cb91",
       "verification_evidence": [
         ".mentu/mentu-runtime-lock.json",
         ".mentu/reports/upstream-integrated-validation.md",
-        ".mentu/reports/upstream-integrated-tests.txt",
-        ".mentu/reports/upstream-admission-validation.md"
+        ".mentu/reports/upstream-v040-tests.txt"
       ]
     },
     {
@@ -177,20 +175,18 @@
       ],
       "resolution_status": "resolved",
       "approval_reference": ".mentu/reports/session-mentu-approval.md",
-      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=6d111cd0e31daf98717cb490cd1ead971f0bdb54",
+      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=35656eb84639711fbfbfa739661c3cab63e1cb91",
       "verification_evidence": [
         ".mentu/mentu-runtime-lock.json",
         ".mentu/reports/upstream-integrated-validation.md",
-        ".mentu/reports/upstream-integrated-tests.txt",
-        ".mentu/reports/upstream-admission-validation.md"
+        ".mentu/reports/upstream-v040-tests.txt"
       ]
     },
     {
       "id": "MNTU-SESSION-003",
       "requirement": "Resume and retry must preserve reviewed inputs, retain run identity, and make child recovery deterministic with structured attempt identity.",
       "evidence": [
-        "Integrated recovery rechecks the admitted plan and retains childRunIds, attempts, and per-attempt files.",
-        "Pi fixture tests cover admitted child identity and budget retention across duplicate start/recovery."
+        "AdmissionTests cover unchanged recovery, child identity, attempts and input mutation rejection."
       ],
       "target_repo": "mentu-ai/mentu-recipes",
       "proposal": "Persist admitted plan/input identity, stable attempt identity, and structured child references; compare them before recovery and require new admission when behavior-changing inputs differ.",
@@ -201,25 +197,24 @@
       ],
       "compatibility": "Optional recovery fields preserve old records. Changed or legacy inputs are not presented as approved session recovery without admitted evidence.",
       "tests": [
-        "Integrated admission and Pi fixture suites cover unchanged recovery, child identity, attempts, and shared budget.",
-        "Drogon still needs UI assertions for deterministic recovery presentation."
+        "AdmissionTests testResumeRequiresOriginalPlanAndPreservesAttempts and testChildRunIdentitySurvivesParentRecovery pass.",
+        "Drogon deterministic recovery UI acceptance remains pending."
       ],
       "resolution_status": "resolved",
       "approval_reference": ".mentu/reports/session-mentu-approval.md",
-      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=6d111cd0e31daf98717cb490cd1ead971f0bdb54",
+      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=35656eb84639711fbfbfa739661c3cab63e1cb91",
       "verification_evidence": [
         ".mentu/mentu-runtime-lock.json",
         ".mentu/reports/upstream-integrated-validation.md",
-        ".mentu/reports/upstream-integrated-tests.txt",
-        ".mentu/reports/upstream-admission-validation.md"
+        ".mentu/reports/upstream-v040-tests.txt"
       ]
     },
     {
       "id": "MNTU-SESSION-004",
       "requirement": "Mentu must invoke Pi through an explicit structured adapter with exact provider/model, approved tools, completion evidence, errors, and usage; a shell proxy is insufficient.",
       "evidence": [
-        "The integrated pinned adapter registry exposes pi and the adapter explain output reports structured Pi JSONL capabilities.",
-        "Pi transport and CLI fixture tests cover success, tools, failure, completion, usage, and explicit skill cases against deterministic local providers."
+        "The pinned adapter registry exposes explicit Pi CLI with structured JSONL completion and usage.",
+        "Eight real Pi fixture cases pass with deterministic local providers and no budget subsystem."
       ],
       "target_repo": "mentu-ai/mentu-recipes",
       "proposal": "Add an opt-in Pi agent-CLI adapter with version gating, exact provider/model argv, JSONL parsing, explicit tool policy, private runtime configuration, and fail-closed completion evidence.",
@@ -230,49 +225,16 @@
       ],
       "compatibility": "The backend is additive and opt-in. Pi is not auto-selected, credentials/config are not installed, and malformed/incomplete completion evidence fails closed.",
       "tests": [
-        "PiTransportTests and PiCLIFixtureTests pass in the integrated 76-test suite.",
-        "Real Pi fixture execution uses a deterministic local HTTP provider; live Spark/model acceptance remains pending."
+        "PiCLIFixtureTests and PiJSONParserTests pass in the 82-test combined suite.",
+        "Live Spark/model acceptance remains pending; CI currently does not provision real Pi."
       ],
       "resolution_status": "resolved",
       "approval_reference": ".mentu/reports/session-mentu-approval.md",
-      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=6d111cd0e31daf98717cb490cd1ead971f0bdb54",
+      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=35656eb84639711fbfbfa739661c3cab63e1cb91",
       "verification_evidence": [
         ".mentu/mentu-runtime-lock.json",
         ".mentu/reports/upstream-integrated-validation.md",
-        ".mentu/reports/upstream-integrated-tests.txt",
-        ".mentu/reports/upstream-pi-validation.md",
-        ".mentu/reports/upstream-pr-pi-budget.md"
-      ]
-    },
-    {
-      "id": "MNTU-SESSION-005",
-      "requirement": "The approved session route must enforce 16 requests, one concurrent request, zero automatic retries, 2048 output tokens/request, 64 KiB input/request, 1 MiB total input, and 20 minutes total; each comparison arm separately permits 128 requests, 8192 output tokens/request, 96 KiB input/request, 12 MiB total input, and 90 minutes. Unsupported or unobservable routes must fail closed with no paid fallback.",
-      "evidence": [
-        "Integrated PiBudgetRuntime persists reservations and usage with request, concurrency, input, output, and deadline checks.",
-        "The integrated gateway shares budget identity across child recipes and recovery and maps chat caps to max_tokens or max_completion_tokens.",
-        "Approval and integrated validation record the expanded budgets; no live Spark/model acceptance is claimed."
-      ],
-      "target_repo": "mentu-ai/mentu-recipes",
-      "proposal": "Add a shared execution budget that reserves actual requests before adapter invocation, spans children and recovery, exposes counters and limit events, requires adapter capability proof, and rejects unsupported bounded routes.",
-      "alternatives": [
-        "Prompt instructions, captured-output byte limits, or post-hoc usage reports are not enforceable caps.",
-        "A test wrapper around Pi is outside the product runner.",
-        "A new Drogon scheduler would duplicate Mentu."
-      ],
-      "compatibility": "Limits are optional for legacy runs; unsupported requested capabilities fail closed. Existing records remain readable with optional budget evidence. This is not an OS sandbox.",
-      "tests": [
-        "PiTransportTests cover reservations, limits, usage, failures, shared child budgets, and recovery.",
-        "Downstream acceptance must run exact approved session and comparison budgets and verify displayed counters from runner evidence."
-      ],
-      "resolution_status": "resolved",
-      "approval_reference": ".mentu/reports/session-mentu-approval.md",
-      "resolution_reference": ".mentu/mentu-runtime-lock.json#revision=6d111cd0e31daf98717cb490cd1ead971f0bdb54",
-      "verification_evidence": [
-        ".mentu/mentu-runtime-lock.json",
-        ".mentu/reports/upstream-integrated-validation.md",
-        ".mentu/reports/upstream-integrated-tests.txt",
-        ".mentu/reports/upstream-pi-validation.md",
-        ".mentu/reports/upstream-pr-pi-budget.md"
+        ".mentu/reports/upstream-v040-tests.txt"
       ]
     }
   ],
@@ -281,17 +243,16 @@
     "product_ui_accepted": false,
     "live_spark_or_model_accepted": false,
     "required_followups": [
-      "Select and verify the pinned binary in Drogon.",
-      "Bind approval to workspace, session, profile, skill snapshot, plan digest, and request key.",
-      "Route start/resume/retry through admitted execution.",
-      "Complete session inspector, tab state, UI recovery, and product acceptance.",
-      "Run real Spark/Pi acceptance under the approved session and comparison budgets."
+      "Bind approval to workspace, session, runtime/Pi identity, profile and explicit skill snapshots.",
+      "Route start/resume/retry through admitted execution and verify cancellation and recovery.",
+      "Finish deterministic UI acceptance and fresh Electron CDP evidence.",
+      "Implement external matched test instrumentation and run real Spark/Pi acceptance and comparison."
     ],
     "known_runtime_limits": [
       "Only local macOS runtime was verified.",
-      "Remote/WSL/paired unsupported routes remain unavailable or unverifiable.",
-      "Arbitrary tool-readable files are not frozen by the runner.",
-      "The budget is not an OS sandbox."
+      "Unsupported remote/WSL/paired routes stay unavailable or unverifiable.",
+      "Arbitrary tool-readable files are not frozen and no OS sandbox is provided.",
+      "No inference_budget subsystem; Pi usage is per recorded invocation, not lifetime across retries or independent billing."
     ]
   },
   "verification": {
@@ -300,8 +261,18 @@
     "integrated_revision_matches_lock": true,
     "integrated_external_checkouts_clean": true,
     "focused_recipe_check_and_doctor_pass": true,
-    "integrated_test_count": 76,
+    "integrated_test_count": 82,
     "integrated_test_failures": 0,
     "external_repositories_modified_by_assessment": false
-  }
+  },
+  "superseded_gaps": [
+    {
+      "id": "MNTU-SESSION-005",
+      "previous_requirement": "The approved session route must enforce 16 requests, one concurrent request, zero automatic retries, 2048 output tokens/request, 64 KiB input/request, 1 MiB total input, and 20 minutes total; each comparison arm separately permits 128 requests, 8192 output tokens/request, 96 KiB input/request, 12 MiB total input, and 90 minutes. Unsupported or unobservable routes must fail closed with no paid fallback.",
+      "resolution_status": "withdrawn-by-user",
+      "decision": "No inference_budget support in Mentu for now; reported token usage suffices. Matched experiment controls remain downstream.",
+      "approval_reference": ".mentu/reports/session-mentu-approval.md",
+      "historical_reference": ".mentu/reports/upstream-integrated-validation-legacy-6d111cd.md"
+    }
+  ]
 }

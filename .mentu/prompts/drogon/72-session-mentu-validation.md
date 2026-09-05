@@ -21,8 +21,13 @@ session smoke budget or confuse experimental quality scores with UI acceptance.
 
 Reuse the current Pi harness and process APIs and follow the approved upstream
 assessment. The tested pinned runtime in .mentu/mentu-runtime-lock.json has a
-native Pi adapter and request-level budgets. Read its integrated validation
-report and use it, not the older global Homebrew runtime. Do not invent a backend or label a direct
+native Pi adapter and reported usage, with no inference_budget subsystem or
+embedded gateway. The user explicitly withdrew that product requirement.
+Build the already-approved counted transport as external test instrumentation
+for probes and all Pi children, not as another product runner. Capture usage
+per actual attempt for both arms; unknown is not zero and parent/child summaries
+must not be counted twice. Read its integrated validation report and use it,
+not the older global Homebrew runtime. Do not invent a backend or label a direct
 HTTP request Pi. New gaps require updating the declared upstream reports,
 marking needs-maintainer-decision and discussing the proposed PR before
 continuing dependent work. Any tool-using Pi child

@@ -18,6 +18,10 @@ Implement every fairness, budget, isolation, preregistration and scoring rule
 in the comparison plan. Reuse the bounded Pi transport from session acceptance
 with a distinct policy; do not enlarge the smoke-test policy. The budget is
 global across every child recipe and Pi session in an arm and survives restart.
+This instrumentation lives outside the product runner. The user withdrew the
+upstream inference_budget subsystem; do not restore it in Mentu or the UI.
+Use the same external request/usage capture for both arms, retain each attempt
+and unknown usage, and avoid double-counting parent/child run summaries.
 Test enforcement locally with mocked network; never consume Spark during
 harness implementation, test discovery or setup validation.
 

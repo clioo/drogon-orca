@@ -1,28 +1,29 @@
 # Mentu dentro de la sesión de Drogon
 
-Estado: **aprobada y ejecutada hasta la evaluación upstream; bloqueada por decisión del maintainer**.
+Estado: **aprobada y en progreso; preflight, evaluación y superficie completados**.
 La autorización y el aislamiento del checkout constan en
 [el registro de aprobación](../reports/session-mentu-approval.md).
-El resultado real y los tres PRs propuestos están en
+El resultado real y los PRs están en
 [el estado de ejecución](../reports/session-mentu-execution-status.md).
 
 Recipe: `drogon-70-session-mentu-experience`. Es independiente de
 `drogon-dev-day`, de su continuación y de la validación local anterior.
 Crear o validar este JSON no autoriza ejecutarlo.
 
-## Qué estarías aprobando
+## Alcance aprobado
 
 - Implementar Mentu dentro de la sesión, conservando la UI existente.
 - Probar aprobación, ejecución, recuperación y evidencia reales con Pi y Spark.
 - Después, ejecutar la comparación difícil con y sin Mentu: mismo modelo,
   tarea y presupuesto, sin inferencia de pago durante el experimento.
 - La implementación usa Codex; la comparación y las pruebas con modelos usan Spark.
-  No incluye rehacer Bots ni publicar cambios upstream sin discutirlos contigo.
+  No incluye rehacer Bots. Los PRs técnicos justificados en inglés y una revisión
+  local fijada ya fueron aprobados; no se solicitan permisos repetidos para ello.
 
-Ambas recipes están validadas, pero la integración y su harness aún deben
-construirse. Al aprobar, primero se prepara un checkout limpio y exclusivo,
-preservando los cambios pendientes; no se descartan ni se guardan a escondidas.
-Una carencia upstream requiere tu decisión antes de continuar esa parte.
+Ambas recipes están validadas. El worktree exclusivo conserva los cambios
+originales y la superficie ya tiene un commit verificado; faltan ejecución
+autorizada, harness y aceptación. Una expansión material del alcance requiere
+discusión, no una nueva aprobación de decisiones ya autorizadas.
 
 ## Resultado esperado
 
@@ -65,7 +66,8 @@ para superar el preflight. Resolver primero la propiedad del workspace.
 - [reading-run-records](https://github.com/mentu-ai/mentu-recipes/blob/main/plugins/mentu-recipes/skills/reading-run-records/SKILL.md): resultados por paso, verificación, advertencias, intentos y cuarentena.
 - Mentu Navigator: localizar implementaciones y leer las fuentes antes de extenderlas.
 
-Se usa el runner instalado `mentu-recipes 0.3.0`. Su implementación distingue
+Se usa la revisión 0.4.0 fijada en `.mentu/mentu-runtime-lock.json`, no el runner
+global 0.3.0. Su implementación distingue
 advertencias de errores: un resultado global `ok` puede contener
 `warn_bookkeeping`. Los criterios obligatorios se comprueban con comandos
 que fallan, no solo con búsquedas de texto o palabras de finalización.
@@ -81,9 +83,11 @@ que realmente sea dueño de esa capacidad.
 
 La evaluación upstream es un paso obligatorio antes de implementar. Revisa
 aprobación ligada al contenido, ejecución única, resultados estructurados,
-recuperación, integración de Pi y límites observables. Son áreas a evaluar,
-no bugs confirmados ni PRs ya acordados. Usa las skills oficiales y contrasta
-la versión instalada con las fuentes actuales y trabajo upstream existente.
+recuperación, integración de Pi y uso observable. Estas dependencias ya están
+resueltas en la revisión fijada, con evidencia actualizada. El usuario retiró
+expresamente `inference_budget`: no implementar un subsistema de presupuestos
+en Mentu ni una UI de límites en Drogon. El experimento conserva controles
+externos iguales para ambas condiciones y medición real por intento.
 
 Para cada carencia, el agente presenta:
 
@@ -95,10 +99,11 @@ Para cada carencia, el agente presenta:
 
 Una carencia pendiente pausa los pasos dependientes y queda documentada como
 `needs-maintainer-decision`; no se disfraza de éxito, ni se borra el requisito.
-No se publica un PR, se crea un fork ni se cambia la instalación por esta
-autorización general: primero se discute el alcance concreto y se obtiene la
-aprobación del maintainer. Después se prepara el PR en un checkout separado,
-con sus pruebas y las reglas del repositorio de Mentu correspondiente.
+La autorización posterior permite forks, PRs técnicos justificados en inglés
+y una instalación local fijada para este objetivo, en checkouts separados y
+con pruebas. No permite fusionar PRs, descartar datos ni ampliar materialmente
+el objetivo sin discusión. La evidencia, no otro permiso técnico, habilita
+continuar las dependencias ya aprobadas.
 
 Un PR abierto no significa que la capacidad esté disponible. Para continuar,
 registrar la decisión real y la versión/revisión integrada y probada. Una
@@ -144,11 +149,11 @@ Eso puede consumir la cuenta configurada de Codex. Las pruebas del producto
 que requieren inferencia usan exclusivamente Pi en el Mac y el modelo local
 en la DGX Spark; no se sustituyen por Codex, Claude u otro proveedor de pago.
 
-El runner instalado no declara un adaptador nativo `pi`. Evaluar con el
-maintainer si conviene añadirlo a Mentu, reutilizar una capacidad upstream
-existente o aprobar un puente explícito temporal. No imponer el puente
-`shell` como solución definitiva, inventar un backend soportado ni llamar Pi
-a una petición HTTP sin el agente. Seguir la decisión upstream aprobada.
+La revisión fijada declara un adaptador nativo `pi` probado con Pi real y
+proveedores HTTP deterministas. No sustituirlo por un puente `shell` ni llamar
+Pi a una petición HTTP sin el agente. Usar su perfil explícito y contadores
+de uso por invocación; consumo desconocido no equivale a cero. No sumar un
+registro padre y sus hijos o intentos repetidos como tokens únicos.
 
 ## Aceptación obligatoria
 
@@ -186,6 +191,9 @@ No marcar estas pruebas como validación de un modelo real.
   razonamiento adicional cuando el backend realmente lo soporte.
 - Contar y hacer cumplir esos límites en la ruta real de prueba. Si no se puede
   observar o limitar una ruta, bloquearla; no afirmar que está protegida.
+  Son controles del harness externo de pruebas, no `inference_budget` del
+  producto. Capturar cada solicitud/intento con la misma instrumentación que
+  se usará en ambos brazos del experimento, sin credenciales de otros proveedores.
 - Si falla salud, autenticación, catálogo, chat o Pi: registrar bloqueo y detener
   las inferencias. Nada de fallback a nube ni recuperación exploratoria automática.
 - Se permite el consumo amplio autorizado, sin obligación de agotarlo.
@@ -226,8 +234,7 @@ No ejecutar la recipe desde la conversación que solo solicita su creación.
 - `mentu-recipes doctor drogon-70-session-mentu-experience --strict`: sin hallazgos.
 - `mentu-recipes check drogon-80-spark-mentu-comparison`: correcto; tres pasos.
 - `mentu-recipes doctor drogon-80-spark-mentu-comparison --strict`: sin hallazgos.
-- La validación inicial fue de autoría. Tras la aprobación se ejecutaron el
-  preflight y la evaluación upstream; esta última bloqueó el resto por cinco
-  decisiones pendientes. No se validó funcionalidad del producto ni se hizo
-  inferencia en Spark. Los comandos de aceptación siguen pendientes del paso
-  de preparación del harness.
+- La validación inicial fue de autoría. Después se resolvieron las dependencias
+  upstream y se completó la superficie de sesión, commit `eae79c310`. El paso
+  siguiente fue pausado al inicio para migrar al runtime reducido y retomará
+  la ejecución autorizada. La aceptación final y la comparación siguen pendientes.

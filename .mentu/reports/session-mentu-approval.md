@@ -17,6 +17,18 @@ No autoriza fusionar PRs ni descartar datos del usuario.
 El objetivo completo quedó activo; no se piden aprobaciones repetidas dentro
 de este alcance. Esta aprobación no sustituye la evidencia técnica pendiente.
 
+Decisión posterior, que prevalece sobre el alcance anterior: por ahora no se
+requiere `inference_budget` en Mentu; basta medir el uso de tokens. El PR #9 se
+reduce al adaptador de Pi y los contadores existentes. Los controles iguales
+del experimento se mantienen como instrumentación externa de pruebas, sin
+añadir un gateway, ledger ni presupuesto al runner de producto.
+
+El usuario respondió «autorizo» a publicar el texto exacto de licencia pedido
+por el mantenedor. Se publicó en inglés en los PRs
+[#8](https://github.com/mentu-ai/mentu-recipes/pull/8#issuecomment-5547361163) y
+[#9](https://github.com/mentu-ai/mentu-recipes/pull/9#issuecomment-5547361313).
+La autorización de contribuciones no autoriza fusionar los PRs.
+
 Ampliación posterior: «recuerda que puedes abusar de los tokens de la spark,
 no escatimes con ellos». Se aumenta el presupuesto local para permitir trabajo
 real: aceptación hasta 16 solicitudes, 2.048 tokens de salida por solicitud y

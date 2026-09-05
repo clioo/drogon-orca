@@ -39,7 +39,7 @@ export function BotResponsibilityCard({
               ) : null}
             </CardTitle>
             <CardDescription className="mt-2">
-              {bot.displayIdentity.title ?? bot.instructions || 'Ready for a purpose'}
+              {(bot.displayIdentity.title ?? bot.instructions) || 'Ready for a purpose'}
               {bot.displayIdentity.handle ? ` · @${bot.displayIdentity.handle}` : ''}
             </CardDescription>
             <Button className="mt-3" variant="outline" size="sm" onClick={onLaunch}>
@@ -97,9 +97,7 @@ export function BotResponsibilityCard({
                   <Play />
                 </Button>
               ) : (
-                <span className="text-muted-foreground">
-                  Event adapter not connected
-                </span>
+                <span className="text-muted-foreground">Event adapter not connected</span>
               )}
             </div>
           ))}
@@ -108,36 +106,38 @@ export function BotResponsibilityCard({
             Add responsibility
           </Button>
         </div>
-        {botHistory.length ? <div className="border-t border-border pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium">Responsibility history</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Links to actual automation runs and Mentu evidence.
-              </p>
+        {botHistory.length ? (
+          <div className="border-t border-border pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium">Responsibility history</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Links to actual automation runs and Mentu evidence.
+                </p>
+              </div>
+              <Badge variant="secondary">{botHistory.length}</Badge>
             </div>
-            <Badge variant="secondary">{botHistory.length}</Badge>
+            {botHistory.length ? (
+              <div className="mt-3 space-y-2">
+                {botHistory.slice(0, 3).map((entry) => (
+                  <div
+                    key={entry.responsibilityRun.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-xs"
+                  >
+                    <span>{entry.responsibility?.name ?? 'Removed responsibility'}</span>
+                    <span className="text-muted-foreground">
+                      {entry.automationRun
+                        ? `${entry.automationRun.status} · ${entry.automationRun.id}`
+                        : entry.responsibilityRun.recipe?.runId
+                          ? `Mentu run ${entry.responsibilityRun.recipe.runId}`
+                          : 'Recorded'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
-          {botHistory.length ? (
-            <div className="mt-3 space-y-2">
-              {botHistory.slice(0, 3).map((entry) => (
-                <div
-                  key={entry.responsibilityRun.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-xs"
-                >
-                  <span>{entry.responsibility?.name ?? 'Removed responsibility'}</span>
-                  <span className="text-muted-foreground">
-                    {entry.automationRun
-                      ? `${entry.automationRun.status} · ${entry.automationRun.id}`
-                      : entry.responsibilityRun.recipe?.runId
-                        ? `Mentu run ${entry.responsibilityRun.recipe.runId}`
-                        : 'Recorded'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div> : null}
+        ) : null}
       </CardContent>
     </Card>
   )

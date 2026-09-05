@@ -67,6 +67,12 @@ de caché/temperatura; no afirmar que la inferencia sea determinista.
 
 ## Presupuesto específico, igual por brazo
 
+Estos son controles externos del experimento, no una capacidad requerida en
+Mentu. El usuario retiró `inference_budget` del producto. El mismo transporte
+de pruebas mide ambos brazos, conserva cada intento y registra uso informado
+o desconocido. Los campos de un paso de Mentu no son un total de toda su vida
+a través de reintentos; no sumar dos veces los resúmenes padre/hijo.
+
 - Hasta 128 solicitudes de inferencia, una concurrente y 90 minutos.
 - Hasta 8.192 tokens de salida por solicitud; cuerpo de entrada de hasta 96 KiB
   por solicitud y 12 MiB acumulados. Registrar tokens reales si se informan;

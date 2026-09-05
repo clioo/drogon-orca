@@ -13,7 +13,10 @@ controller/session identity and both surfaces; do not restart broad research.
 
 The existing upstream decisions are approved: read the approval record and
 upstream-integrated-validation.md under .mentu/reports. Do not reopen those
-same five decisions; the tested pinned revision is in .mentu/mentu-runtime-lock.json.
+same decisions; the tested pinned revision is in .mentu/mentu-runtime-lock.json.
+Current checkpoint: this step completed at eae79c310. Do not rerun it on resume.
+The user subsequently withdrew inference_budget; current reports supersede the
+historical broader proposal, while external matched test controls remain.
 
 Read AGENTS.md, docs/STYLEGUIDE.md, PRODUCT.md, the official installed
 writing-recipes and mentu-navigator skills, and
