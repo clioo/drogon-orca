@@ -189,6 +189,19 @@ export async function resolveMentuSessionInputs(args: {
   if (failure) {
     return { ok: false, failure }
   }
+  const recipeCloud = nodes.some((node) => {
+    const rawCloud = asMentuObject(node.document.raw.cloud)
+    return rawCloud ? rawCloud.enabled !== false : node.document.raw.cloud === true
+  })
+  if (args.overrides.cloud === false && recipeCloud) {
+    return {
+      ok: false,
+      failure: {
+        code: 'cloud-disable-unsupported',
+        message: 'The pinned Mentu CLI cannot disable cloud execution for this recipe.'
+      }
+    }
+  }
   try {
     const piProfile = await snapshotMentuPiProfile(nodes, workspaceReal, args.overrides)
     if (piProfile) {
@@ -207,8 +220,6 @@ export async function resolveMentuSessionInputs(args: {
   }
   const backend = args.overrides.backend ?? root.document.recipe.backend
   const model = args.overrides.model ?? root.document.recipe.model
-  const rawCloud = asMentuObject(root.document.raw.cloud)
-  const recipeCloud = rawCloud ? rawCloud.enabled !== false : root.document.raw.cloud === true
   const allowedTools = [...new Set(policies.flatMap((item) => mentuStringList(item.allowed_tools)))]
   const disallowedTools = [
     ...new Set(policies.flatMap((item) => mentuStringList(item.disallowed_tools)))

@@ -150,25 +150,32 @@ export async function executeApprovedMentuSession(args: {
         ? `${result.stdout}\n${result.stderr}`.match(/\b(run_[A-Za-z0-9_-]+)\b/)?.[1]
         : request.runId
     if (request.intent === 'run' && result.exitCode === 0 && !runId) {
-      result = { ...result, status: 'invalid', stderr: 'Mentu did not report a run id.' }
+      result = {
+        ...result,
+        status: processResult.timedOut ? 'failed' : 'invalid',
+        stderr: processResult.timedOut
+          ? 'Mentu timed out before reporting a run id.'
+          : 'Mentu did not report a run id.'
+      }
     }
     if (runId) {
       const evidence = await args.readRun({ runId, workspace: request.workspace })
+      const processStatus =
+        processResult.code === null
+          ? 'unavailable'
+          : processResult.code !== 0 || processResult.timedOut
+            ? 'failed'
+            : undefined
       result =
         'evidence' in evidence
           ? {
               ...result,
-              status:
-                processResult.code === null
-                  ? 'unavailable'
-                  : processResult.code !== 0 || processResult.timedOut
-                    ? 'failed'
-                    : evidence.status,
+              status: processStatus ?? evidence.status,
               run: evidence
             }
           : {
               ...result,
-              status: evidence.status === 'invalid' ? 'invalid' : 'unavailable',
+              status: processStatus ?? (evidence.status === 'invalid' ? 'invalid' : 'unavailable'),
               stderr: [result.stderr, `Run evidence unavailable: ${evidence.message}`]
                 .filter(Boolean)
                 .join('\n')

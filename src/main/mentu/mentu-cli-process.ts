@@ -103,7 +103,7 @@ export function mentuResultFromProcess(
 ): MentuCommandResult {
   return {
     operation,
-    status: result.code === 0 ? 'successful' : 'failed',
+    status: result.code === 0 && !result.timedOut ? 'successful' : 'failed',
     owner,
     hostObservation: result.code === null ? 'unverifiable' : 'exited',
     exitCode: result.code,

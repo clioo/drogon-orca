@@ -344,6 +344,47 @@ describe('Mentu session execution admission', () => {
     }
   )
 
+  it('keeps a known process failure when the current run evidence is missing', async () => {
+    const root = await workspace()
+    const runId = 'run_20260904_MISSING'
+    await writeRecipe(root, { name: 'demo', steps: [{ label: 'build', prompt: 'Build' }] })
+    const { runtime } = makeRuntime({ run: () => exited(runId, 'Current invocation failed', 2) })
+    const reviewed = await runtime.reviewSession(request(root))
+    if (reviewed.status !== 'ready') {
+      throw new Error(JSON.stringify(reviewed))
+    }
+    const approved = await runtime.approveSession(reviewed.review.reviewId)
+    if (approved.status !== 'approved') {
+      throw new Error(JSON.stringify(approved))
+    }
+
+    const result = await runtime.executeSession(approved.approval.approvalId)
+
+    expect(result).toMatchObject({
+      status: 'failed',
+      hostObservation: 'exited',
+      exitCode: 2
+    })
+    expect(result.run).toBeUndefined()
+    expect(result.stderr).toContain('Run evidence unavailable')
+  })
+
+  it('refuses substitutions on recovery because the pinned CLI cannot apply new ones', async () => {
+    const root = await workspace()
+    await writeRecipe(root, { name: 'demo', steps: [{ label: 'build', prompt: 'Build' }] })
+    const { runtime, calls } = makeRuntime()
+
+    const result = await runtime.reviewSession(
+      request(root, { intent: 'resume', runId: 'run_20260904_RECOVER', vars: { TARGET: 'new' } })
+    )
+
+    expect(result).toMatchObject({
+      status: 'invalid',
+      message: 'Recovery does not accept new substitutions; start a new reviewed run.'
+    })
+    expect(calls).toHaveLength(0)
+  })
+
   it('cancels revalidation before starting a worker or remaining checks', async () => {
     const root = await workspace()
     await writeRecipe(root, { name: 'demo', steps: [{ label: 'build', prompt: 'Build' }] })

@@ -61,6 +61,12 @@ export async function buildMentuSessionReview(
   if (request.intent !== 'run' && (!request.runId || !/^run_[A-Za-z0-9_-]+$/.test(request.runId))) {
     return invalidReview(owner, 'A valid run id is required for recovery.')
   }
+  if (request.intent !== 'run' && Object.keys(request.vars ?? {}).length > 0) {
+    return invalidReview(
+      owner,
+      'Recovery does not accept new substitutions; start a new reviewed run.'
+    )
+  }
   if (
     request.intent === 'retry-step' &&
     (!request.stepLabel || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(request.stepLabel))
@@ -124,7 +130,13 @@ export async function buildMentuSessionReview(
   )
   signal?.throwIfAborted()
   const check = checkForMentuResult(checkResult, 'Mentu check')
-  const doctor = checkForMentuResult(doctorResult, 'Mentu strict doctor')
+  const doctor =
+    doctorResult.doctor && doctorResult.doctor.recipe_name !== inputs.value.root.recipe.name
+      ? {
+          status: 'failed' as const,
+          message: 'Mentu strict doctor reported a different recipe; execution is blocked.'
+        }
+      : checkForMentuResult(doctorResult, 'Mentu strict doctor')
   const routes = plan.steps
   const piRequired = routes.some((item) => (item.adapter ?? item.backend).toLowerCase() === 'pi')
   const pi = piRequired ? await readPiIdentity(context, request.workspace.workspacePath) : undefined

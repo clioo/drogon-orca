@@ -57,6 +57,7 @@ export function useMentuSessionEvidenceRestore({
           })
         } else {
           setRuntimeState(sessionKey, {
+            evidenceReadRunId: lastRunId,
             runtimeMessageKind: read.status === 'invalid' ? 'invalid' : 'unavailable',
             runtimeMessage: read.message,
             operation: null
@@ -66,6 +67,7 @@ export function useMentuSessionEvidenceRestore({
       (error) => {
         if (!cancelled) {
           setRuntimeState(sessionKey, {
+            evidenceReadRunId: lastRunId,
             operation: null,
             runtimeMessageKind: 'unavailable',
             runtimeMessage: error instanceof Error ? error.message : String(error)

@@ -42,10 +42,10 @@ export function checkForMentuResult(result: MentuCommandResult, label: string): 
 
 export function effectiveMentuPlanArgs(request: MentuSessionExecutionRequest): string[] {
   const args: string[] = []
-  if (request.backend) {
+  if (request.backend !== undefined) {
     args.push('--backend', request.backend)
   }
-  if (request.model) {
+  if (request.model !== undefined) {
     args.push('--model', request.model)
   }
   if (request.cloud === true) {
@@ -65,10 +65,10 @@ export function effectiveMentuPlanArgs(request: MentuSessionExecutionRequest): s
 
 export function recoveryMentuArgs(request: MentuSessionExecutionRequest): string[] {
   const args: string[] = []
-  if (request.backend) {
+  if (request.backend !== undefined) {
     args.push('--backend', request.backend)
   }
-  if (request.model) {
+  if (request.model !== undefined) {
     args.push('--model', request.model)
   }
   if (request.cloud === true) {
