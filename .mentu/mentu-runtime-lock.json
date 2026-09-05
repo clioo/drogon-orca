@@ -1,20 +1,21 @@
 {
   "schema_version": 1,
   "repository": "https://github.com/clioo/mentu-recipes.git",
-  "revision": "35656eb84639711fbfbfa739661c3cab63e1cb91",
+  "revision": "8b0f3fedfea72bd553916b64e259c0be574c44c9",
   "upstream_base": "1779c2ea955e5755b04be0427826a9abbe18aa44",
   "pull_requests": [
     "https://github.com/mentu-ai/mentu-recipes/pull/8",
     "https://github.com/mentu-ai/mentu-recipes/pull/9",
-    "https://github.com/mentu-ai/mentu-recipes/pull/10"
+    "https://github.com/mentu-ai/mentu-recipes/pull/10",
+    "https://github.com/mentu-ai/mentu-recipes/pull/11"
   ],
   "version": "0.4.0",
   "platform": "darwin-arm64",
-  "executable": ".mentu/runtime/35656eb84639711fbfbfa739661c3cab63e1cb91/bin/mentu-recipes",
-  "sha256": "68e367bc1e4ef611661da4b31f7c458c9d67ccf2c26e93aade220d374540cbb8",
+  "executable": ".mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes",
+  "sha256": "cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687",
   "pi_version_tested": "0.84.1",
   "node_version_tested": "24.19.0",
-  "validation_evidence": ".mentu/reports/upstream-v040-tests.txt",
+  "validation_evidence": ".mentu/reports/upstream-cancellation-validation.md",
   "pi_scope": "Direct Pi agent CLI and reported token usage; no inference_budget subsystem or embedded gateway. Matched Spark test controls are external to the product runner.",
   "selection": "Explicit process PATH for the approved recipe; not automatic workspace trust or a global installation."
 }

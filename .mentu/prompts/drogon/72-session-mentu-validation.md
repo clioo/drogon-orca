@@ -5,6 +5,12 @@ writing-recipes and reading-run-records skills, and the electron skill. Inspect
 the existing Pi launch integration, MentuRuntime, Drogon journey E2E test,
 Electron isolation helpers and native-runtime build scripts before adding code.
 
+Also read .mentu/reports/upstream-cancellation-validation.md and the coordinator's
+ignored .mentu/cache/goal-harness-isolation-handoff.md. Reuse and formalize the
+real Pi isolation/cancellation prototype described there. It is prerequisite
+evidence, not final acceptance. The pinned runtime now includes upstream PR #11;
+do not revert to a runtime that leaves Pi's detached tool alive on cancellation.
+
 Deliver config/scripts/drogon-mentu-session-validation.mjs with commands
 deterministic, live, verify-deterministic, verify-live, verify-all and
 verify-report; split domain-specific modules under

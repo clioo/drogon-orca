@@ -9,7 +9,7 @@ import { runProcess } from '../../shared/child-process/run-process'
 import type { MentuSessionExecutionRequest } from '../../shared/mentu-session-approval'
 
 const command = path.resolve(
-  '.mentu/runtime/35656eb84639711fbfbfa739661c3cab63e1cb91/bin/mentu-recipes'
+  '.mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes'
 )
 const records: Record<string, unknown>[] = []
 const nodePath = process.execPath

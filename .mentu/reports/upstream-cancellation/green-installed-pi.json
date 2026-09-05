@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "status": "prerequisite_passed_not_acceptance",
+  "checked_at": "2026-09-05T07:18:45.489Z",
+  "root": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-SRszjI",
+  "node": "v24.19.0",
+  "pi_version": "0.84.1",
+  "mentuBinary": "/Users/carlos/Documents/Drogon-mentu-session/.mentu/runtime/8b0f3fedfea72bd553916b64e259c0be574c44c9/bin/mentu-recipes",
+  "binarySHA": "cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687",
+  "graceful": false,
+  "profile_sha256": "b47964b8eae4e6f4e160026a9f9be5b58a4b93ea63822d370d4fa1698161f519",
+  "process": {
+    "code": 0,
+    "signal": null
+  },
+  "timedOut": false,
+  "mode": "mentu-pi-isolation",
+  "supervisor_sandboxed": false,
+  "pi_sandboxed": true,
+  "cancellation_controller": "direct process-group signal",
+  "cancellationProcesses": [],
+  "runEvidence": {
+    "directory": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-SRszjI/solver/.mentu/runs/run_3207304D16854547BD9A87AB04432144",
+    "run": {
+      "baseline_file": "baseline.json",
+      "cloud_mode": "local-only",
+      "ended_at": "2026-09-05T07:18:45Z",
+      "events_file": "events.jsonl",
+      "hooks": [],
+      "outcome": "ok",
+      "recipe_name": "isolation",
+      "recipe_ref": "/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-SRszjI/solver/.mentu/recipes/isolation.json",
+      "run_id": "run_3207304D16854547BD9A87AB04432144",
+      "started_at": "2026-09-05T07:18:44Z",
+      "state_file": "state.json",
+      "steps": [
+        {
+          "attempts": 1,
+          "backend": "fixture",
+          "completion_method": "keyword_output",
+          "drift": {
+            "created_paths": [],
+            "expected_paths": [],
+            "ignored_run_state_paths": [],
+            "preexisting_paths": [],
+            "unexpected_paths": []
+          },
+          "duration_seconds": 1,
+          "error_file": "exercise.stderr",
+          "exit_code": 0,
+          "git": {
+            "changed_paths": [],
+            "note": "not a git worktree",
+            "quarantine_files": []
+          },
+          "hooks": [],
+          "input_tokens": 70,
+          "label": "exercise",
+          "local_complete": true,
+          "model": "fixture-isolation",
+          "outcome": "warn_bookkeeping",
+          "output_file": "exercise.stdout",
+          "output_tokens": 56,
+          "verification": {
+            "errors": [],
+            "warnings": []
+          },
+          "warnings": ["not a git worktree"]
+        }
+      ]
+    },
+    "admission": {
+      "digest": "a44ac2fa815ac98c1e1c5f2a3cc9e18b85fb160be5b821bcb3ddf71fb67f753a",
+      "version": 1
+    }
+  },
+  "cleanupSignalSent": false,
+  "inference_requests": 0,
+  "local_fixture_requests": [
+    {
+      "index": 1,
+      "bytes": 4168,
+      "model": "fixture-isolation"
+    },
+    {
+      "index": 2,
+      "bytes": 4393,
+      "model": "fixture-isolation"
+    },
+    {
+      "index": 3,
+      "bytes": 4837,
+      "model": "fixture-isolation"
+    },
+    {
+      "index": 4,
+      "bytes": 5121,
+      "model": "fixture-isolation"
+    },
+    {
+      "index": 5,
+      "bytes": 5597,
+      "model": "fixture-isolation"
+    },
+    {
+      "index": 6,
+      "bytes": 5948,
+      "model": "fixture-isolation"
+    },
+    {
+      "index": 7,
+      "bytes": 9157,
+      "model": "fixture-isolation"
+    }
+  ],
+  "toolResults": [],
+  "stderr": "",
+  "limitations": [
+    "macOS private/deprecated sandbox API, host-specific probe",
+    "Not a production sandbox or Spark/UI acceptance",
+    "External test transport, evaluator integrity, cancellation and full Mentu-arm isolation still require final harness tests"
+  ]
+}

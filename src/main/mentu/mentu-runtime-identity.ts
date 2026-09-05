@@ -9,9 +9,9 @@ import type {
 } from '../../shared/mentu-session-approval'
 
 export const MENTU_RUNTIME_LOCK = {
-  revision: '35656eb84639711fbfbfa739661c3cab63e1cb91',
+  revision: '8b0f3fedfea72bd553916b64e259c0be574c44c9',
   version: '0.4.0',
-  sha256: '68e367bc1e4ef611661da4b31f7c458c9d67ccf2c26e93aade220d374540cbb8',
+  sha256: 'cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687',
   platform: 'darwin-arm64'
 } as const
 

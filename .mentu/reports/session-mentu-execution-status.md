@@ -1,6 +1,6 @@
 # Mentu en sesión: estado de ejecución
 
-Estado: **en progreso; tres pasos completados de diez**.
+Estado: **en progreso; cuatro pasos completados de diez**.
 Autorización vigente en [el registro de aprobación](session-mentu-approval.md).
 
 Run real: `run_20260904200537_7FFF4D25`.
@@ -19,8 +19,12 @@ Los registros originales de run/state/events no se modificaron manualmente.
   no hubo restauración ni edición manual de run/state/events. El evento 63 registra
   `config/electron-builder.config.cjs` fuera del límite original; se conserva y se
   declara expresamente para el siguiente intento, sin ocultar el registro anterior.
-- Preparación del harness, aceptación determinista, Pi/Spark, revisión, cierre
-  y comparación: pendientes. No son funcionalidad ya validada.
+- Ejecución autorizada, tercer intento: `success`, salida 0, verificación sin
+  hallazgos; commit `2485042a20e6`. Su agente reportó 132 pruebas enfocadas.
+- Preparación del harness, primer intento: detenido al inicio a las 07:08:40 UTC
+  para corregir la cancelación de Mentu/Pi antes de continuar. Salida 15, sin cambios.
+- Aceptación determinista, Pi/Spark, revisión, cierre y comparación: pendientes.
+  No son funcionalidad ya validada.
 
 El paso de superficie sobrevivió una interrupción de conectividad y terminó
 normalmente. Su duración de reloj incluye esa pausa; no equivale a tiempo de
@@ -54,10 +58,9 @@ Verificación del checkpoint del 5 de septiembre, sin inferencia:
 - Empaquetado ejecutable, Electron/CDP y recorrido live: todavía pendientes. La
   recipe conserva esos requisitos; los tests de servicio no prueban la UI.
 
-El tercer intento debe auditar/finalizar el código preparado y después continuar
-al harness. Se amplía explícitamente el límite a la configuración de empaquetado
-y scripts `mentu-runtime-*`, dentro del runtime local aprobado. La propuesta de
-responsabilidades de Bots permanece como documento separado, sin activar vigilancia.
+El tercer intento finalizó el código preparado y el empaquetado del runtime.
+La propuesta de responsabilidades de Bots permanece como documento separado,
+sin activar vigilancia.
 
 ## Actualización upstream
 
@@ -66,11 +69,23 @@ con sus ajustes posteriores. PR #9 quedó rebasado, sin conflictos, limitado
 al adaptador de Pi y tokens. PR #10 corrige el aviso de cuarentena sin cambiar
 límites de escritura. No se hizo merge de PRs desde esta tarea.
 
-La revisión combinada `35656eb84639711fbfbfa739661c3cab63e1cb91` pasa
-82 pruebas, incluidas ocho con Pi real y proveedor HTTP simulado; hash/versión
+PR #11 corrige la propagación cooperativa de cancelación a los procesos de
+agentes. La revisión combinada `8b0f3fedfea72bd553916b64e259c0be574c44c9` pasa
+86 pruebas, incluidas ocho con Pi real y proveedor HTTP simulado; hash/versión
 están en [el lock](../mentu-runtime-lock.json). No hay `inference_budget` en
 este runtime. La instrumentación comparativa sigue siendo parte de las pruebas,
 no una capacidad pendiente de agregar al producto.
+
+La prueba del coordinador con el mecanismo real de cancelación de Drogon y el
+Mentu de distribución pasó: Pi y su herramienta se detienen, no hace falta
+limpieza manual y se conserva un intento fallido. Los casos de reanudación
+explícita pasan en desarrollo y distribución. Véase
+[la evidencia de cancelación](upstream-cancellation-validation.md).
+
+Después de fijar el nuevo runtime, 55 pruebas de servicio/UI y siete de
+empaquetado pasaron independientemente. El primer intento de lanzar el test de
+empaquetado usó por error el runner de Node; se corrigió a Vitest, sin modificar
+el test ni omitirlo. Calidad incremental: cero hallazgos nuevos.
 
 La aceptación completa y la comparación no han consumido inferencia todavía.
 El checkout original permanece intacto; se preservaron sus 33 cambios en el

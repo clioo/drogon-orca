@@ -27,7 +27,7 @@ const runner: MentuRunnerIdentity = {
   path: '/app/mentu-recipes',
   version: '0.4.0',
   sha256: 'runner-sha',
-  revision: '35656eb84639711fbfbfa739661c3cab63e1cb91',
+  revision: '8b0f3fedfea72bd553916b64e259c0be574c44c9',
   lockSha256: 'lock-sha'
 }
 const pi: MentuExecutableIdentity = {

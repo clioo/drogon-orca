@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "status": "prerequisite_passed_not_acceptance",
+  "checked_at": "2026-09-05T07:14:26.921Z",
+  "root": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-qeMQxE",
+  "node": "v24.19.0",
+  "pi_version": "0.84.1",
+  "mentuBinary": "/Users/carlos/Documents/mentu-recipes-drogon-cancellation/.build/release/mentu-recipes",
+  "binarySHA": "cad5b2df029dd9f8dc0e43e04bba2812cb54798bc0ec5d62ea1c789972dc7687",
+  "graceful": true,
+  "profile_sha256": "7221476b6495a8a8f17cf4cf9e9b7d741db9d7f0926e566f1c1daf43cfa492cb",
+  "process": {
+    "code": 143,
+    "signal": null
+  },
+  "timedOut": false,
+  "mode": "mentu-pi-cancel",
+  "cancellationElapsed": 2040,
+  "supervisor_sandboxed": false,
+  "pi_sandboxed": true,
+  "cancellation_controller": "Drogon runProcess terminationBarrier",
+  "cancellationProcesses": [
+    {
+      "stage": "before-abort",
+      "rows": "62721 62700 62721 /Users/carlos/Documents/mentu-recipes-drogon-cancellation/.build/release/mentu-recipes run isolation --workspace /private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-qeMQxE/solver --max-parallel 1 --plan-digest 9d061b5e8354902a9493e7799334f93f5f9941b6e2f6db654b117c37e205a28d --request-key isolation-proof\n62755 62721 62755 pi                     \n62756 62755 62756 /Users/carlos/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node -e const fs=require('fs');const marker=\"drogon-cancel-b1d36cd1-7ab9-4f2d-aff1-d23b2658bb44\";fs.writeFileSync(\"/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-qeMQxE/solver/cancel-child.json\",JSON.stringify({pid:process.pid,ppid:process.ppid,marker}));setInterval(()=>{},1000);setTimeout(()=>process.exit(0),30000)\n"
+    },
+    {
+      "stage": "after-abort",
+      "rows": ""
+    }
+  ],
+  "runEvidence": {
+    "directory": "/private/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-qeMQxE/solver/.mentu/runs/run_1B2456ADC32F44769153E1A4B5FFB84E",
+    "run": {
+      "baseline_file": "baseline.json",
+      "cloud_mode": "local-only",
+      "ended_at": "2026-09-05T07:14:24Z",
+      "events_file": "events.jsonl",
+      "hooks": [],
+      "outcome": "failed",
+      "recipe_name": "isolation",
+      "recipe_ref": "/var/folders/8g/w9x4n8ws4mx6vxjhmnrnwy640000gn/T/drogon-pi-isolation-qeMQxE/solver/.mentu/recipes/isolation.json",
+      "run_id": "run_1B2456ADC32F44769153E1A4B5FFB84E",
+      "started_at": "2026-09-05T07:14:23Z",
+      "state_file": "state.json",
+      "steps": [
+        {
+          "attempts": 1,
+          "backend": "fixture",
+          "completion_method": "provider_complete",
+          "drift": {
+            "created_paths": [],
+            "expected_paths": [],
+            "ignored_run_state_paths": [],
+            "preexisting_paths": [],
+            "unexpected_paths": []
+          },
+          "duration_seconds": 0,
+          "error_file": "exercise.stderr",
+          "exit_code": 130,
+          "hooks": [],
+          "input_tokens": 10,
+          "label": "exercise",
+          "local_complete": false,
+          "model": "fixture-isolation",
+          "outcome": "failed",
+          "output_file": "exercise.stdout",
+          "output_tokens": 8,
+          "warnings": ["Completion policy was not satisfied"]
+        }
+      ]
+    }
+  },
+  "cleanupSignalSent": false,
+  "inference_requests": 0,
+  "local_fixture_requests": [
+    {
+      "index": 1,
+      "bytes": 4168,
+      "model": "fixture-isolation"
+    }
+  ],
+  "toolResults": [],
+  "stderr": "mentu-recipes: Recipe failed\n",
+  "limitations": [
+    "macOS private/deprecated sandbox API, host-specific probe",
+    "Not a production sandbox or Spark/UI acceptance",
+    "External test transport, evaluator integrity, cancellation and full Mentu-arm isolation still require final harness tests"
+  ]
+}

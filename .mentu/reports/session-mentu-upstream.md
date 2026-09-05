@@ -3,11 +3,13 @@
 Status: **clear for implementation; downstream acceptance pending**.
 
 The current runtime is the isolated 0.4.0-based revision
-`35656eb84639711fbfbfa739661c3cab63e1cb91`, selected by
+`8b0f3fedfea72bd553916b64e259c0be574c44c9`, selected by
 [the runtime lock](../mentu-runtime-lock.json). The source branch is published
 and the installed executable hash matches the lock. Global Mentu is unchanged.
-[Integrated validation](upstream-integrated-validation.md) and the
-[82-test output](upstream-v040-tests.txt) are current evidence.
+[Cancellation validation](upstream-cancellation-validation.md) records the
+current 86-test combined suite and real Pi process-barrier regression.
+[Earlier integrated validation](upstream-integrated-validation.md) and the
+[82-test output](upstream-v040-tests.txt) remain historical evidence for 35656eb.
 
 ## Resolved upstream dependencies
 
@@ -33,6 +35,13 @@ or verification: it claims a patch only if one was actually recorded. Three
 regression tests and the full combined suite pass. No write-boundary semantics
 were loosened.
 
+PR #11 fixes cooperative cancellation across Foundation's separate adapter
+process group. The locally compiled release passed the actual Drogon barrier
+with real Pi and a detached tool: exit 143, no surviving tool, no manual cleanup,
+and a persisted failed attempt. Both CLI signals and explicit admitted resume
+are covered by standalone debug/release tests. This is not a guarantee for
+arbitrary detached daemons or SIGKILL of the supervisor.
+
 ## Superseded requirement, not an implemented capability
 
 MNTU-SESSION-005 (an upstream `inference_budget` subsystem) was explicitly
@@ -47,9 +56,10 @@ acceptance are pending; the new runner is not claimed to enforce those controls.
 
 ## Remaining Drogon work and limits
 
-The session surface was committed at `eae79c310`; backend admission, runtime/profile
-binding, bounded cancellation, evidence restoration and full deterministic/live
-acceptance remain required. A UI state or completion keyword alone is not proof.
+The session surface was committed at `eae79c310`; the authorized-execution step
+completed at `2485042a2` with 132 focused tests. The runtime now includes the
+cooperative cancellation correction. Full deterministic UI and live acceptance
+remain required. A UI state or completion keyword alone is not proof.
 Reuse Mentu's runner and recovery semantics, Drogon's execution-host routing, and
 the existing Pi integration. Preserve `live` / `unverifiable` / `exited`.
 
