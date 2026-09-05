@@ -6,6 +6,8 @@ export type MentuSessionPersistedState = {
   mode: MentuPaneMode
   /** Unsaved source projections, keyed by recipe path. */
   draftSourceByPath: Record<string, string>
+  /** Last host-owned run id; evidence is re-read after a renderer or app restart. */
+  lastRunId?: string | null
 }
 
 export type MentuSessionStatesByKey = Record<string, MentuSessionPersistedState>
@@ -61,7 +63,8 @@ export function normalizeMentuSessionStates(value: unknown): MentuSessionStatesB
     normalized[key] = {
       selectedPath: typeof rawState.selectedPath === 'string' ? rawState.selectedPath : null,
       mode: isMentuPaneMode(rawState.mode) ? rawState.mode : 'graph',
-      draftSourceByPath
+      draftSourceByPath,
+      ...(typeof rawState.lastRunId === 'string' ? { lastRunId: rawState.lastRunId } : {})
     }
   }
   return normalized

@@ -129,7 +129,7 @@ describe('Mentu recipe contract', () => {
         { path: 'description', message: 'must be a string' },
         {
           path: 'providers.custom.api',
-          message: 'must be responses, chat_completions, cli, or shell'
+          message: 'must be responses, chat_completions, cli, shell, or pi'
         },
         { path: 'hooks.before_run', message: 'must be an array of strings' },
         { path: 'steps[0].timeout', message: 'must be an integer' }

@@ -17,8 +17,10 @@ import {
 import { updateRecipeStepDocument, type RecipeStepDraft } from './recipe-pane-editor'
 import { getMentuApi } from './recipe-pane-runtime'
 import { currentMentuRuntimeState, currentMentuSessionState } from './mentu-session-state-access'
+import { useMentuSessionExecutionActions } from './use-mentu-session-execution-actions'
 type MentuSessionActionsArgs = {
   sessionKey: string | null
+  sessionId: string | null
   selectedPath: string | null
   target: MentuWorkspaceTarget
   document: MentuRecipeDocument | null
@@ -26,6 +28,7 @@ type MentuSessionActionsArgs = {
 
 export function useMentuSessionActions({
   sessionKey,
+  sessionId,
   selectedPath,
   target,
   document
@@ -44,10 +47,19 @@ export function useMentuSessionActions({
   const setSelectedPath = useCallback(
     (nextPath: string | null) => {
       if (sessionKey) {
-        setSessionState(sessionKey, { selectedPath: nextPath })
+        const current = currentMentuSessionState(sessionKey)
+        setSessionState(sessionKey, {
+          selectedPath: nextPath,
+          ...(nextPath !== current.selectedPath ? { lastRunId: null } : {})
+        })
+        setRuntimeState(sessionKey, {
+          evidence: null,
+          evidenceReadRunId: null,
+          admission: { review: null, operation: null }
+        })
       }
     },
-    [sessionKey, setSessionState]
+    [sessionKey, setRuntimeState, setSessionState]
   )
   const setResult = useCallback(
     (nextResult: MentuCommandResult | null) => {
@@ -60,10 +72,16 @@ export function useMentuSessionActions({
   const setEvidence = useCallback(
     (nextEvidence: MentuRunEvidence | null) => {
       if (sessionKey) {
-        setRuntimeState(sessionKey, { evidence: nextEvidence })
+        setRuntimeState(sessionKey, {
+          evidence: nextEvidence,
+          ...(nextEvidence ? { evidenceReadRunId: nextEvidence.run.value.run_id } : {})
+        })
+        if (nextEvidence) {
+          setSessionState(sessionKey, { lastRunId: nextEvidence.run.value.run_id })
+        }
       }
     },
-    [sessionKey, setRuntimeState]
+    [sessionKey, setRuntimeState, setSessionState]
   )
   const setSelectedNodeId = useCallback(
     (nextNodeId: string | null) => {
@@ -95,8 +113,9 @@ export function useMentuSessionActions({
           source
         )
       })
+      setRuntimeState(sessionKey, { admission: { review: null, operation: null } })
     },
-    [selectedPath, sessionKey, setSessionState]
+    [selectedPath, sessionKey, setRuntimeState, setSessionState]
   )
   const applyDraft = useCallback((): boolean => {
     if (!sessionKey || !selectedPath || !document) {
@@ -117,7 +136,8 @@ export function useMentuSessionActions({
     setRuntimeState(sessionKey, {
       document: applied.document,
       selectedNodeId: null,
-      runtimeMessage: null
+      runtimeMessage: null,
+      admission: { review: null, operation: null }
     })
     return true
   }, [document, selectedPath, sessionKey, setRuntimeState])
@@ -177,7 +197,8 @@ export function useMentuSessionActions({
             document: saved.document,
             sourceBaseline: saved.document.source ?? null,
             runtimeMessage: null,
-            runtimeMessageKind: 'unavailable'
+            runtimeMessageKind: 'unavailable',
+            admission: { review: null, operation: null }
           })
           setSessionState(sessionKey, {
             draftSourceByPath: withoutMentuDraftSource(
@@ -204,6 +225,14 @@ export function useMentuSessionActions({
     [sessionKey, setRuntimeState, setRuntimeUnavailable, setSessionState, target]
   )
 
+  const executionActions = useMentuSessionExecutionActions({
+    sessionKey,
+    sessionId,
+    selectedPath,
+    target,
+    document
+  })
+
   return {
     setMode,
     setSelectedPath,
@@ -214,6 +243,7 @@ export function useMentuSessionActions({
     setDraftSource,
     applyDraft,
     setRuntimeUnavailable,
-    saveSelectedStep
+    saveSelectedStep,
+    ...executionActions
   }
 }

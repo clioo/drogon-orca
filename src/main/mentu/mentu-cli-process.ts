@@ -9,32 +9,51 @@ import type {
   MentuExecutionOwner,
   MentuWorkspaceTarget
 } from '../../shared/mentu-recipe-contract'
+import type {
+  MentuExecutableIdentity,
+  MentuRunnerIdentity
+} from '../../shared/mentu-session-approval'
 import { runWslProcess, type WslResult, type WslSpec } from '../wsl/wsl-runner'
 import { resolveMentuHostRoute, type MentuHostRoute } from './mentu-host-route'
+import {
+  pinnedRunnerIdentity,
+  resolvePinnedMentuExecutable,
+  resolvePiIdentity as resolvePiExecutableIdentity
+} from './mentu-runtime-identity'
 
-const COMMAND = 'mentu-recipes'
 const MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 
 export const MENTU_PROBE_TIMEOUT_MS = 5_000
+export const MENTU_VALIDATION_TIMEOUT_MS = 30_000
 export const MENTU_COMMAND_TIMEOUT_MS = 30 * 60 * 1_000
 
 export type MentuCliDependencies = {
   command?: string
   runProcess?: (spec: ProcessSpec) => Promise<ProcessResult>
   runWslProcess?: (spec: WslSpec) => Promise<WslResult>
+  runnerIdentity?: () => Promise<MentuRunnerIdentity>
+  piIdentity?: (workspacePath: string) => Promise<MentuExecutableIdentity | null>
 }
 
 export type MentuCliContext = {
   command: string
   runProcess: (spec: ProcessSpec) => Promise<ProcessResult>
   runWslProcess: (spec: WslSpec) => Promise<WslResult>
+  runnerIdentity: () => Promise<MentuRunnerIdentity>
+  piIdentity: (workspacePath: string) => Promise<MentuExecutableIdentity | null>
 }
 
 export function createMentuCliContext(dependencies: MentuCliDependencies = {}): MentuCliContext {
+  const command = dependencies.command ?? resolvePinnedMentuExecutable()
+  const processRunner = dependencies.runProcess ?? runProcess
   return {
-    command: dependencies.command ?? COMMAND,
-    runProcess: dependencies.runProcess ?? runProcess,
-    runWslProcess: dependencies.runWslProcess ?? runWslProcess
+    command,
+    runProcess: processRunner,
+    runWslProcess: dependencies.runWslProcess ?? runWslProcess,
+    runnerIdentity: dependencies.runnerIdentity ?? (() => pinnedRunnerIdentity(command)),
+    piIdentity:
+      dependencies.piIdentity ??
+      ((workspacePath) => resolvePiExecutableIdentity(processRunner, workspacePath))
   }
 }
 
@@ -118,7 +137,8 @@ export async function invokeMentuCli(
   context: MentuCliContext,
   route: MentuHostRoute,
   args: string[],
-  timeoutMs: number
+  timeoutMs: number,
+  options: { signal?: AbortSignal; terminationBarrier?: boolean } = {}
 ): Promise<ProcessResult | WslResult> {
   if (route.kind === 'wsl') {
     return context.runWslProcess({
@@ -136,6 +156,8 @@ export async function invokeMentuCli(
     args,
     cwd: route.owner.workspacePath,
     timeoutMs,
-    maxOutputBytes: MAX_OUTPUT_BYTES
+    maxOutputBytes: MAX_OUTPUT_BYTES,
+    ...(options.signal ? { signal: options.signal } : {}),
+    ...(options.terminationBarrier ? { terminationBarrier: true, detached: true } : {})
   })
 }

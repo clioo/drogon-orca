@@ -18,24 +18,53 @@ import {
   detectMentuCapability,
   doctorMentuRecipe,
   runMentuCommand,
-  runMentuRecipe,
-  runMentuRunCommand,
   validStepLabel,
   type MentuCliDependencies,
   type MentuCliContext
 } from './mentu-cli-operations'
+import type {
+  MentuSessionApprovalResult,
+  MentuSessionCancelResult,
+  MentuSessionExecutionRequest,
+  MentuSessionReviewResult
+} from '../../shared/mentu-session-approval'
+import { MentuSessionExecutionService } from './mentu-session-execution'
+import { invalidMentuResult } from './mentu-cli-process'
 import { discoverMentuRecipes, loadMentuRecipe } from './mentu-recipe-files'
 import { saveMentuRecipe } from './mentu-recipe-save'
 import { readMentuRunEvidence } from './mentu-run-evidence'
 import { resolveMentuHostRoute } from './mentu-host-route'
 
+function legacyBypassResult(
+  operation: MentuCommandResult['operation'],
+  owner: MentuCommandResult['owner'],
+  message: string
+): MentuCommandResult {
+  const result =
+    owner.transport === 'local'
+      ? invalidMentuResult(operation, owner, message)
+      : {
+          ...invalidMentuResult(operation, owner, message),
+          status: 'unavailable' as const,
+          hostObservation: 'unverifiable' as const
+        }
+  return {
+    ...result,
+    admission: { kind: 'legacy-bypass-refused', message }
+  }
+}
+
 export type MentuRuntimeDependencies = MentuCliDependencies
 
 export class MentuRuntime {
   private readonly cli: MentuCliContext
+  private readonly sessionExecution: MentuSessionExecutionService
 
   constructor(dependencies: MentuRuntimeDependencies = {}) {
     this.cli = createMentuCliContext(dependencies)
+    this.sessionExecution = new MentuSessionExecutionService(this.cli, (request) =>
+      this.readRun(request)
+    )
   }
 
   detectCapability(target?: MentuWorkspaceTarget): Promise<MentuCapability> {
@@ -63,11 +92,23 @@ export class MentuRuntime {
   }
 
   run(request: MentuRunRequest): Promise<MentuCommandResult> {
-    return runMentuRecipe(this.cli, request, (readRequest) => this.readRun(readRequest))
+    return Promise.resolve(
+      legacyBypassResult(
+        'run',
+        this.ownerFor(request.workspace),
+        'Direct Mentu execution is disabled; review and approve the session target first.'
+      )
+    )
   }
 
   resume(request: MentuResumeRequest): Promise<MentuCommandResult> {
-    return runMentuRunCommand(this.cli, 'resume', request, ['resume', request.runId])
+    return Promise.resolve(
+      legacyBypassResult(
+        'resume',
+        this.ownerFor(request.workspace),
+        'Direct Mentu recovery is disabled; review and approve the session target first.'
+      )
+    )
   }
 
   retryStep(request: MentuRetryStepRequest): Promise<MentuCommandResult> {
@@ -83,11 +124,29 @@ export class MentuRuntime {
         timedOut: false
       })
     }
-    return runMentuRunCommand(this.cli, 'retry-step', request, [
-      'retry-step',
-      request.runId,
-      request.stepLabel
-    ])
+    return Promise.resolve(
+      legacyBypassResult(
+        'retry-step',
+        this.ownerFor(request.workspace),
+        'Direct Mentu retry is disabled; review and approve the session target first.'
+      )
+    )
+  }
+
+  reviewSession(request: MentuSessionExecutionRequest): Promise<MentuSessionReviewResult> {
+    return this.sessionExecution.review(request)
+  }
+
+  approveSession(reviewId: string): Promise<MentuSessionApprovalResult> {
+    return this.sessionExecution.approve(reviewId)
+  }
+
+  executeSession(approvalId: string): Promise<MentuCommandResult> {
+    return this.sessionExecution.execute(approvalId)
+  }
+
+  cancelSession(approvalId: string): MentuSessionCancelResult {
+    return this.sessionExecution.cancel(approvalId)
   }
 
   readRun(request: MentuResumeRequest): Promise<MentuRunReadResult> {

@@ -12,6 +12,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/store'
 import { EvidenceView, GraphView } from './recipe-pane-views'
+import { RunControls } from './recipe-pane-run-controls'
 import { openMentuNativeTab } from './mentu-session-navigation'
 import { useRecipePaneController } from './use-recipe-pane-controller'
 
@@ -150,6 +151,30 @@ export default function MentuPanel(): React.JSX.Element {
                   </p>
                 </div>
               ) : null}
+              {controller.document && controller.catalog ? (
+                <div className="mt-3">
+                  <RunControls
+                    document={controller.document}
+                    target={controller.target}
+                    catalog={controller.catalog}
+                    runtimeAvailable={controller.capability?.status === 'available'}
+                    dependencyGraphValid={controller.graph.valid}
+                    operationRunning={controller.operationRunning}
+                    evidence={controller.evidence}
+                    selectedNode={controller.selectedNode}
+                    hasDraft={controller.hasDraft}
+                    admission={controller.admission}
+                    onResult={controller.setResult}
+                    onEvidence={controller.setEvidence}
+                    onOperationChange={controller.setOperationRunning}
+                    onRuntimeUnavailable={controller.setRuntimeUnavailable}
+                    onReview={controller.reviewExecution}
+                    onExecute={controller.executeExecution}
+                    onCancel={controller.cancelExecution}
+                    onClearReview={controller.clearAdmission}
+                  />
+                </div>
+              ) : null}
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -192,7 +217,7 @@ export default function MentuPanel(): React.JSX.Element {
       </details>
 
       <Badge variant="outline" className="w-fit shrink-0 text-[10px]">
-        Execution approval unavailable in this surface
+        Review required before host execution
       </Badge>
     </div>
   )

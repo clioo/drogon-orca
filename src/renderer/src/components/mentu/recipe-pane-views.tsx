@@ -17,14 +17,21 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : []
 }
 
+type TokenMetric = { total: number; unknown: number }
+
 function metricTotal(
   evidence: MentuRunEvidence,
   field: 'input_tokens' | 'output_tokens'
-): number | null {
+): TokenMetric | null {
   const values = evidence.run.value.steps.map((step) => step[field])
-  return values.length > 0 && values.every((value): value is number => typeof value === 'number')
-    ? values.reduce((total, value) => total + value, 0)
-    : null
+  const known = values.filter((value): value is number => typeof value === 'number')
+  if (known.length === 0) {
+    return null
+  }
+  return {
+    total: known.reduce((total, value) => total + value, 0),
+    unknown: values.length - known.length
+  }
 }
 
 function MetricValue({ value, exact }: { value: string; exact: boolean }): React.JSX.Element {
@@ -156,8 +163,11 @@ export function EvidenceView({
                 </span>
               </div>
               <p className="mt-1 text-muted-foreground">
-                {step.backend} · {step.attempts} attempt{step.attempts === 1 ? '' : 's'} ·{' '}
-                {changedPaths.length} changed path{changedPaths.length === 1 ? '' : 's'}
+                {step.backend} · {step.attempts} lifetime attempt{step.attempts === 1 ? '' : 's'}
+                {step.invocation_count !== undefined
+                  ? ` · ${step.invocation_count} invocation${step.invocation_count === 1 ? '' : 's'}`
+                  : ''}{' '}
+                · {changedPaths.length} changed path{changedPaths.length === 1 ? '' : 's'}
               </p>
               <p className="mt-1 text-muted-foreground">
                 Verification: {verificationErrors.length} error
@@ -202,6 +212,8 @@ export function MetricsView({
   )
   const inputTokens = metricTotal(evidence, 'input_tokens')
   const outputTokens = metricTotal(evidence, 'output_tokens')
+  const tokenLabel = (label: string, metric: TokenMetric | null): string =>
+    `${label}: ${metric === null ? 'unavailable' : numberFormatter.format(metric.total)}${metric && metric.unknown > 0 ? ` + ${metric.unknown} unknown` : ''}`
   return (
     <div className="space-y-3" data-testid="recipe-metrics">
       <p className="text-xs text-muted-foreground">
@@ -211,12 +223,12 @@ export function MetricsView({
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <MetricValue value={`Duration: ${duration}s`} exact />
         <MetricValue
-          value={`Input tokens: ${inputTokens === null ? 'unavailable' : numberFormatter.format(inputTokens)}`}
-          exact={inputTokens !== null}
+          value={tokenLabel('Input tokens', inputTokens)}
+          exact={inputTokens !== null && inputTokens.unknown === 0}
         />
         <MetricValue
-          value={`Output tokens: ${outputTokens === null ? 'unavailable' : numberFormatter.format(outputTokens)}`}
-          exact={outputTokens !== null}
+          value={tokenLabel('Output tokens', outputTokens)}
+          exact={outputTokens !== null && outputTokens.unknown === 0}
         />
         <MetricValue value="Cost: unavailable" exact={false} />
       </div>
@@ -236,8 +248,14 @@ export function MetricsView({
                 {step.duration_seconds}s
               </span>
               <span>
-                {step.attempts} attempt{step.attempts === 1 ? '' : 's'}
+                {step.attempts} lifetime attempt{step.attempts === 1 ? '' : 's'}
               </span>
+              {step.invocation_count !== undefined ? (
+                <span>
+                  {step.invocation_count} invocation{step.invocation_count === 1 ? '' : 's'}
+                </span>
+              ) : null}
+              <span>Process exit: {step.exit_code}</span>
               <span>Harness: {step.backend}</span>
               <span>Model: {step.model ?? 'unavailable'}</span>
               <span>

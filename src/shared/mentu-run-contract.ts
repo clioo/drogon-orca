@@ -1,11 +1,7 @@
 import type { ExecutionHostId } from './execution-host'
 import type { WorkspaceKey } from './folder-workspace-types'
-import type {
-  MentuJsonObject,
-  MentuRecipeDocument,
-  MentuRecipeValidationIssue
-} from './mentu-recipe-contract'
-
+import type { MentuJsonObject } from './mentu-recipe-contract'
+export * from './mentu-session-approval'
 export type MentuWorkspaceKind = 'worktree' | 'folder'
 export type MentuWslTarget = { distro?: string; guestWorkspacePath: string }
 export type MentuWorkspaceTarget = {
@@ -15,7 +11,6 @@ export type MentuWorkspaceTarget = {
   executionHostId?: ExecutionHostId
   wsl?: MentuWslTarget
 }
-
 export type MentuExecutionOwner = {
   executionHostId: ExecutionHostId
   workspacePath: string
@@ -26,13 +21,13 @@ export type MentuExecutionOwner = {
   runtimeEnvironmentId?: string
   wslDistro?: string
 }
-
 export type MentuHostObservation = 'live' | 'unverifiable' | 'exited'
 export type MentuCapabilityStatus = 'available' | 'unavailable' | 'invalid'
 export type MentuOperationStatus =
   | 'successful'
   | 'warning'
   | 'failed'
+  | 'busy'
   | 'running'
   | 'unavailable'
   | 'invalid'
@@ -47,9 +42,12 @@ export const MENTU_RPC_METHODS = {
   run: 'mentu.run',
   resume: 'mentu.resume',
   retryStep: 'mentu.retryStep',
-  readRun: 'mentu.run.read'
+  readRun: 'mentu.run.read',
+  sessionReview: 'mentu.session.review',
+  sessionApprove: 'mentu.session.approve',
+  sessionExecute: 'mentu.session.execute',
+  sessionCancel: 'mentu.session.cancel'
 } as const
-
 export type MentuAdapterCapability = {
   name: string
   available?: boolean
@@ -71,7 +69,6 @@ export type MentuAdapterCapability = {
   supports_structured_completion?: boolean
   raw: MentuJsonObject
 }
-
 export type MentuCapability = {
   status: MentuCapabilityStatus
   label: 'Mentu Recipes'
@@ -91,7 +88,6 @@ export type MentuCapability = {
     | 'probe-failed'
   message?: string
 }
-
 export type MentuCommandResult = {
   operation: 'check' | 'doctor' | 'run' | 'resume' | 'retry-step'
   status: MentuOperationStatus
@@ -104,8 +100,11 @@ export type MentuCommandResult = {
   outputTruncated?: boolean
   run?: MentuRunEvidence
   doctor?: MentuDoctorReport
+  admission?: {
+    kind: 'legacy-bypass-refused' | 'plan-changed' | 'busy' | 'request-conflict' | 'cancelled'
+    message: string
+  }
 }
-
 export type MentuEvidenceDescriptor =
   | { kind: 'local-run-evidence'; label: 'Local run evidence'; formalCommitmentProtocol: false }
   | {
@@ -119,7 +118,6 @@ export const LOCAL_RUN_EVIDENCE = {
   label: 'Local run evidence',
   formalCommitmentProtocol: false
 } as const satisfies Extract<MentuEvidenceDescriptor, { kind: 'local-run-evidence' }>
-
 export type MentuRunOutcome = string
 export type MentuStepExecutionState = string
 
@@ -130,7 +128,6 @@ export type MentuHookRunRecord = {
   output_file: string
   error_file: string
 }
-
 export type MentuStepRunRecord = {
   label: string
   backend: string
@@ -143,6 +140,9 @@ export type MentuStepRunRecord = {
   trust_score?: number
   duration_seconds: number
   attempts: number
+  /** Number of attempts recorded for this step; this is not an invocation counter. */
+  invocation_count?: number
+  usage_known?: boolean
   input_tokens?: number
   output_tokens?: number
   output_file: string
@@ -153,7 +153,6 @@ export type MentuStepRunRecord = {
   warnings?: string[]
   hooks?: MentuHookRunRecord[]
 }
-
 export type MentuRunRecord = {
   run_id: string
   recipe_name: string
@@ -267,37 +266,13 @@ export type MentuDoctorReport = {
   raw: MentuJsonObject
 }
 
-export type MentuRecipeListEntry = {
-  path: string
-  name: string | null
-  status: 'valid' | 'invalid'
-  issues: MentuRecipeValidationIssue[]
-}
-
-export type MentuRecipeCatalog = {
-  status: 'available' | 'unavailable'
-  owner: MentuExecutionOwner
-  root: string
-  entries: MentuRecipeListEntry[]
-  message?: string
-}
-
-export type MentuRecipeLoadResult =
-  | { status: 'valid'; document: MentuRecipeDocument }
-  | { status: 'invalid'; path: string; issues: MentuRecipeValidationIssue[]; raw?: MentuJsonObject }
-  | { status: 'unavailable'; owner: MentuExecutionOwner; message: string }
-
-export type MentuRecipeSaveRequest = MentuRecipeReference & {
-  document: MentuRecipeDocument
-  /** Exact source returned by loadRecipe. The save fails if the file changed meanwhile. */
-  expectedSource: string
-}
-
-export type MentuRecipeSaveResult =
-  | { status: 'saved'; document: MentuRecipeDocument }
-  | { status: 'conflict'; path: string; message: string }
-  | { status: 'invalid'; path: string; issues: MentuRecipeValidationIssue[]; raw?: MentuJsonObject }
-  | { status: 'unavailable'; owner: MentuExecutionOwner; message: string }
+export type {
+  MentuRecipeListEntry,
+  MentuRecipeCatalog,
+  MentuRecipeLoadResult,
+  MentuRecipeSaveRequest,
+  MentuRecipeSaveResult
+} from './mentu-recipe-file-contract'
 
 export type MentuUnavailableResult = {
   status: 'unavailable'

@@ -103,6 +103,13 @@ const commonExtraResources = [
   skillFreshnessResources,
   emojiShortcodeDatasetResource
 ]
+// Why pinned: admitted Mentu execution must not fall through to a user's PATH or a
+// workspace-provided binary. The approved lock currently has only a macOS arm64
+// runtime; other targets fail closed in the runtime identity check.
+const pinnedMentuRuntimeResource = {
+  from: '.mentu/runtime/35656eb84639711fbfbfa739661c3cab63e1cb91/bin/mentu-recipes',
+  to: 'mentu-runtime/35656eb84639711fbfbfa739661c3cab63e1cb91/bin/mentu-recipes'
+}
 // Why: native speech addons must be real files outside app.asar; copy only the
 // package matching the artifact target instead of every optional variant.
 const macSpeechNativeResource = {
@@ -202,6 +209,7 @@ module.exports = {
     '!electron.vite.config.{js,ts,mjs,cjs}',
     '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,README.md}',
     '!{.env,.env.*,.npmrc,pnpm-lock.yaml}',
+    '!.mentu/runtime{,/**/*}',
     '!tsconfig.json',
     // Why: feature-wall media is copied via extraResources so runtime can read
     // it from process.resourcesPath; exclude the source copy from app.asar.
@@ -489,6 +497,7 @@ module.exports = {
     notarize: isMacRelease,
     extraResources: [
       ...commonExtraResources,
+      pinnedMentuRuntimeResource,
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       macSpeechNativeResource,
       {

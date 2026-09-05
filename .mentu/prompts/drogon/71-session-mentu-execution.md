@@ -1,8 +1,16 @@
 Implement real authorization and execution for the session-native Mentu surface.
 
-Resume from the completed surface at eae79c310. This step's first attempt was
-stopped at its start with exit 15 and no source changes, to update the runtime
-and scope. Read .mentu/reports/session-mentu-runtime-update.md. The current pin
+Resume from the coordinator's preserved admission implementation checkpoint.
+The surface completed at eae79c310. Attempt one stopped before changes for a
+runtime/scope update; attempt two stopped deliberately with exit 15 after real
+CLI probes exposed incompatible prompt roots, Pi provider validation and nested
+plan parsing. The coordinator preserved all draft files and corrected these
+contracts, actual skill snapshots, request-key freshness, strict-doctor failure
+handling, cancellation during revalidation and process/evidence precedence.
+Read .mentu/reports/session-mentu-execution-status.md for the current evidence.
+Audit and finish this implementation; do not rebuild a parallel subsystem or
+repeat already corrected work. No runner records were manually edited.
+Read .mentu/reports/session-mentu-runtime-update.md. The current pin
 is the 0.4.0-based 35656eb revision, not the superseded 6d111cd budget runtime.
 The user explicitly withdrew inference_budget: implement reported token usage,
 not a budget subsystem, gateway, reservation ledger or product budget UI.
@@ -63,10 +71,30 @@ execute; preauthorized Bot workflows remain a future integration, not a new
 implicit permission in this step. UI approval is not Commitment Protocol data.
 
 Add src/shared/mentu-session-approval.test.ts and
-src/main/mentu/mentu-session-execution.test.ts. Cover invalidation, required hard
+src/main/mentu/mentu-session-execution.test.ts. Retain and execute the actual pinned
+CLI regressions in src/main/mentu/mentu-session-real-cli.test.ts and the strict
+gate cases in src/main/mentu/mentu-doctor.test.ts; no inference in those tests.
+The original shell success test now requires process exit, parsed run evidence
+and the honest folder bookkeeping warning, not only a written artifact.
+Cover invalidation, required hard
 checks, old entrypoint bypass, effective nested provider routing, simultaneous
 surfaces, bounded cancellation, evidence restoration, folder scope and remote
 unverifiable state. Use mocks for provider/network failure, never Spark here.
 If the approved write boundary is insufficient, stop; do not expand it yourself.
+
+The coordinator explicitly added config/electron-builder.config.cjs and narrow
+config/scripts/mentu-runtime-* paths to the boundary. Preserve the draft resource
+copy and finish safe provisioning/packaged resolution of the approved local
+runtime. Do not silently fall back to global Mentu or a workspace executable.
+Keep test state, prompts, run logs and caches out of the application package.
+Account for signing changing executable bytes: do not waive integrity validation
+or claim a signed artifact works from a resource-path mock alone. Keep unsupported
+platform/architecture states explicit. Full rendered build acceptance remains a
+later step; establish tested packaging contracts and document remaining checks.
+
+The coordinator last verified 60 focused tests, Node/web typechecks and all three
+changed-code quality scans. Re-run after your changes, including renderer tests.
+Keep report prose honest about what those tests cover. The inherited Bot UI test
+debt is not authorization to change unrelated Bots source during this step.
 
 Run focused tests. Only after they pass output DROGON_SESSION_MENTU_EXECUTION_COMPLETE.

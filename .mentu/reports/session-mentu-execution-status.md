@@ -13,6 +13,12 @@ Los registros originales de run/state/events no se modificaron manualmente.
 - Ejecución autorizada, primer intento: detenido deliberadamente al inicio,
   salida 15 a los diez segundos, sin cambios de código. Se hizo para incorporar
   la nueva decisión de alcance y el runtime 0.4.0 antes de continuar.
+- Ejecución autorizada, segundo intento: detenido deliberadamente a las
+  06:13:22 UTC del 5 de septiembre, salida 15 tras 50m04s. Los procesos propios
+  fueron confirmados terminados antes de intervenir. Se preservó todo el borrador;
+  no hubo restauración ni edición manual de run/state/events. El evento 63 registra
+  `config/electron-builder.config.cjs` fuera del límite original; se conserva y se
+  declara expresamente para el siguiente intento, sin ocultar el registro anterior.
 - Preparación del harness, aceptación determinista, Pi/Spark, revisión, cierre
   y comparación: pendientes. No son funcionalidad ya validada.
 
@@ -20,6 +26,38 @@ El paso de superficie sobrevivió una interrupción de conectividad y terminó
 normalmente. Su duración de reloj incluye esa pausa; no equivale a tiempo de
 cómputo activo. Las comprobaciones de desarrollo del agente no sustituyen la
 aceptación final con un build fresco y el recorrido real en Spark.
+
+## Correcciones del coordinador antes del tercer intento
+
+Las primeras pruebas independientes con el CLI fijado reprodujeron incompatibilidades
+del borrador que los mocks no mostraban. Quedaron corregidas las rutas de prompts
+de `.mentu/prompts`, los proveedores con `api: pi`, los planes hijos recursivos,
+las claves nuevas para nuevas ejecuciones y la vinculación de aprobación a bytes
+reales de skills/perfil e identidades de Pi/Node. Un hash enviado por el cliente
+no sustituye esas comprobaciones.
+
+Además, seis pruebas fallaron antes de corregir el gate de doctor: un proceso
+estricto fallido podía volverse warning y un informe inválido podía aparecer como
+success. Ahora bloquean, incluso con el CLI real. Se limitó el tiempo de validación,
+se propagó la cancelación a la revalidación y un registro anterior exitoso ya no
+reemplaza el fallo o la falta de salida del proceso actual. Una nueva revisión
+lee cambios sin exigir un intento fallido para invalidar la caché.
+
+Verificación del checkpoint del 5 de septiembre, sin inferencia:
+
+- 60 pruebas enfocadas, ocho archivos, cero fallos; incluye ocho casos que realmente
+  ejecutaron el Mentu fijado, no pruebas omitidas ni modelos simulados presentados
+  como Spark. El recorrido shell exige salida 0, evidencia y warning de folder.
+- Typecheck Node y web: correctos; se corrigió el import omitido en la carga de sesión.
+- Calidad, calidad con tipos y React Doctor: cero hallazgos nuevos en 47 archivos
+  respecto de `67744ac112fb`; formato y `git diff --check` correctos.
+- Empaquetado ejecutable, Electron/CDP y recorrido live: todavía pendientes. La
+  recipe conserva esos requisitos; los tests de servicio no prueban la UI.
+
+El tercer intento debe auditar/finalizar el código preparado y después continuar
+al harness. Se amplía explícitamente el límite a la configuración de empaquetado
+y scripts `mentu-runtime-*`, dentro del runtime local aprobado. La propuesta de
+responsabilidades de Bots permanece como documento separado, sin activar vigilancia.
 
 ## Actualización upstream
 

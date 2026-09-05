@@ -107,14 +107,19 @@ export function RecipePaneContent({
                   catalog={catalog}
                   runtimeAvailable={controller.capability?.status === 'available'}
                   dependencyGraphValid={graph?.valid === true}
-                  executionAdmitted={false}
                   operationRunning={controller.operationRunning}
                   evidence={controller.evidence}
                   selectedNode={controller.selectedNode}
+                  hasDraft={controller.hasDraft}
+                  admission={controller.admission}
                   onResult={controller.setResult}
                   onEvidence={controller.setEvidence}
                   onOperationChange={controller.setOperationRunning}
                   onRuntimeUnavailable={controller.setRuntimeUnavailable}
+                  onReview={controller.reviewExecution}
+                  onExecute={controller.executeExecution}
+                  onCancel={controller.cancelExecution}
+                  onClearReview={controller.clearAdmission}
                 />
                 {controller.result ? (
                   <div className="rounded-lg border border-border bg-card p-3 text-xs">

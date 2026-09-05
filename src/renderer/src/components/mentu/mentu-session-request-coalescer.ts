@@ -10,9 +10,11 @@ type MentuDiscoveryRequest = Promise<{
   catalogResult: MentuCatalogResult | null
 }>
 type MentuRecipeLoadRequest = ReturnType<MentuApi['loadRecipe']>
+type MentuRunReadRequest = ReturnType<MentuApi['readRun']>
 
 const mentuDiscoveryRequestsByScope = new Map<string, MentuDiscoveryRequest>()
 const mentuRecipeLoadRequestsByScope = new Map<string, MentuRecipeLoadRequest>()
+const mentuRunReadRequestsByScope = new Map<string, MentuRunReadRequest>()
 
 export function discoveryRequestForScope(
   requestKey: string,
@@ -69,6 +71,33 @@ export function recipeLoadRequestForScope(
     () => {
       if (mentuRecipeLoadRequestsByScope.get(requestKey) === request) {
         mentuRecipeLoadRequestsByScope.delete(requestKey)
+      }
+    }
+  )
+  return request
+}
+
+export function readRunRequestForScope(
+  requestKey: string,
+  api: MentuApi,
+  target: MentuWorkspaceTarget,
+  runId: string
+): MentuRunReadRequest {
+  const existing = mentuRunReadRequestsByScope.get(requestKey)
+  if (existing) {
+    return existing
+  }
+  const request = api.readRun({ workspace: target, runId })
+  mentuRunReadRequestsByScope.set(requestKey, request)
+  void request.then(
+    () => {
+      if (mentuRunReadRequestsByScope.get(requestKey) === request) {
+        mentuRunReadRequestsByScope.delete(requestKey)
+      }
+    },
+    () => {
+      if (mentuRunReadRequestsByScope.get(requestKey) === request) {
+        mentuRunReadRequestsByScope.delete(requestKey)
       }
     }
   )

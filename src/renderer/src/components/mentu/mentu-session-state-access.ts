@@ -8,7 +8,8 @@ import {
 export const DEFAULT_MENTU_SESSION_STATE: MentuSessionPersistedState = {
   selectedPath: null,
   mode: 'graph',
-  draftSourceByPath: {}
+  draftSourceByPath: {},
+  lastRunId: null
 }
 
 export function currentMentuSessionState(sessionKey: string): MentuSessionPersistedState {

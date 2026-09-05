@@ -11,6 +11,7 @@ import type {
   MentuPaneMode,
   MentuRuntimeMessageKind
 } from '../../../../../shared/mentu-pane-types'
+import type { MentuSessionReview } from '../../../../../shared/mentu-session-approval'
 import type {
   MentuSessionPersistedState,
   MentuSessionStatesByKey
@@ -30,6 +31,12 @@ export type MentuSessionRuntimeState = {
   runtimeMessageKind: MentuRuntimeMessageKind
   result: MentuCommandResult | null
   evidence: MentuRunEvidence | null
+  evidenceReadRunId?: string | null
+  admission?: {
+    review: MentuSessionReview | null
+    operation: 'run' | 'resume' | 'retry-step' | null
+    approvalId?: string
+  }
   selectedNodeId: string | null
   saving: boolean
   operation: MentuOperationName | null
@@ -48,6 +55,8 @@ export const EMPTY_MENTU_SESSION_RUNTIME: MentuSessionRuntimeState = {
   runtimeMessageKind: 'unavailable',
   result: null,
   evidence: null,
+  evidenceReadRunId: null,
+  admission: { review: null, operation: null },
   selectedNodeId: null,
   saving: false,
   operation: null
@@ -66,7 +75,8 @@ export type MentuSessionSlice = {
 const DEFAULT_MENTU_SESSION_STATE: MentuSessionPersistedState = {
   selectedPath: null,
   mode: 'graph' satisfies MentuPaneMode,
-  draftSourceByPath: {}
+  draftSourceByPath: {},
+  lastRunId: null
 }
 
 export const createMentuSessionSlice: StateCreator<AppState, [], [], MentuSessionSlice> = (
@@ -81,7 +91,8 @@ export const createMentuSessionSlice: StateCreator<AppState, [], [], MentuSessio
       if (
         current.selectedPath === next.selectedPath &&
         current.mode === next.mode &&
-        current.draftSourceByPath === next.draftSourceByPath
+        current.draftSourceByPath === next.draftSourceByPath &&
+        current.lastRunId === next.lastRunId
       ) {
         return {}
       }

@@ -121,6 +121,8 @@
       "prompt_file": "drogon/71-session-mentu-execution.md",
       "completion_keyword": "DROGON_SESSION_MENTU_EXECUTION_COMPLETE",
       "expected_changes": [
+        "config/electron-builder.config.cjs",
+        "config/scripts/mentu-runtime-*",
         "src/main/mentu/",
         "src/main/ipc/mentu.ts",
         "src/main/runtime/rpc/methods/mentu.ts",
@@ -134,9 +136,13 @@
       "verify": {
         "commands": [
           "node -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'",
-          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-session-approval.test.ts src/main/mentu/mentu-session-execution.test.ts src/main/mentu/mentu-runtime.test.ts"
+          "pnpm exec vitest run --config config/vitest.config.ts src/shared/mentu-session-approval.test.ts src/main/mentu/mentu-session-execution.test.ts src/main/mentu/mentu-session-real-cli.test.ts src/main/mentu/mentu-doctor.test.ts src/main/mentu/mentu-runtime.test.ts",
+          "pnpm tc:node",
+          "pnpm tc:web"
         ],
         "git_clean_outside": [
+          "config/electron-builder.config.cjs",
+          "config/scripts/mentu-runtime-*",
           "src/main/mentu/",
           "src/main/ipc/mentu.ts",
           "src/main/runtime/rpc/methods/mentu.ts",

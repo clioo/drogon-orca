@@ -50,6 +50,7 @@ export function useRecipePaneController(worktreeId: string) {
     : ''
   const actions = useMentuSessionActions({
     sessionKey,
+    sessionId: scope?.sessionId ?? null,
     selectedPath,
     target,
     document: runtimeState.document
@@ -76,6 +77,7 @@ export function useRecipePaneController(worktreeId: string) {
     runtimeMessageKind,
     result: runtimeState.result,
     evidence: runtimeState.evidence,
+    admission: runtimeState.admission ?? { review: null, operation: null },
     selectedNodeId: runtimeState.selectedNodeId,
     selectedNode,
     graph,

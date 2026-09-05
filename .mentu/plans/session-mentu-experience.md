@@ -38,6 +38,11 @@ Construir ese subsistema de eventos o rehacer el chat de Bots queda fuera de
 esta recipe. Pi es la ruta de aceptación local, no una restricción del producto
 a un único harness.
 
+La aclaración posterior de Bots como responsables que delegan en otras sesiones,
+con triggers deterministas generados y visibles y análisis proactivo programado,
+queda recogida en [la propuesta de responsabilidades](bot-responsibility-triggers.md).
+Es una fase separada: documentarla no inicia vigilancia ni amplía esta recipe.
+
 ## Grafo propuesto
 
 ```mermaid

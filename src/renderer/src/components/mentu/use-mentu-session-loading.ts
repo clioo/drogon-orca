@@ -4,6 +4,7 @@ import type {
   MentuWorkspaceTarget
 } from '../../../../shared/mentu-recipe-contract'
 import { useAppStore } from '@/store'
+import type { MentuSessionRuntimeState } from '@/store/slices/mentu-session/mentu-session-state'
 import { recipeReferenceForCatalogEntry } from './recipe-graph'
 import { applyMentuDraftSource, formatMentuValidationIssues } from './mentu-session-draft-state'
 import { getMentuApi } from './recipe-pane-runtime'
@@ -18,7 +19,7 @@ import {
   DEFAULT_MENTU_SESSION_STATE,
   EMPTY_MENTU_SESSION_RUNTIME
 } from './mentu-session-state-access'
-import type { MentuSessionRuntimeState } from '@/store/slices/mentu-session'
+import { useMentuSessionEvidenceRestore } from './use-mentu-session-evidence-restore'
 
 const EMPTY_CATALOG_ENTRIES: MentuRecipeListEntry[] = []
 
@@ -166,6 +167,8 @@ export function useMentuSessionLoading(
         document: null,
         sourceBaseline: null,
         evidence: null,
+        evidenceReadRunId: null,
+        admission: { review: null, operation: null },
         result: null,
         selectedNodeId: null,
         runtimeMessage: null
@@ -234,6 +237,16 @@ export function useMentuSessionLoading(
       cancelled = true
     }
   }, [catalog, scope, selectedPath, sessionKey, setRuntimeState, target])
+
+  useMentuSessionEvidenceRestore({
+    scope,
+    sessionKey,
+    target,
+    document: runtimeState.document,
+    lastRunId: persistedState.lastRunId,
+    evidenceReadRunId: runtimeState.evidenceReadRunId,
+    setRuntimeState
+  })
 
   return {
     persistedState,

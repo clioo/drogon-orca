@@ -72,7 +72,12 @@ export async function resolveSafeMentuRecipePath(
   workspacePath: string,
   reference: string
 ): Promise<string | null> {
-  if (!reference || reference.includes('\0') || path.isAbsolute(reference)) {
+  if (
+    !reference ||
+    reference.includes('\0') ||
+    path.isAbsolute(reference) ||
+    path.win32.isAbsolute(reference)
+  ) {
     return null
   }
   const root = path.resolve(workspacePath, '.mentu', 'recipes')

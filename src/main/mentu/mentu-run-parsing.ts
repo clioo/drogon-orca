@@ -38,6 +38,32 @@ function requiredBoolean(value: MentuJsonObject, key: string): boolean | null {
   return typeof value[key] === 'boolean' ? value[key] : null
 }
 
+function reportedToken(
+  value: MentuJsonObject,
+  key: string,
+  usageKnown: boolean
+): number | undefined {
+  if (
+    typeof value[key] !== 'number' ||
+    !Number.isInteger(value[key]) ||
+    !Number.isFinite(value[key]) ||
+    value[key] < 0 ||
+    (!usageKnown && value[key] === 0)
+  ) {
+    return undefined
+  }
+  return value[key]
+}
+
+function optionalInteger(value: MentuJsonObject, ...keys: string[]): number | undefined {
+  for (const key of keys) {
+    if (typeof value[key] === 'number' && Number.isInteger(value[key]) && value[key] >= 0) {
+      return value[key]
+    }
+  }
+  return undefined
+}
+
 function parseHookRecord(value: unknown): MentuHookRunRecord | null {
   if (!isMentuJsonObject(value)) {
     return null
@@ -78,6 +104,9 @@ function parseStepRecord(value: unknown): MentuStepRunRecord | null {
   ) {
     return null
   }
+  const usageKnown = value.usage_known === true || value.usageKnown === true
+  const inputTokens = reportedToken(value, 'input_tokens', usageKnown)
+  const outputTokens = reportedToken(value, 'output_tokens', usageKnown)
   let hooks: MentuHookRunRecord[] | undefined
   if (value.hooks !== undefined && value.hooks !== null) {
     if (!Array.isArray(value.hooks)) {
@@ -103,8 +132,16 @@ function parseStepRecord(value: unknown): MentuStepRunRecord | null {
     ...(typeof value.trust_score === 'number' ? { trust_score: value.trust_score } : {}),
     duration_seconds: durationSeconds,
     attempts,
-    ...(typeof value.input_tokens === 'number' ? { input_tokens: value.input_tokens } : {}),
-    ...(typeof value.output_tokens === 'number' ? { output_tokens: value.output_tokens } : {}),
+    ...(optionalInteger(value, 'invocation_count', 'invocationCount') !== undefined
+      ? { invocation_count: optionalInteger(value, 'invocation_count', 'invocationCount') }
+      : {}),
+    ...(typeof value.usage_known === 'boolean'
+      ? { usage_known: value.usage_known }
+      : typeof value.usageKnown === 'boolean'
+        ? { usage_known: value.usageKnown }
+        : {}),
+    ...(inputTokens !== undefined ? { input_tokens: inputTokens } : {}),
+    ...(outputTokens !== undefined ? { output_tokens: outputTokens } : {}),
     output_file: outputFile,
     error_file: errorFile,
     ...(objectValue(value, 'git') ? { git: objectValue(value, 'git') } : {}),
