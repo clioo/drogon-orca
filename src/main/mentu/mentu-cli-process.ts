@@ -44,13 +44,17 @@ export type MentuCliContext = {
 }
 
 export function createMentuCliContext(dependencies: MentuCliDependencies = {}): MentuCliContext {
-  const command = dependencies.command ?? resolvePinnedMentuExecutable()
+  const configuredCommand = dependencies.command
+  const resolveCommand = () => configuredCommand ?? resolvePinnedMentuExecutable()
   const processRunner = dependencies.runProcess ?? runProcess
   return {
-    command,
+    // The singleton is imported before the host installs its application environment.
+    get command() {
+      return resolveCommand()
+    },
     runProcess: processRunner,
     runWslProcess: dependencies.runWslProcess ?? runWslProcess,
-    runnerIdentity: dependencies.runnerIdentity ?? (() => pinnedRunnerIdentity(command)),
+    runnerIdentity: dependencies.runnerIdentity ?? (() => pinnedRunnerIdentity(resolveCommand())),
     piIdentity:
       dependencies.piIdentity ??
       ((workspacePath) => resolvePiExecutableIdentity(processRunner, workspacePath))
