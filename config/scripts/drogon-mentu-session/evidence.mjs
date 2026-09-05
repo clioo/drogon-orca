@@ -1,17 +1,18 @@
 import crypto from 'node:crypto'
 import { execFile } from 'node:child_process'
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import {
-  REPO_ROOT,
-  SESSION_REPORT_ROOT,
-  assertPathInside,
-  pathInside
-} from './paths.mjs'
+import { REPO_ROOT, SESSION_REPORT_ROOT, assertPathInside, pathInside } from './paths.mjs'
 
 const execFileAsync = promisify(execFile)
 const MAX_CAPTURED_OUTPUT = 4096
+
+async function existingEvidencePath(root, candidate, label) {
+  const absolute = assertPathInside(root, candidate, label)
+  const [resolvedRoot, resolvedCandidate] = await Promise.all([realpath(root), realpath(absolute)])
+  return assertPathInside(resolvedRoot, resolvedCandidate, label)
+}
 const HASH_EXCLUDED_PARTS = new Set([
   '.git',
   'node_modules',
@@ -72,8 +73,12 @@ export async function hashFiles(root, paths, { excludedParts = HASH_EXCLUDED_PAR
   for (const candidate of paths) {
     const absolute = path.resolve(root, candidate)
     const metadata = await stat(absolute).catch(() => null)
-    if (!metadata) continue
-    const files = metadata.isDirectory() ? await walkFiles(root, absolute, [], excludedParts) : [absolute]
+    if (!metadata) {
+      continue
+    }
+    const files = metadata.isDirectory()
+      ? await walkFiles(root, absolute, [], excludedParts)
+      : [absolute]
     for (const file of files) {
       if (typeof file === 'object') {
         entries.push({ path: relativeKey(root, file.absolute), link: file.link })
@@ -93,18 +98,20 @@ export async function hashFiles(root, paths, { excludedParts = HASH_EXCLUDED_PAR
 }
 
 export async function sourceTreeDigest(root = REPO_ROOT) {
-  const sourcePaths = [
-    'package.json',
-    'pnpm-lock.yaml',
-    'src',
-    'config',
-    'tests'
-  ]
+  const sourcePaths = ['package.json', 'pnpm-lock.yaml', 'src', 'config', 'tests']
   return hashFiles(root, sourcePaths)
 }
 
 export async function buildTreeDigest(root = REPO_ROOT, buildPaths = ['out']) {
-  if (!Array.isArray(buildPaths) || buildPaths.some((candidate) => typeof candidate !== 'string' || path.isAbsolute(candidate) || !pathInside(root, path.resolve(root, candidate)))) {
+  if (
+    !Array.isArray(buildPaths) ||
+    buildPaths.some(
+      (candidate) =>
+        typeof candidate !== 'string' ||
+        path.isAbsolute(candidate) ||
+        !pathInside(root, path.resolve(root, candidate))
+    )
+  ) {
     return null
   }
   const existing = []
@@ -113,8 +120,15 @@ export async function buildTreeDigest(root = REPO_ROOT, buildPaths = ['out']) {
       existing.push(candidate)
     }
   }
-  if (existing.length !== buildPaths.length) return null
-  const excludedParts = new Set([...HASH_EXCLUDED_PARTS].filter((part) => !buildPaths.some((candidate) => candidate === part || candidate.startsWith(`${part}/`))))
+  if (existing.length !== buildPaths.length) {
+    return null
+  }
+  const excludedParts = new Set(
+    [...HASH_EXCLUDED_PARTS].filter(
+      (part) =>
+        !buildPaths.some((candidate) => candidate === part || candidate.startsWith(`${part}/`))
+    )
+  )
   return hashFiles(root, existing, { excludedParts })
 }
 
@@ -136,7 +150,10 @@ async function gitHead(root) {
 export function redactText(value) {
   return String(value)
     .replace(/(bearer\s+)[^\s,"'}]+/gi, '$1[REDACTED]')
-    .replace(/((?:authorization|api[_-]?key|token|secret|password)["']?\s*[:=]\s*["']?)[^\s,"'}]+/gi, '$1[REDACTED]')
+    .replace(
+      /((?:authorization|api[_-]?key|token|secret|password)["']?\s*[:=]\s*["']?)[^\s,"'}]+/gi,
+      '$1[REDACTED]'
+    )
     .replace(/sk-[A-Za-z0-9._-]+/g, '[REDACTED]')
 }
 
@@ -158,7 +175,11 @@ export async function createAttempt({
 }) {
   const timestamp = new Date().toISOString().replace(/[-:.TZ]/g, '')
   const attemptId = `attempt-${timestamp}-${crypto.randomUUID()}`
-  const attemptRoot = assertPathInside(reportRoot, path.join(reportRoot, phase, attemptId), 'attempt directory')
+  const attemptRoot = assertPathInside(
+    reportRoot,
+    path.join(reportRoot, phase, attemptId),
+    'attempt directory'
+  )
   await mkdir(path.join(attemptRoot, 'logs'), { recursive: true })
   await mkdir(path.join(attemptRoot, 'screenshots'), { recursive: true })
   const manifest = {
@@ -202,7 +223,7 @@ export async function createAttempt({
     },
     async caseResult(id, status, details = {}) {
       const existing = manifest.cases.find((entry) => entry.id === id)
-      const result = { id, status, ...details, recordedAt: new Date().toISOString() }
+      const result = { ...details, id, status, recordedAt: new Date().toISOString() }
       if (existing) {
         Object.assign(existing, result)
       } else {
@@ -212,20 +233,23 @@ export async function createAttempt({
     },
     async artifact(label, filePath, { required = true } = {}) {
       const absolute = assertPathInside(attemptRoot, filePath, `artifact ${label}`)
+      const resolved = await existingEvidencePath(attemptRoot, absolute, `artifact ${label}`)
       const entry = {
         label,
         path: path.relative(attemptRoot, absolute).split(path.sep).join('/'),
         required,
-        sha256: await sha256File(absolute)
+        sha256: await sha256File(resolved)
       }
       manifest.artifacts.push(entry)
       await writeManifest(attemptRoot, manifest, reportRoot)
       return entry
     },
-    async finalize(status, { inference, actualRunIds = [], buildPaths = ['out'] } = {}) {
+    async finalize(status, { inference, actualRunIds, buildPaths = ['out'] } = {}) {
       manifest.status = status
       manifest.updatedAt = new Date().toISOString()
-      manifest.actualRunIds = [...new Set(actualRunIds)]
+      manifest.actualRunIds = [
+        ...new Set([...(manifest.actualRunIds ?? []), ...(actualRunIds ?? [])])
+      ]
       manifest.inference = inference ?? manifest.inference
       manifest.build.treeDigest = await buildTreeDigest(root, buildPaths)
       await writeManifest(attemptRoot, manifest, reportRoot)
@@ -235,27 +259,41 @@ export async function createAttempt({
 }
 
 export async function writeManifest(attemptRoot, manifest, reportRoot = SESSION_REPORT_ROOT) {
-  const target = assertPathInside(reportRoot, path.join(attemptRoot, 'manifest.json'), 'manifest path')
+  const target = assertPathInside(
+    reportRoot,
+    path.join(attemptRoot, 'manifest.json'),
+    'manifest path'
+  )
   await writeFile(target, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 }
 
 export async function readManifest(manifestPath, reportRoot = SESSION_REPORT_ROOT) {
-  const absolute = assertPathInside(reportRoot, manifestPath, 'manifest path')
+  const absolute = await existingEvidencePath(reportRoot, manifestPath, 'manifest path')
   return JSON.parse(await readFile(absolute, 'utf8'))
 }
 
 export async function verifyArtifactHashes(manifest, { reportRoot = SESSION_REPORT_ROOT } = {}) {
   const failures = []
-  if (!manifest || !Array.isArray(manifest.artifacts)) return ['manifest artifacts are missing or invalid']
+  if (!manifest || !Array.isArray(manifest.artifacts)) {
+    return ['manifest artifacts are missing or invalid']
+  }
   let attemptRoot
   try {
-    attemptRoot = assertPathInside(reportRoot, manifest.evidenceRoot, 'manifest evidence root')
+    attemptRoot = await existingEvidencePath(
+      reportRoot,
+      manifest.evidenceRoot,
+      'manifest evidence root'
+    )
   } catch (error) {
     return [String(error)]
   }
   for (const artifact of manifest.artifacts ?? []) {
     try {
-      const target = assertPathInside(attemptRoot, path.join(attemptRoot, artifact.path), `artifact ${artifact.label}`)
+      const target = await existingEvidencePath(
+        attemptRoot,
+        path.join(attemptRoot, artifact.path),
+        `artifact ${artifact.label}`
+      )
       const actual = await sha256File(target).catch(() => null)
       if (!actual || actual !== artifact.sha256) {
         failures.push(`${artifact.label}: artifact hash mismatch or missing`)
@@ -267,55 +305,127 @@ export async function verifyArtifactHashes(manifest, { reportRoot = SESSION_REPO
   return failures
 }
 
-export async function verifyManifest(manifest, {
-  requiredCases = [],
-  reportRoot = SESSION_REPORT_ROOT,
-  root = REPO_ROOT,
-  requireBuild = false,
-  expectedPolicy = null,
-  manifestPath = null,
-  expectedPhase,
-  expectedStatus
-} = {}) {
+export async function verifyManifest(
+  manifest,
+  {
+    requiredCases = [],
+    reportRoot = SESSION_REPORT_ROOT,
+    root = REPO_ROOT,
+    requireBuild = false,
+    expectedPolicy = null,
+    manifestPath = null,
+    expectedPhase,
+    expectedStatus
+  } = {}
+) {
   const failures = []
-  if (!manifest || typeof manifest !== 'object') return ['manifest is missing or invalid']
-  if (manifest.schemaVersion !== 1) failures.push('unsupported manifest schema')
-  if (expectedPhase && manifest.phase !== expectedPhase) failures.push('unexpected manifest phase')
-  if (expectedStatus && manifest.status !== expectedStatus) failures.push('unexpected manifest status')
-  if (!manifest.attemptId || !manifest.createdAt || !manifest.updatedAt) failures.push('missing freshness fields')
+  if (!manifest || typeof manifest !== 'object') {
+    return ['manifest is missing or invalid']
+  }
+  if (manifest.schemaVersion !== 1) {
+    failures.push('unsupported manifest schema')
+  }
+  if (expectedPhase && manifest.phase !== expectedPhase) {
+    failures.push('unexpected manifest phase')
+  }
+  if (expectedStatus && manifest.status !== expectedStatus) {
+    failures.push('unexpected manifest status')
+  }
+  if (!manifest.attemptId || !manifest.createdAt || !manifest.updatedAt) {
+    failures.push('missing freshness fields')
+  }
   const createdAt = Date.parse(manifest.createdAt)
   const updatedAt = Date.parse(manifest.updatedAt)
-  if (!Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt) failures.push('manifest timestamps are invalid or out of order')
-  if (!Array.isArray(manifest.artifacts) || manifest.artifacts.length === 0) failures.push('required evidence artifacts are missing')
-  if (typeof manifest.evidenceRoot !== 'string' || manifest.evidenceRoot !== path.resolve(manifest.evidenceRoot)) failures.push('evidence root must be absolute')
+  if (!Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt) {
+    failures.push('manifest timestamps are invalid or out of order')
+  }
+  if (!Array.isArray(manifest.artifacts) || manifest.artifacts.length === 0) {
+    failures.push('required evidence artifacts are missing')
+  }
+  if (
+    requiredCases.length > 0 &&
+    (!Array.isArray(manifest.commands) ||
+      !manifest.commands.some(
+        (entry) =>
+          Array.isArray(entry.command) &&
+          entry.command.length > 0 &&
+          entry.exitCode === 0 &&
+          !entry.signal &&
+          !entry.timedOut
+      ))
+  ) {
+    failures.push('successful execution command evidence is missing')
+  }
+  if (
+    typeof manifest.evidenceRoot !== 'string' ||
+    manifest.evidenceRoot !== path.resolve(manifest.evidenceRoot)
+  ) {
+    failures.push('evidence root must be absolute')
+  }
   try {
     assertPathInside(reportRoot, manifest.evidenceRoot, 'manifest evidence root')
   } catch {
     failures.push('evidence root escapes report root')
   }
-  if (manifest.evidenceRoot && manifest.attemptId !== path.basename(manifest.evidenceRoot)) failures.push('attempt id does not match its evidence directory')
-  if (manifestPath && path.resolve(path.dirname(manifestPath)) !== path.resolve(manifest.evidenceRoot ?? '')) failures.push('manifest evidence root does not match its manifest path')
-  if (expectedPolicy && JSON.stringify(manifest.policy) !== JSON.stringify(expectedPolicy)) failures.push('manifest policy does not match the approved policy')
+  if (manifest.evidenceRoot && manifest.attemptId !== path.basename(manifest.evidenceRoot)) {
+    failures.push('attempt id does not match its evidence directory')
+  }
+  if (
+    manifestPath &&
+    path.resolve(path.dirname(manifestPath)) !== path.resolve(manifest.evidenceRoot ?? '')
+  ) {
+    failures.push('manifest evidence root does not match its manifest path')
+  }
+  if (expectedPolicy && JSON.stringify(manifest.policy) !== JSON.stringify(expectedPolicy)) {
+    failures.push('manifest policy does not match the approved policy')
+  }
   const artifactPaths = new Set()
   for (const artifact of manifest.artifacts ?? []) {
-    if (typeof artifact.path !== 'string' || artifact.path.length === 0 || artifactPaths.has(artifact.path)) failures.push('manifest contains a duplicate or missing artifact path')
+    if (
+      typeof artifact.path !== 'string' ||
+      artifact.path.length === 0 ||
+      artifactPaths.has(artifact.path)
+    ) {
+      failures.push('manifest contains a duplicate or missing artifact path')
+    }
     artifactPaths.add(artifact.path)
-    if (artifact.required !== true) failures.push(`required artifact is not marked required: ${artifact.label ?? artifact.path}`)
-    if (typeof artifact.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(artifact.sha256)) failures.push(`artifact hash is invalid: ${artifact.label ?? artifact.path}`)
+    if (artifact.required !== true) {
+      failures.push(`required artifact is not marked required: ${artifact.label ?? artifact.path}`)
+    }
+    if (typeof artifact.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(artifact.sha256)) {
+      failures.push(`artifact hash is invalid: ${artifact.label ?? artifact.path}`)
+    }
   }
-  if (typeof manifest.source?.gitHead === 'string' && manifest.source.gitHead !== await gitHead(root)) failures.push('tested Git head does not match the evidence manifest')
+  if (
+    typeof manifest.source?.gitHead === 'string' &&
+    manifest.source.gitHead !== (await gitHead(root))
+  ) {
+    failures.push('tested Git head does not match the evidence manifest')
+  }
   const actualSourceDigest = await sourceTreeDigest(root)
-  if (manifest.source?.treeDigest !== actualSourceDigest) failures.push('source digest does not match the tested source tree')
+  if (manifest.source?.treeDigest !== actualSourceDigest) {
+    failures.push('source digest does not match the tested source tree')
+  }
   if (requireBuild) {
     const declaredBuildPaths = manifest.build?.paths
-    if (!Array.isArray(declaredBuildPaths) || declaredBuildPaths.length === 0) failures.push('build paths are missing')
-    if (JSON.stringify(declaredBuildPaths) !== JSON.stringify(['out'])) failures.push('build paths are not the fresh desktop output')
+    if (!Array.isArray(declaredBuildPaths) || declaredBuildPaths.length === 0) {
+      failures.push('build paths are missing')
+    }
+    if (JSON.stringify(declaredBuildPaths) !== JSON.stringify(['out'])) {
+      failures.push('build paths are not the fresh desktop output')
+    }
     const actualBuildDigest = await buildTreeDigest(root, declaredBuildPaths ?? ['out'])
-    if (!actualBuildDigest || actualBuildDigest !== manifest.build?.treeDigest) failures.push('build digest is missing or stale')
+    if (!actualBuildDigest || actualBuildDigest !== manifest.build?.treeDigest) {
+      failures.push('build digest is missing or stale')
+    }
   }
-  const caseIds = new Set((manifest.cases ?? []).filter((entry) => entry.status === 'passed').map((entry) => entry.id))
+  const caseIds = new Set(
+    (manifest.cases ?? []).filter((entry) => entry.status === 'passed').map((entry) => entry.id)
+  )
   for (const required of requiredCases) {
-    if (!caseIds.has(required)) failures.push(`required case is missing or not passed: ${required}`)
+    if (!caseIds.has(required)) {
+      failures.push(`required case is missing or not passed: ${required}`)
+    }
   }
   failures.push(...(await verifyArtifactHashes(manifest, { reportRoot })))
   return failures
@@ -329,7 +439,10 @@ export function updateInferenceFromSnapshot(manifest, snapshot) {
     forwardedAttempts: snapshot.forwardedAttempts,
     unknownUsageAttempts: snapshot.unknownUsageAttempts,
     usage: snapshot.usage?.known ? snapshot.usage : null,
-    receipts: (snapshot.receipts ?? []).map((receipt) => ({ ...receipt, usage: { ...receipt.usage } })),
+    receipts: (snapshot.receipts ?? []).map((receipt) => ({
+      ...receipt,
+      usage: { ...receipt.usage }
+    })),
     upstreamEndpoint: snapshot.upstreamEndpoint ?? null,
     requestLog: (snapshot.requestLog ?? []).map((entry) => ({ ...entry }))
   }

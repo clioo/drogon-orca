@@ -28,7 +28,10 @@ function bodyBytes(body) {
   return Buffer.byteLength(typeof body === 'string' ? body : JSON.stringify(body))
 }
 
-export function createBudgetController(policy, { now = () => Date.now(), id = () => crypto.randomUUID(), startedAt = now() } = {}) {
+export function createBudgetController(
+  policy,
+  { now = () => Date.now(), id = () => crypto.randomUUID(), startedAt = now() } = {}
+) {
   const receipts = []
   const requestIds = new Set()
   let active = 0
@@ -46,7 +49,10 @@ export function createBudgetController(policy, { now = () => Date.now(), id = ()
     const inputBytes = typeof input === 'number' ? input : bodyBytes(input)
     const elapsed = now() - startedAt
     if (kind !== 'inference') {
-      throw new BudgetViolation('invalid-kind', 'Only inference attempts may use the counted budget.')
+      throw new BudgetViolation(
+        'invalid-kind',
+        'Only inference attempts may use the counted budget.'
+      )
     }
     if (elapsed > policy.deadlineMs) {
       throw new BudgetViolation('deadline', 'The live inference deadline has expired.')
@@ -55,7 +61,10 @@ export function createBudgetController(policy, { now = () => Date.now(), id = ()
       throw new BudgetViolation('provider', `Provider ${provider ?? 'unknown'} is not allowlisted.`)
     }
     if (model !== policy.model) {
-      throw new BudgetViolation('model', `Model ${model ?? 'unknown'} is not the approved exact model.`)
+      throw new BudgetViolation(
+        'model',
+        `Model ${model ?? 'unknown'} is not the approved exact model.`
+      )
     }
     let parsedTarget
     try {
@@ -63,34 +72,75 @@ export function createBudgetController(policy, { now = () => Date.now(), id = ()
     } catch {
       parsedTarget = null
     }
-    if (!parsedTarget || !['localhost', '127.0.0.1', '::1'].includes(parsedTarget.hostname) || parsedTarget.pathname !== policy.allowedInferencePath) {
-      throw new BudgetViolation('endpoint', 'Inference forwarding is restricted to the configured Spark endpoint.')
+    if (
+      !parsedTarget ||
+      !['localhost', '127.0.0.1', '::1'].includes(parsedTarget.hostname) ||
+      parsedTarget.pathname !== policy.allowedInferencePath
+    ) {
+      throw new BudgetViolation(
+        'endpoint',
+        'Inference forwarding is restricted to the configured Spark endpoint.'
+      )
     }
     if (!integer(maxOutputTokens) || maxOutputTokens > policy.maxOutputTokens) {
-      throw new BudgetViolation('output-tokens', 'The requested output token cap exceeds the acceptance policy.')
+      throw new BudgetViolation(
+        'output-tokens',
+        'The requested output token cap exceeds the acceptance policy.'
+      )
     }
     if (inputBytes > policy.maxRequestInputBytes) {
-      throw new BudgetViolation('request-input', 'The request input exceeds the per-request byte limit.')
+      throw new BudgetViolation(
+        'request-input',
+        'The request input exceeds the per-request byte limit.'
+      )
     }
     if (receipts.length >= policy.maxRequests) {
-      throw new BudgetViolation('request-count', 'The maximum inference request count has been reached.')
+      throw new BudgetViolation(
+        'request-count',
+        'The maximum inference request count has been reached.'
+      )
     }
     if (active >= policy.maxConcurrent) {
-      throw new BudgetViolation('concurrency', 'Concurrent inference is refused by the acceptance policy.')
+      throw new BudgetViolation(
+        'concurrency',
+        'Concurrent inference is refused by the acceptance policy.'
+      )
     }
     if (receipts.some((receipt) => receipt.requestId === requestId) || requestIds.has(requestId)) {
       throw new BudgetViolation('duplicate', `Inference attempt ${requestId} was already admitted.`)
     }
     if (retryOf !== null || receipts.some((receipt) => receipt.retryOf === requestId)) {
-      throw new BudgetViolation('retry', 'Automatic and explicit retry attempts are disabled for live acceptance.')
+      throw new BudgetViolation(
+        'retry',
+        'Automatic and explicit retry attempts are disabled for live acceptance.'
+      )
     }
-    const cumulativeInputBytes = receipts.reduce((sum, receipt) => sum + receipt.inputBytes, 0) + inputBytes
+    const cumulativeInputBytes =
+      receipts.reduce((sum, receipt) => sum + receipt.inputBytes, 0) + inputBytes
     if (cumulativeInputBytes > policy.maxCumulativeInputBytes) {
-      throw new BudgetViolation('cumulative-input', 'The cumulative inference input exceeds the acceptance policy.')
+      throw new BudgetViolation(
+        'cumulative-input',
+        'The cumulative inference input exceeds the acceptance policy.'
+      )
     }
 
     requestIds.add(requestId)
     active += 1
+    const receipt = {
+      attemptId: requestId,
+      requestId,
+      retryOf,
+      provider,
+      model,
+      targetUrl,
+      inputBytes,
+      maxOutputTokens,
+      status: 'in-flight',
+      usage: usageRecord(null),
+      admittedAt: now(),
+      finishedAt: null
+    }
+    receipts.push(receipt)
     let finished = false
     return {
       requestId,
@@ -100,15 +150,7 @@ export function createBudgetController(policy, { now = () => Date.now(), id = ()
         }
         finished = true
         active -= 1
-        receipts.push({
-          attemptId: requestId,
-          requestId,
-          retryOf,
-          provider,
-          model,
-          targetUrl,
-          inputBytes,
-          maxOutputTokens,
+        Object.assign(receipt, {
           status,
           usage: usageRecord(usage),
           finishedAt: now()
@@ -160,7 +202,10 @@ export function mergeUniqueUsageReceipts(...snapshots) {
       ? {
           known: true,
           promptTokens: receipts.reduce((sum, receipt) => sum + receipt.usage.promptTokens, 0),
-          completionTokens: receipts.reduce((sum, receipt) => sum + receipt.usage.completionTokens, 0),
+          completionTokens: receipts.reduce(
+            (sum, receipt) => sum + receipt.usage.completionTokens,
+            0
+          ),
           totalTokens: receipts.reduce((sum, receipt) => sum + receipt.usage.totalTokens, 0)
         }
       : { known: false, promptTokens: null, completionTokens: null, totalTokens: null },
@@ -175,36 +220,76 @@ export function assertBudgetSnapshot(snapshot, policy) {
   if (snapshot.active !== 0) {
     throw new Error('The counted transport has an unfinished inference attempt.')
   }
-  const expectedForwarded = snapshot.receipts.filter((receipt) => receipt.status === 'forwarded').length
-  const expectedUnknown = snapshot.receipts.filter((receipt) => receipt.usage?.known !== true).length
-  if (snapshot.attempts !== snapshot.receipts.length || snapshot.forwardedAttempts !== expectedForwarded || snapshot.unknownUsageAttempts !== expectedUnknown || snapshot.attempts > policy.maxRequests || snapshot.forwardedAttempts > policy.maxRequests) {
+  const expectedForwarded = snapshot.receipts.filter(
+    (receipt) => receipt.status === 'forwarded'
+  ).length
+  const expectedUnknown = snapshot.receipts.filter(
+    (receipt) => receipt.usage?.known !== true
+  ).length
+  if (
+    snapshot.attempts !== snapshot.receipts.length ||
+    snapshot.forwardedAttempts !== expectedForwarded ||
+    snapshot.unknownUsageAttempts !== expectedUnknown ||
+    snapshot.attempts > policy.maxRequests ||
+    snapshot.forwardedAttempts > policy.maxRequests
+  ) {
     throw new Error('The counted transport exceeded the inference request limit.')
   }
   const ids = new Set()
   let cumulative = 0
   for (const receipt of snapshot.receipts ?? []) {
-    if (!receipt.requestId || ids.has(receipt.requestId)) throw new Error('The counted transport recorded a duplicate or missing request id.')
-    if (receipt.provider !== policy.provider || receipt.model !== policy.model) throw new Error('The counted transport recorded a non-approved provider or model.')
-    if (!Number.isSafeInteger(receipt.inputBytes) || receipt.inputBytes < 0 || receipt.inputBytes > policy.maxRequestInputBytes) throw new Error('The counted transport recorded an over-sized request.')
-    if (!Number.isSafeInteger(receipt.maxOutputTokens) || receipt.maxOutputTokens < 0 || receipt.maxOutputTokens > policy.maxOutputTokens) throw new Error('The counted transport recorded an over-sized output request.')
-    if (receipt.retryOf !== null) throw new Error('The counted transport recorded a retry attempt.')
+    if (!receipt.requestId || ids.has(receipt.requestId)) {
+      throw new Error('The counted transport recorded a duplicate or missing request id.')
+    }
+    if (receipt.provider !== policy.provider || receipt.model !== policy.model) {
+      throw new Error('The counted transport recorded a non-approved provider or model.')
+    }
+    if (
+      !Number.isSafeInteger(receipt.inputBytes) ||
+      receipt.inputBytes < 0 ||
+      receipt.inputBytes > policy.maxRequestInputBytes
+    ) {
+      throw new Error('The counted transport recorded an over-sized request.')
+    }
+    if (
+      !Number.isSafeInteger(receipt.maxOutputTokens) ||
+      receipt.maxOutputTokens < 0 ||
+      receipt.maxOutputTokens > policy.maxOutputTokens
+    ) {
+      throw new Error('The counted transport recorded an over-sized output request.')
+    }
+    if (receipt.retryOf !== null) {
+      throw new Error('The counted transport recorded a retry attempt.')
+    }
     const target = new URL(receipt.targetUrl)
-    if (!['localhost', '127.0.0.1', '::1'].includes(target.hostname) || target.pathname !== policy.allowedInferencePath) throw new Error('The counted transport recorded a non-allowlisted endpoint.')
+    if (
+      !['localhost', '127.0.0.1', '::1'].includes(target.hostname) ||
+      target.pathname !== policy.allowedInferencePath
+    ) {
+      throw new Error('The counted transport recorded a non-allowlisted endpoint.')
+    }
     ids.add(receipt.requestId)
     cumulative += receipt.inputBytes
   }
   if (cumulative > policy.maxCumulativeInputBytes) {
     throw new Error('The counted transport exceeded the cumulative input limit.')
   }
-  const allUsageKnown = snapshot.receipts.length > 0 && snapshot.receipts.every((receipt) => receipt.usage?.known === true)
+  const allUsageKnown =
+    snapshot.receipts.length > 0 &&
+    snapshot.receipts.every((receipt) => receipt.usage?.known === true)
   if (allUsageKnown) {
     const expectedUsage = {
       known: true,
       promptTokens: snapshot.receipts.reduce((sum, receipt) => sum + receipt.usage.promptTokens, 0),
-      completionTokens: snapshot.receipts.reduce((sum, receipt) => sum + receipt.usage.completionTokens, 0),
+      completionTokens: snapshot.receipts.reduce(
+        (sum, receipt) => sum + receipt.usage.completionTokens,
+        0
+      ),
       totalTokens: snapshot.receipts.reduce((sum, receipt) => sum + receipt.usage.totalTokens, 0)
     }
-    if (JSON.stringify(snapshot.usage) !== JSON.stringify(expectedUsage)) throw new Error('The counted transport recorded inconsistent usage totals.')
+    if (JSON.stringify(snapshot.usage) !== JSON.stringify(expectedUsage)) {
+      throw new Error('The counted transport recorded inconsistent usage totals.')
+    }
   } else if (snapshot.usage?.known === true) {
     throw new Error('The counted transport converted unknown usage into a total.')
   }
