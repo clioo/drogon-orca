@@ -169,6 +169,7 @@
         "config/scripts/drogon-mentu-session-validation.test.mjs",
         "config/scripts/drogon-mentu-evidence.test.mjs",
         "config/scripts/drogon-spark-transport.test.mjs",
+        "config/scripts/drogon-pi-isolation.test.mjs",
         "config/scripts/drogon-mentu-session/",
         "tests/e2e/drogon-mentu-recovery.spec.ts",
         "tests/e2e/drogon-spark-mentu-comparison.spec.ts",
@@ -192,6 +193,7 @@
           "node -e 'const fs=require(\"node:fs\");const r=JSON.parse(fs.readFileSync(\".mentu/reports/session-mentu-upstream.json\",\"utf8\"));if(r.schema_version!==1||r.status!==\"clear\"||typeof r.installed_version!==\"string\"||!r.installed_version.trim()||!Array.isArray(r.source_refs)||!r.source_refs.length||!Array.isArray(r.reviewed_capabilities)||!r.reviewed_capabilities.length||!Array.isArray(r.gaps))throw Error(\"Upstream assessment missing or requires a maintainer decision\");for(const g of r.gaps){if(g.resolution_status!==\"resolved\"||!g.approval_reference||!g.resolution_reference||!Array.isArray(g.verification_evidence)||!g.verification_evidence.length||g.verification_evidence.some(p=>typeof p!==\"string\"||!fs.existsSync(p)))throw Error(\"Unresolved or unverified Mentu capability gap\")}console.log(\"Upstream assessment gate passed; human decisions remain subject to evidence review\")'",
           "node --test config/scripts/drogon-mentu-session-validation.test.mjs",
           "node --test config/scripts/drogon-mentu-evidence.test.mjs config/scripts/drogon-spark-transport.test.mjs",
+          "node --test config/scripts/drogon-pi-isolation.test.mjs",
           "node --test tests/fixtures/drogon-review-events/fixture.test.mjs",
           "node --test config/scripts/drogon-spark-mentu-comparison.test.mjs"
         ],
@@ -200,6 +202,7 @@
           "config/scripts/drogon-mentu-session-validation.test.mjs",
           "config/scripts/drogon-mentu-evidence.test.mjs",
           "config/scripts/drogon-spark-transport.test.mjs",
+          "config/scripts/drogon-pi-isolation.test.mjs",
           "config/scripts/drogon-mentu-session/",
           "tests/e2e/drogon-mentu-recovery.spec.ts",
           "tests/e2e/drogon-spark-mentu-comparison.spec.ts",

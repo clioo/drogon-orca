@@ -1,0 +1,18 @@
+{
+  "recipe_name": "isolation",
+  "recipe_ref": "\/var\/folders\/8g\/w9x4n8ws4mx6vxjhmnrnwy640000gn\/T\/drogon-pi-contract-mG85j7\/solver\/.mentu\/recipes\/isolation.json",
+  "run_id": "run_081D22885C1A4042BCDFFDEC9A088F5B",
+  "started_at": "2026-09-05T09:28:43Z",
+  "steps": {
+    "exercise": {
+      "attempts": 1,
+      "label": "exercise",
+      "last_message": "Completion policy was not satisfied",
+      "last_outcome": "failed",
+      "state": "failed",
+      "updated_at": "2026-09-05T09:28:44Z"
+    }
+  },
+  "updated_at": "2026-09-05T09:28:44Z",
+  "vars": {}
+}

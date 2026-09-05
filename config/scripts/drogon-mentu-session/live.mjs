@@ -6,7 +6,7 @@ import { SESSION_POLICY, LIVE_CASES, SKIPPED_LOCAL_SPARK } from './policy.mjs'
 import {
   buildPiChildEnvironment,
   createPiProfileDirectory,
-  readPrototypeContract,
+  readPiIsolationContract,
   stripProviderCredentials,
   writePiLauncher,
   writePiProfile
@@ -150,7 +150,7 @@ export async function runLive({
     requireLiveApproval(environment)
     const spark = explicitSparkEnvironment(environment)
     const runtime = await resolveApprovedRuntime({ root })
-    const prototype = await readPrototypeContract(root)
+    const prototype = await readPiIsolationContract(root)
     const isolatedEnvironment = stripProviderCredentials(environment)
     const realPi = await resolveRealPi({ ...isolatedEnvironment, PATH: environment.PATH })
     const remainingDeadline = () => SESSION_POLICY.deadlineMs - (Date.now() - phaseStartedAt)
@@ -166,7 +166,7 @@ export async function runLive({
       mentu: runtime.version,
       pi: realPi.version,
       runtimeRevision: runtime.revision,
-      prototypeSha256: prototype.sha256,
+      isolationContractSha256: prototype.sha256,
       piPackageRoot: realPi.packageRoot
     }
     await mark(attempt, 'real-pi-probe', 'blocked', { status: 'pending' })

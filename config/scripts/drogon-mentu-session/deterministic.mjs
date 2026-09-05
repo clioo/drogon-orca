@@ -1,14 +1,17 @@
 import path from 'node:path'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, readdir, stat } from 'node:fs/promises'
 import { createAttempt } from './evidence.mjs'
 import { runBounded, isSuccessfulProcess } from './bounded-process.mjs'
 import { DETERMINISTIC_CASES, SESSION_POLICY } from './policy.mjs'
-import { readPrototypeContract, stripProviderCredentials } from './pi-isolation.mjs'
+import { readPiIsolationContract, stripProviderCredentials } from './pi-isolation.mjs'
 import { resolveApprovedRuntime } from './runtime.mjs'
 import { REPO_ROOT, SESSION_REPORT_ROOT } from './paths.mjs'
 
 const NODE_TESTS = [
   'config/scripts/drogon-mentu-session-validation.test.mjs',
+  'config/scripts/drogon-mentu-evidence.test.mjs',
+  'config/scripts/drogon-spark-transport.test.mjs',
+  'config/scripts/drogon-pi-isolation.test.mjs',
   'config/scripts/drogon-spark-mentu-comparison.test.mjs'
 ]
 const FOCUSED_VITEST = [
@@ -45,23 +48,31 @@ export async function runDeterministic({
     commandLine
   })
   let failed = false
+  let runtimeContract = null
   const childEnvironment = stripProviderCredentials(process.env)
   const run = async (label, command, args, options = {}) => {
-    const result = await recordCommand(attempt, command, args, { cwd: root, env: childEnvironment, ...options, label })
-    if (!isSuccessfulProcess(result)) failed = true
+    const result = await recordCommand(attempt, command, args, {
+      cwd: root,
+      env: childEnvironment,
+      ...options,
+      label
+    })
+    if (!isSuccessfulProcess(result)) {
+      failed = true
+    }
     return result
   }
 
   try {
     const [runtime, prototype] = await Promise.all([
       resolveApprovedRuntime({ root }),
-      readPrototypeContract(root)
+      readPiIsolationContract(root)
     ])
-    await mark(attempt, 'runtime-lock-and-pi-isolation', true, {
+    runtimeContract = {
       runtimeRevision: runtime.revision,
       runtimeSha256: runtime.sha256,
-      prototypeSha256: prototype.sha256
-    })
+      isolationContractSha256: prototype.sha256
+    }
     attempt.manifest.exactVersions = {
       node: process.version,
       mentu: runtime.version,
@@ -73,6 +84,34 @@ export async function runDeterministic({
     failed = true
     await mark(attempt, 'runtime-lock-and-pi-isolation', false, { error: String(error) })
   }
+
+  const isolationDirectory = path.join(attempt.attemptRoot, 'pi-isolation')
+  const isolation = await run(
+    'actual-pi-isolation',
+    process.execPath,
+    ['config/scripts/drogon-mentu-session/pi-isolation-check.mjs', isolationDirectory],
+    { timeoutMs: 180_000 }
+  )
+  for (const entry of await readdir(isolationDirectory, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isDirectory()) {
+      continue
+    }
+    for (const name of await readdir(path.join(isolationDirectory, entry.name))) {
+      await attempt.artifact(
+        `pi-isolation-${entry.name}-${name}`,
+        path.join(isolationDirectory, entry.name, name)
+      )
+    }
+  }
+  await mark(
+    attempt,
+    'runtime-lock-and-pi-isolation',
+    Boolean(runtimeContract) && isSuccessfulProcess(isolation),
+    {
+      ...runtimeContract,
+      command: 'actual-pi-isolation'
+    }
+  )
 
   const nodeTests = await run('new-node-tests', process.execPath, ['--test', ...NODE_TESTS], {
     timeoutMs: 120_000
@@ -94,19 +133,38 @@ export async function runDeterministic({
     ['exec', 'vitest', 'run', '--config', 'config/vitest.config.ts', ...FOCUSED_VITEST],
     { timeoutMs: 900_000 }
   )
-  await mark(attempt, 'approval-content-admission', isSuccessfulProcess(vitest), { command: 'focused-mentu-ui-vitest' })
-  await mark(attempt, 'duplicate-and-concurrency-recovery', isSuccessfulProcess(vitest), { command: 'focused-mentu-ui-vitest' })
-  await mark(attempt, 'runtime-absent-and-quarantine', isSuccessfulProcess(vitest), { command: 'focused-mentu-ui-vitest' })
-  await mark(attempt, 'remote-disconnect-and-status-vocabulary', isSuccessfulProcess(vitest), { command: 'focused-mentu-ui-vitest' })
-  await mark(attempt, 'focused-ui-tests', isSuccessfulProcess(vitest), { command: 'focused-mentu-ui-vitest' })
-
-  const typecheck = await run('typecheck', 'pnpm', ['tc'], { timeoutMs: 900_000 })
-  const quality = await run('changed-code-quality', 'pnpm', ['run', 'check:code-quality:changed'], { timeoutMs: 900_000 })
-  await mark(attempt, 'typecheck-and-quality', isSuccessfulProcess(typecheck) && isSuccessfulProcess(quality), {
-    commands: ['typecheck', 'changed-code-quality']
+  await mark(attempt, 'approval-content-admission', isSuccessfulProcess(vitest), {
+    command: 'focused-mentu-ui-vitest'
+  })
+  await mark(attempt, 'duplicate-and-concurrency-recovery', isSuccessfulProcess(vitest), {
+    command: 'focused-mentu-ui-vitest'
+  })
+  await mark(attempt, 'runtime-absent-and-quarantine', isSuccessfulProcess(vitest), {
+    command: 'focused-mentu-ui-vitest'
+  })
+  await mark(attempt, 'remote-disconnect-and-status-vocabulary', isSuccessfulProcess(vitest), {
+    command: 'focused-mentu-ui-vitest'
+  })
+  await mark(attempt, 'focused-ui-tests', isSuccessfulProcess(vitest), {
+    command: 'focused-mentu-ui-vitest'
   })
 
-  const build = await run('fresh-desktop-build', 'pnpm', ['run', 'build:desktop'], { timeoutMs: 1_200_000 })
+  const typecheck = await run('typecheck', 'pnpm', ['tc'], { timeoutMs: 900_000 })
+  const quality = await run('changed-code-quality', 'pnpm', ['run', 'check:code-quality:changed'], {
+    timeoutMs: 900_000
+  })
+  await mark(
+    attempt,
+    'typecheck-and-quality',
+    isSuccessfulProcess(typecheck) && isSuccessfulProcess(quality),
+    {
+      commands: ['typecheck', 'changed-code-quality']
+    }
+  )
+
+  const build = await run('fresh-desktop-build', 'pnpm', ['run', 'build:desktop'], {
+    timeoutMs: 1_200_000
+  })
   const e2eResultPath = path.join(attempt.attemptRoot, 'e2e-result.json')
   let e2eScreenshotsRecorded = false
   const e2e = await run(
@@ -132,13 +190,19 @@ export async function runDeterministic({
       }
     }
   )
-  if (await stat(e2eResultPath).then(() => true).catch(() => false)) {
+  if (
+    await stat(e2eResultPath)
+      .then(() => true)
+      .catch(() => false)
+  ) {
     await attempt.artifact('electron-cdp-e2e-result', e2eResultPath)
     const result = JSON.parse(await readFile(e2eResultPath, 'utf8'))
     for (const entry of result.cases ?? []) {
       await attempt.caseResult(entry.id, entry.status, entry)
     }
-    for (const runId of result.actualRunIds ?? []) attempt.manifest.actualRunIds.push(runId)
+    for (const runId of result.actualRunIds ?? []) {
+      attempt.manifest.actualRunIds.push(runId)
+    }
     let screenshotsRecorded = Array.isArray(result.screenshots) && result.screenshots.length > 0
     for (const [index, screenshot] of (result.screenshots ?? []).entries()) {
       if (typeof screenshot !== 'string') {
@@ -149,23 +213,59 @@ export async function runDeterministic({
         await attempt.artifact(`electron-screenshot-${index}`, screenshot)
       } catch (error) {
         screenshotsRecorded = false
-        await attempt.command({ command: ['screenshot-hash', screenshot], exitCode: 1, stdout: '', stderr: String(error) })
+        await attempt.command({
+          command: ['screenshot-hash', screenshot],
+          exitCode: 1,
+          stdout: '',
+          stderr: String(error)
+        })
       }
     }
-    if (!screenshotsRecorded) await attempt.command({ command: ['screenshot-evidence'], exitCode: 1, stdout: '', stderr: 'E2E did not provide hashable screenshots.' })
+    if (!screenshotsRecorded) {
+      await attempt.command({
+        command: ['screenshot-evidence'],
+        exitCode: 1,
+        stdout: '',
+        stderr: 'E2E did not provide hashable screenshots.'
+      })
+    }
     e2eScreenshotsRecorded = screenshotsRecorded
   }
-  const e2eEvidence = await readFile(e2eResultPath, 'utf8').then((value) => JSON.parse(value)).catch(() => ({}))
-  const cdpPassed = isSuccessfulProcess(build) && isSuccessfulProcess(e2e) && e2eScreenshotsRecorded && Array.isArray(e2eEvidence.screenshots) && e2eEvidence.screenshots.length > 0
+  const e2eEvidence = await readFile(e2eResultPath, 'utf8')
+    .then((value) => JSON.parse(value))
+    .catch(() => ({}))
+  const cdpPassed =
+    isSuccessfulProcess(build) &&
+    isSuccessfulProcess(e2e) &&
+    e2eScreenshotsRecorded &&
+    Array.isArray(e2eEvidence.screenshots) &&
+    e2eEvidence.screenshots.length > 0
   await mark(attempt, 'desktop-build-and-electron-cdp', cdpPassed, {
     build: isSuccessfulProcess(build),
     e2e: isSuccessfulProcess(e2e)
   })
-  for (const id of ['verification-failure-and-ui-retry', 'panel-tab-shared-state', 'session-reload-restart-isolation', 'theme-keyboard-narrow-layout']) {
+  for (const id of [
+    'verification-failure-and-ui-retry',
+    'panel-tab-shared-state',
+    'session-reload-restart-isolation',
+    'theme-keyboard-narrow-layout'
+  ]) {
     const result = attempt.manifest.cases.find((entry) => entry.id === id)
-    if (!result) await mark(attempt, id, false, { error: 'E2E did not produce the required evidence case' })
+    if (!result) {
+      await mark(attempt, id, false, { error: 'E2E did not produce the required evidence case' })
+    }
   }
-  const passed = !failed && attempt.manifest.cases.every((entry) => entry.status === 'passed' || !DETERMINISTIC_CASES.includes(entry.id))
-  await attempt.finalize(passed ? 'PASSED' : 'FAILED', { inference: { attempts: 0, forwardedAttempts: 0, unknownUsageAttempts: 0, usage: null } })
-  return { status: passed ? 'PASSED' : 'FAILED', attemptRoot: attempt.attemptRoot, manifest: attempt.manifest }
+  const passed =
+    !failed &&
+    attempt.manifest.cases.every(
+      (entry) => entry.status === 'passed' || !DETERMINISTIC_CASES.includes(entry.id)
+    )
+  await attempt.finalize(passed ? 'PASSED' : 'FAILED', {
+    inference: { attempts: 0, forwardedAttempts: 0, unknownUsageAttempts: 0, usage: null }
+  })
+  return {
+    status: passed ? 'PASSED' : 'FAILED',
+    attemptRoot: attempt.attemptRoot,
+    manifest: attempt.manifest
+  }
 }
