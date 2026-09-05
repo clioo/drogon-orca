@@ -30,6 +30,11 @@ sobre los estados históricos pendientes de los planes y checkpoints siguientes.
 El resto de este documento conserva el estado observado durante el desarrollo;
 sus palabras «pendiente» o «no ha consumido inferencia» no describen el estado actual.
 
+Entrega posterior: se instaló una vista previa independiente, sin reemplazar
+Orca. Compilación, firma y Mentu fijado verificados; su arranque visual está
+bloqueado en el Llavero de macOS. Todavía no está aceptada como lista para usar.
+Véase [el checkpoint del paquete](mentu-local-preview-delivery.md).
+
 Run real: `run_20260904200537_7FFF4D25`.
 Los registros originales de run/state/events no se modificaron manualmente.
 

@@ -7,6 +7,12 @@ Review date: 2026-09-05. Reconciled after the parent run ended at 12:48:31 UTC.
 - Approved local integration: PASS — implementation, mandatory acceptance and the recorded comparison audit completed with the explicitly authorized local Mentu build.
 - Published/installed cross-platform release: NOT VERIFIED — this is a separate claim, not a prerequisite for the authorized local experiment.
 
+Subsequent delivery checkpoint: a separately identified local preview was built,
+signed, hash-verified and installed without replacing Orca. Its rendered launch
+is BLOCKED in a macOS Keychain call; it is not ready-to-use acceptance. See
+[the preview delivery record](mentu-local-preview-delivery.md). No underlying
+phase manifest or original package failure was rewritten.
+
 The initial review in commit `29abf96c0` correctly recorded its then-running
 parent, but incorrectly treated upstream merging and intentionally excluded live
 platform/stress tests as blockers for the approved local scope. The user explicitly
@@ -247,7 +253,8 @@ Mentu run/state/events records, and validator outputs listed above.
 
 Final determination: the approved local session-native Mentu implementation and
 its required acceptance are PASSED, and the parent recipe is complete. The
-comparison is complete with FAILED solver outcomes. No claim is made that a new
-app has been installed, all platforms are accepted, upstream PRs are merged, or
+comparison is complete with FAILED solver outcomes. The separate preview is now
+installed but its rendered acceptance is BLOCKED at Keychain. No claim is made
+that all platforms are accepted, upstream PRs are merged, or
 an independent multi-reviewer review has completed. Those delivery/release gaps
 remain explicit; none is silently counted as a pass.
