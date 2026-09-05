@@ -1,10 +1,19 @@
 # Session-Mentu readiness review
 
-Review date: 2026-09-05
+Review date: 2026-09-05. Reconciled after the parent run ended at 12:48:31 UTC.
 
 - Deterministic: PASS — the latest mandatory deterministic phase passed all required cases.
 - Live: PASS — the latest bounded Pi/Spark phase passed all required live cases on local macOS arm64.
-- Overall readiness: BLOCKED — the evidence is not an upstream-integrated, cross-platform, finalized product acceptance.
+- Approved local integration: PASS — implementation, mandatory acceptance and the recorded comparison audit completed with the explicitly authorized local Mentu build.
+- Published/installed cross-platform release: NOT VERIFIED — this is a separate claim, not a prerequisite for the authorized local experiment.
+
+The initial review in commit `29abf96c0` correctly recorded its then-running
+parent, but incorrectly treated upstream merging and intentionally excluded live
+platform/stress tests as blockers for the approved local scope. The user explicitly
+authorized compiling the PRs locally without waiting for their approval. This
+reconciliation changes no test, frozen result, runtime pin, or acceptance gate;
+it distinguishes the local result from release limitations and updates the now
+completed parent state. The original review remains in Git history.
 
 This review uses the approved scope in .mentu/plans/session-mentu-experience.md and the
 official reading-run-records workflow. It reads the phase manifests, raw command logs,
@@ -41,16 +50,16 @@ The report-claim validator also passed at
 
 ### Deterministic tests
 
-| Criterion | Result | Evidence |
-| --- | --- | --- |
-| Approved plan, content-bound admission, pinned Mentu/Pi identity, and Pi isolation | PASS | Cases runtime-lock-and-pi-isolation and approval-content-admission in the deterministic manifest; pi-isolation receipts under the same attempt |
-| Runner contracts: provider/credential isolation, budgets, unknown JSON, cycles, duplicate/concurrency recovery, runtime absence, and quarantine | PASS | Cases unit-validators, budget-enforcement, provider-and-credentials-isolation, unknown-json-and-cycles, duplicate-and-concurrency-recovery, and runtime-absent-and-quarantine |
-| Remote disconnect and live/unverifiable/exited status vocabulary in deterministic simulation | PASS | Case remote-disconnect-and-status-vocabulary; this is an offline simulation, not a live remote-host acceptance |
-| Right-panel and + menu Mentu surface, one shared session/run, and no duplicate engine | PASS | Cases focused-ui-tests and panel-tab-shared-state; .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/e2e-result.json and that attempt's screenshots/recovery/recovered-panel-and-tab.png |
-| Renderer reload, full app restart, session isolation, themes, keyboard, and narrow layout | PASS | Cases renderer-reload-evidence, session-reload-restart-isolation, and theme-keyboard-narrow-layout; screenshots are under .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/screenshots/ |
-| Controlled verification failure, evidence preservation, and explicit UI retry recovery | PASS | Case verification-failure-and-ui-retry; before/after run, state, and events records are under .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/recovery/ |
-| Typecheck, changed-code quality, build, Electron build, and Playwright CDP journey | PASS | Case typecheck-and-quality and desktop-build-and-electron-cdp; raw logs show 83/83 Node tests, 124/124 Vitest tests, zero new quality findings, and 2 Playwright tests passed |
-| Parent recipe closure and final acceptance bookkeeping | BLOCKED | .mentu/runs/run_20260904200537_7FFF4D25/run.json still has outcome running, with review-real-evidence running and final verification/comparison steps pending |
+| Criterion                                                                                                                                       | Result | Evidence                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Approved plan, content-bound admission, pinned Mentu/Pi identity, and Pi isolation                                                              | PASS   | Cases runtime-lock-and-pi-isolation and approval-content-admission in the deterministic manifest; pi-isolation receipts under the same attempt                                                                                                   |
+| Runner contracts: provider/credential isolation, budgets, unknown JSON, cycles, duplicate/concurrency recovery, runtime absence, and quarantine | PASS   | Cases unit-validators, budget-enforcement, provider-and-credentials-isolation, unknown-json-and-cycles, duplicate-and-concurrency-recovery, and runtime-absent-and-quarantine                                                                    |
+| Remote disconnect and live/unverifiable/exited status vocabulary in deterministic simulation                                                    | PASS   | Case remote-disconnect-and-status-vocabulary; this is an offline simulation, not a live remote-host acceptance                                                                                                                                   |
+| Right-panel and + menu Mentu surface, one shared session/run, and no duplicate engine                                                           | PASS   | Cases focused-ui-tests and panel-tab-shared-state; .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/e2e-result.json and that attempt's screenshots/recovery/recovered-panel-and-tab.png |
+| Renderer reload, full app restart, session isolation, themes, keyboard, and narrow layout                                                       | PASS   | Cases renderer-reload-evidence, session-reload-restart-isolation, and theme-keyboard-narrow-layout; screenshots are under .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/screenshots/ |
+| Controlled verification failure, evidence preservation, and explicit UI retry recovery                                                          | PASS   | Case verification-failure-and-ui-retry; before/after run, state, and events records are under .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/recovery/                                |
+| Typecheck, changed-code quality, build, Electron build, and Playwright CDP journey                                                              | PASS   | Case typecheck-and-quality and desktop-build-and-electron-cdp; raw logs show 83/83 Node tests, 124/124 Vitest tests, zero new quality findings, and 2 Playwright tests passed                                                                    |
+| Parent recipe closure and final acceptance bookkeeping                                                                                          | PASS   | .mentu/runs/run_20260904200537_7FFF4D25/run.json ended with outcome ok at 12:48:31 UTC; all ten latest step results have exit 0 and empty verification errors/warnings; no-changes bookkeeping warnings remain visible                           |
 
 The raw deterministic Node output is retained at
 .mentu/reports/session-mentu/deterministic/attempt-20260905123033656-eb7d0ad4-37f8-4398-8862-e772a8834a72/logs/command-29dd3fa6-e65a-417b-a7b0-701d265e31da.stdout.log.
@@ -61,16 +70,16 @@ The Electron journey output is at
 
 ### Live Pi/Spark results
 
-| Criterion | Result | Evidence |
-| --- | --- | --- |
-| Spark health/catalog and exact required model qwen3.6-35b-a3b-nvfp4-fast | PASS | Cases spark-health-and-exact-model and counted-chat-probe; catalog log command-240381bd-40fe-4619-abd9-3a96a7dc26b2.stdout.log |
-| Real Pi probe with the pinned Pi and Node versions | PASS | Case real-pi-probe; command-21093d67-06e0-471f-a1de-767baffdd9c8.stdout.log and pi-launcher evidence |
-| Counted loopback Spark transport and approved limits | PASS | counted-inference-snapshot.json and inference-attempts.jsonl: 4 attempts, 4 forwarded, 0 unknown usage, 0 retries, 0 active at finish, exact model/provider, 3,039 reported tokens, and no fallback |
-| UI-launched Mentu to real Pi read-only tool call | PASS | Case ui-launched-mentu-read-only-tool; run ID run_C7DF76F16FB8440E8759178A6F53CC51, call ID chatcmpl-tool-b6edec77e47d4f00, and .mentu/reports/session-mentu/live/attempt-20260905123150304-4f6b18f3-e95a-4658-9366-3c2d8319fa80/live-e2e/run_C7DF76F16FB8440E8759178A6F53CC51/run.json, state.json, and events.jsonl |
-| Deterministic artifact equality/hash and same run identity in panel/tab | PASS | Case deterministic-artifact-verification; both live fixture/artifact files have SHA-256 c4a20278a72caf1e40e44643c0d22a7e86eb1c8bd2ae927eca20d1fd70ca2576 |
-| Evidence survives reload and exposes warnings/quarantine honestly | PASS | Case panel-tab-run-identity; the three screenshots are under .mentu/reports/session-mentu/live/attempt-20260905123150304-4f6b18f3-e95a-4658-9366-3c2d8319fa80/screenshots/; nested run records show inspect-fixture warn_bookkeeping with “no changes”, materialize-artifact success, verification errors 0, and quarantine files 0 |
-| Local Spark load stress, max-context, long-running recovery, and quality comparison | BLOCKED | Explicitly skipped by the live manifest as load-stress, max-context, long-running-recovery, and quality-comparison; no claim is made for those behaviors |
-| Live WSL, SSH, paired, or remote execution | BLOCKED | No live evidence exists; only local macOS arm64 is verified |
+| Criterion                                                                                             | Result              | Evidence                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spark health/catalog and exact required model qwen3.6-35b-a3b-nvfp4-fast                              | PASS                | Cases spark-health-and-exact-model and counted-chat-probe; catalog log command-240381bd-40fe-4619-abd9-3a96a7dc26b2.stdout.log                                                                                                                                                                                                      |
+| Real Pi probe with the pinned Pi and Node versions                                                    | PASS                | Case real-pi-probe; command-21093d67-06e0-471f-a1de-767baffdd9c8.stdout.log and pi-launcher evidence                                                                                                                                                                                                                                |
+| Counted loopback Spark transport and approved limits                                                  | PASS                | counted-inference-snapshot.json and inference-attempts.jsonl: 4 attempts, 4 forwarded, 0 unknown usage, 0 retries, 0 active at finish, exact model/provider, 3,039 reported tokens, and no fallback                                                                                                                                 |
+| UI-launched Mentu to real Pi read-only tool call                                                      | PASS                | Case ui-launched-mentu-read-only-tool; run ID run_C7DF76F16FB8440E8759178A6F53CC51, call ID chatcmpl-tool-b6edec77e47d4f00, and .mentu/reports/session-mentu/live/attempt-20260905123150304-4f6b18f3-e95a-4658-9366-3c2d8319fa80/live-e2e/run_C7DF76F16FB8440E8759178A6F53CC51/run.json, state.json, and events.jsonl               |
+| Deterministic artifact equality/hash and same run identity in panel/tab                               | PASS                | Case deterministic-artifact-verification; both live fixture/artifact files have SHA-256 c4a20278a72caf1e40e44643c0d22a7e86eb1c8bd2ae927eca20d1fd70ca2576                                                                                                                                                                            |
+| Evidence survives reload and exposes warnings/quarantine honestly                                     | PASS                | Case panel-tab-run-identity; the three screenshots are under .mentu/reports/session-mentu/live/attempt-20260905123150304-4f6b18f3-e95a-4658-9366-3c2d8319fa80/screenshots/; nested run records show inspect-fixture warn_bookkeeping with “no changes”, materialize-artifact success, verification errors 0, and quarantine files 0 |
+| Local Spark load stress, max-context, long-running recovery, and quality comparison in the smoke test | SKIPPED_LOCAL_SPARK | Deliberately excluded by the approved smoke policy; the separate difficult comparison completed with both solvers failing, as documented below                                                                                                                                                                                      |
+| Live WSL, SSH, paired, or remote execution                                                            | NOT VERIFIED        | No live evidence exists; only local macOS arm64 is verified; unsupported execution routes fail closed rather than silently running locally                                                                                                                                                                                          |
 
 The live raw Electron output is at
 .mentu/reports/session-mentu/live/attempt-20260905123150304-4f6b18f3-e95a-4658-9366-3c2d8319fa80/logs/command-c484d0c7-1b96-414b-aac8-55ee4f7adf59.stdout.log.
@@ -131,8 +140,8 @@ outputs, screenshots, and nested Mentu records are the basis for the PASS result
 
 ## Upstream assessment and maintainer decisions
 
-The upstream assessment is clear for implementation but explicitly says downstream
-acceptance is pending:
+The earlier upstream assessment cleared local implementation; its downstream
+acceptance-pending wording is superseded by the fresh evidence in this review:
 
     .mentu/reports/session-mentu-upstream.json
     .mentu/reports/session-mentu-upstream.md
@@ -169,11 +178,13 @@ cancellation report records the current 90-test Swift/cancellation validation. T
 tests do not establish real Spark acceptance, and the upstream real-Pi CI/first-class
 adapter decision and independent multi-reviewer consensus remain open. Therefore:
 
-| Integration criterion | Result |
-| --- | --- |
-| Locally composed runtime, lock identity, upstream fixture tests, and app integration | PASS |
-| Upstream maintainer integration of all required revisions and real-Pi CI gate | BLOCKED |
-| Completed parent recipe, final compare/packaging decision, and independent consensus | BLOCKED |
+| Integration criterion                                                                | Result                                                                                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Locally composed runtime, lock identity, upstream fixture tests, and app integration | PASS                                                                                                                    |
+| Completed parent recipe and final recorded-comparison audit                          | PASS                                                                                                                    |
+| Upstream publication of all required revisions and real-Pi CI/core-adapter decision  | PENDING UPSTREAM; not required for the user-authorized local build                                                      |
+| Independent multi-reviewer consensus                                                 | BLOCKED; no valid review coordination provenance was established, no workers were launched, and no consensus is claimed |
+| Packaged/installed release                                                           | NOT VERIFIED; the 19 packaging/signing prerequisite tests do not establish a complete installed app                     |
 
 An open PR or locally composed revision is not treated as a working upstream
 capability.
@@ -182,15 +193,15 @@ capability.
 
 - PASS: local macOS arm64, the pinned Mentu 0.4.0 binary, Pi 0.84.1, and the
   counted loopback-to-Spark path described by the live policy.
-- BLOCKED: WSL, SSH, paired-host routes, and any remote execution host. The
+- NOT VERIFIED: WSL, SSH, paired-host routes, and any remote execution host. The
   deterministic remote-disconnect test proves status handling only; it does not
   prove execution on those hosts or contact-loss semantics end to end.
-- BLOCKED: a live folder-workspace run, mixed-version client/host wire compatibility,
+- NOT VERIFIED: a live folder-workspace run, mixed-version client/host wire compatibility,
   and packaged/installed release validation. The evidence includes deterministic
   fixtures and local worktree coverage, not those live deployments.
-- BLOCKED: arbitrary tool-file freezing and a universal OS sandbox. The plan
+- OUT OF SCOPE: arbitrary tool-file freezing and a universal OS sandbox. The plan
   explicitly leaves those limits in place.
-- BLOCKED: the known split UTF-8 output decoding issue and the remaining upstream
+- KNOWN LIMITATION: the pre-existing split UTF-8 output decoding issue and the remaining upstream
   release/CI gates.
 - No inference_budget subsystem was implemented or claimed; external Spark controls
   are test policy only. Reported per-invocation usage is evidence accounting, not a
@@ -217,6 +228,16 @@ capability.
 
 ## Explicit non-claims and final determination
 
+The difficult comparison used the same pinned local runtime and the earlier
+application revision `0e3bd7764480a1a65b3be9dee5619b85fc565883`. Its immutable
+results were audited against that exact source archive in the parent's final
+step; no inference was repeated. The audit receipt is
+.mentu/reports/spark-mentu-comparison/historical/attempt-1788612502676-01b08e56-795e-4aca-9585-37201d9ce9ea/verification.json.
+Both solvers failed with 20/44 tests and no repair: 57,607 reported tokens with
+Mentu and 71,942 with Pi alone. A valid experiment is not a successful solution
+or evidence that Mentu improves model quality. Timing and traceability are
+reconciled separately in [the comparison supplement](spark-mentu-comparison-metrics.md).
+
 Bots' persistent chat, reactive event adapters, and the formal Commitment Protocol
 are not newly implemented by this recipe. They are outside this acceptance claim.
 
@@ -224,9 +245,9 @@ The previous Spark probe and the image mockup are not readiness evidence. The
 readiness decision uses the fresh manifests, actual command output, screenshots,
 Mentu run/state/events records, and validator outputs listed above.
 
-Final determination: NOT READY — BLOCKED. The latest local deterministic and live
-acceptance cases pass, but the unresolved upstream integration/maintainer gates,
-the still-running parent recipe, intentionally untested platform/remote surfaces,
-and remaining release limitations prevent a ready label. A future readiness review
-must preserve this evidence, resolve those gates, and rerun the declared validators
-against the resulting integrated revision.
+Final determination: the approved local session-native Mentu implementation and
+its required acceptance are PASSED, and the parent recipe is complete. The
+comparison is complete with FAILED solver outcomes. No claim is made that a new
+app has been installed, all platforms are accepted, upstream PRs are merged, or
+an independent multi-reviewer review has completed. Those delivery/release gaps
+remain explicit; none is silently counted as a pass.

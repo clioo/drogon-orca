@@ -1,7 +1,34 @@
 # Mentu en sesión: estado de ejecución
 
-Estado: **en progreso; cuatro pasos completados de diez**.
+Estado al 2026-09-05 12:48:31 UTC: **recipe completada; diez pasos finalizados**.
 Autorización vigente en [el registro de aprobación](session-mentu-approval.md).
+
+El run `run_20260904200537_7FFF4D25` terminó con `outcome: ok`. Los últimos
+resultados de los diez pasos tienen salida 0 y verificaciones sin errores ni
+advertencias. Se conservan los intentos anteriores fallidos y los resultados
+`warn_bookkeeping: no changes`; no se reescribió el historial del runner.
+
+- Aceptación fresca: 83 tests Node, 124 Vitest y dos recorridos Electron;
+  recuperación explícita, persistencia e identidad compartida verificadas.
+- Recorrido real Drogon → Mentu → Pi → Spark: aprobado desde la UI y verificado;
+  cuatro solicitudes, 3.039 tokens reportados y cero fallback/reintentos.
+- Comparación difícil: finalizada con ambos resultados fallidos, 20/44 tests y
+  ninguna reparación; 129.549 tokens exclusivamente en Spark. La auditoría final
+  reutilizó el experimento congelado sin volver a inferir.
+- Runtime local actual: `b72a1203d46c1d930be1aead65388ddfbe9a8fc4`, Mentu 0.4.0,
+  Pi 0.84.1. Incorpora los PRs autorizados localmente sin esperar su merge.
+- Quedan separados: app empaquetada/instalada, aceptación de otras plataformas,
+  decisiones upstream y revisión independiente. Los triggers de Bots siguen
+  siendo propuesta, no scripts activos.
+
+Evidencia vigente: [revisión de cierre](session-mentu-readiness.md) y
+[métricas comparativas](spark-mentu-comparison-metrics.md). Este cierre prevalece
+sobre los estados históricos pendientes de los planes y checkpoints siguientes.
+
+## Historial de checkpoints anteriores al cierre
+
+El resto de este documento conserva el estado observado durante el desarrollo;
+sus palabras «pendiente» o «no ha consumido inferencia» no describen el estado actual.
 
 Run real: `run_20260904200537_7FFF4D25`.
 Los registros originales de run/state/events no se modificaron manualmente.

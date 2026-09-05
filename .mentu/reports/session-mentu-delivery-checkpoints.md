@@ -2,6 +2,12 @@
 
 2026-09-05. This records workflow corrections, not final acceptance or installation.
 
+Closure update: the parent finished at 12:48:31 UTC with outcome `ok`; all ten
+latest steps passed their verification. Current local acceptance and historical
+experiment results are reconciled in `session-mentu-readiness.md` and
+`spark-mentu-comparison-metrics.md`. The pending-state wording below is historical.
+No installed application or independent consensus review is claimed.
+
 - The parent run `run_20260904200537_7FFF4D25` was resumed through the pinned
   native runner, without editing its state. The harness implementation already
   existed. Its authoring step now verifies those real files, the runtime lock and
