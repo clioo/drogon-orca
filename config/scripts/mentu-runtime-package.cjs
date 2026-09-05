@@ -86,6 +86,10 @@ function resourceRelativePath(lock) {
   return `mentu-runtime/${lock.revision}/bin/${basename(lock.executable)}`
 }
 
+function mentuRuntimeSignIgnore(lock, isRelease) {
+  return isRelease ? [] : [`/Contents/Resources/${resourceRelativePath(lock)}$`]
+}
+
 function resourcePath(resourcesDir, lock) {
   return join(resourcesDir, ...resourceRelativePath(lock).split('/'))
 }
@@ -209,6 +213,7 @@ function provisionMentuRuntime({
 
 module.exports = {
   isApprovedRuntimeHost,
+  mentuRuntimeSignIgnore,
   normalizeArchitecture,
   preparePackagedMentuRuntime,
   provisionMentuRuntime,

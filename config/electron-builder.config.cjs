@@ -22,6 +22,7 @@ const { verifyStaticAppImagePackage } = require('./scripts/static-appimage-packa
 const {
   preparePackagedMentuRuntime,
   readMentuRuntimeLock,
+  mentuRuntimeSignIgnore,
   sourceRelativePath,
   targetPlatform,
   verifyMentuRuntimeSource,
@@ -496,6 +497,8 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
+    // Preserve the audited nested signature locally; release signing remains unchanged.
+    signIgnore: mentuRuntimeSignIgnore(mentuRuntimeLock, isMacRelease),
     // Why rank Alternate: Orca joins Finder's "Open With" list for Markdown without claiming
     // LSHandlerRank ownership, so whichever editor the user already prefers stays the default.
     // Why one entry per extension: app-builder-lib globs `*.${ext}`, which an array would break.
