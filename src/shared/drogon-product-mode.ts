@@ -1,4 +1,22 @@
-export type DrogonProductSurface = 'cloudAccountProfile' | 'sessions' | 'bots' | 'meetings'
+export type DrogonProductSurface =
+  | 'cloudAccountProfile'
+  | 'sessions'
+  | 'bots'
+  | 'meetings'
+  | 'onboardingChecklist'
+  | 'mobile'
+  | 'mobileEmulator'
+  | 'githubStar'
+  | 'featureWall'
+  | 'petStatus'
+  | 'voice'
+  | 'computerUse'
+  | 'plugins'
+  | 'stats'
+  | 'remoteServers'
+  | 'extendedTaskProviders'
+  | 'telemetry'
+  | 'softwareUpdates'
 
 export type DrogonProductMode = {
   readonly displayName: 'Drogon'
@@ -13,7 +31,21 @@ export const DROGON_PRODUCT_MODE = {
     cloudAccountProfile: false,
     sessions: true,
     bots: true,
-    meetings: true
+    meetings: true,
+    onboardingChecklist: false,
+    mobile: false,
+    mobileEmulator: false,
+    githubStar: false,
+    featureWall: false,
+    petStatus: false,
+    voice: false,
+    computerUse: false,
+    plugins: false,
+    stats: false,
+    remoteServers: false,
+    extendedTaskProviders: false,
+    telemetry: false,
+    softwareUpdates: false
   }
 } as const satisfies DrogonProductMode
 

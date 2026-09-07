@@ -47,6 +47,18 @@ vi.mock('../telemetry/cohort-classifier', () => ({
 const { browserWindowMock, checkOrcaStarredMock, ipcMainHandleMock, trackMock } = mocks
 const getIpcHandler = createIpcHandlerLookup(mocks.ipcMainHandleMock)
 
+import type * as DrogonProductModeModule from '../../shared/drogon-product-mode'
+vi.mock('../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream star-nag assertions exercise the prompts-enabled path, so
+  // the factory opens the githubStar surface; product-off cases flip it back.
+  const isVisible = vi.fn((surface: keyof typeof visibility) =>
+    surface === 'githubStar' ? true : visibility[surface]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('StarNagService', () => {
   let consoleInfoMock: ReturnType<typeof vi.spyOn>
 

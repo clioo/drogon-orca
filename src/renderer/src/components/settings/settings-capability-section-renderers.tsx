@@ -7,6 +7,7 @@ import { VoicePane } from './VoicePane'
 import { SettingsSection } from './SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isDrogonHiddenSettingsSection } from './settings-navigation-foundations'
 
 export function renderAgentsSettingsSection(context: SettingsRenderContext): React.JSX.Element {
   const { model, navigation, terminal, view } = context
@@ -87,6 +88,9 @@ export function renderLinearSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
+  if (isDrogonHiddenSettingsSection('linear')) {
+    return null
+  }
   return model.linearConnected ? (
     <SettingsSection
       id="linear"
@@ -106,33 +110,43 @@ export function renderDesktopCapabilitySettingsSections(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
-  return model.showDesktopOnlySettings ? (
+  const showComputerUse =
+    model.showDesktopOnlySettings && !isDrogonHiddenSettingsSection('computer-use')
+  const showVoice = model.showDesktopOnlySettings && !isDrogonHiddenSettingsSection('voice')
+  if (!showComputerUse && !showVoice) {
+    return null
+  }
+  return (
     <>
-      <SettingsSection
-        id="computer-use"
-        title={translate('auto.components.settings.Settings.c9841721cb', 'Computer Use')}
-        description={translate(
-          'auto.components.settings.Settings.7118953f14',
-          'Enable agents to control any app on your computer.'
-        )}
-        searchEntries={navigation.getSectionSearchEntries('computer-use')}
-      >
-        {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
-      </SettingsSection>
+      {showComputerUse ? (
+        <SettingsSection
+          id="computer-use"
+          title={translate('auto.components.settings.Settings.c9841721cb', 'Computer Use')}
+          description={translate(
+            'auto.components.settings.Settings.7118953f14',
+            'Enable agents to control any app on your computer.'
+          )}
+          searchEntries={navigation.getSectionSearchEntries('computer-use')}
+        >
+          {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
+        </SettingsSection>
+      ) : null}
 
-      <SettingsSection
-        id="voice"
-        title={translate('auto.components.settings.Settings.5063bb47a5', 'Voice')}
-        description={translate(
-          'auto.components.settings.Settings.eb1176a14e',
-          'Local speech-to-text dictation with on-device models.'
-        )}
-        searchEntries={navigation.getSectionSearchEntries('voice')}
-      >
-        {view.isSectionMounted('voice') ? (
-          <VoicePane settings={model.settings} updateSettings={model.updateSettings} />
-        ) : null}
-      </SettingsSection>
+      {showVoice ? (
+        <SettingsSection
+          id="voice"
+          title={translate('auto.components.settings.Settings.5063bb47a5', 'Voice')}
+          description={translate(
+            'auto.components.settings.Settings.eb1176a14e',
+            'Local speech-to-text dictation with on-device models.'
+          )}
+          searchEntries={navigation.getSectionSearchEntries('voice')}
+        >
+          {view.isSectionMounted('voice') ? (
+            <VoicePane settings={model.settings} updateSettings={model.updateSettings} />
+          ) : null}
+        </SettingsSection>
+      ) : null}
     </>
-  ) : null
+  )
 }

@@ -13,6 +13,15 @@ import {
   type TelemetryClientTestState
 } from './client-test-harness'
 
+import type * as DrogonProductModeModule from '../../shared/drogon-product-mode'
+vi.mock('../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  return {
+    ...original,
+    isDrogonProductSurfaceVisible: vi.fn(original.isDrogonProductSurfaceVisible)
+  }
+})
+
 describe('track()', () => {
   let state: TelemetryClientTestState
   let mock: MockPostHog

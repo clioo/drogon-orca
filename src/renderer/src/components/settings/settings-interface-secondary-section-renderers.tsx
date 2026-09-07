@@ -6,6 +6,7 @@ import { ShortcutsPane } from './ShortcutsPane'
 import { SettingsSection } from './SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isDrogonHiddenSettingsSection } from './settings-navigation-foundations'
 
 export function renderAppearanceSettingsSection(context: SettingsRenderContext): React.JSX.Element {
   const { model, interactions, navigation, view } = context
@@ -95,8 +96,13 @@ export function renderShortcutsSettingsSection(context: SettingsRenderContext): 
   )
 }
 
-export function renderStatsSettingsSection(context: SettingsRenderContext): React.JSX.Element {
+export function renderStatsSettingsSection(
+  context: SettingsRenderContext
+): React.JSX.Element | null {
   const { navigation, view } = context
+  if (isDrogonHiddenSettingsSection('stats')) {
+    return null
+  }
   return (
     <SettingsSection
       id="stats"

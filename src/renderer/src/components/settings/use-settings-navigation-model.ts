@@ -16,7 +16,10 @@ import { deriveNeededSectionIds } from './settings-load-performance'
 import { SCROLLBACK_PRESETS_ROWS } from './SettingsConstants'
 import type { SettingsStoreModel } from './use-settings-store-model'
 import type { SettingsInteractionController } from './use-settings-interaction-controller'
-import { hasReadyVoiceModel } from './settings-navigation-foundations'
+import {
+  hasReadyVoiceModel,
+  isDrogonHiddenSettingsSection
+} from './settings-navigation-foundations'
 
 export function useSettingsNavigationModel(
   model: SettingsStoreModel,
@@ -117,10 +120,12 @@ export function useSettingsNavigationModel(
   ])
   const navSections = useMemo(
     () =>
-      baseNavSections.map((section) => {
-        const installStatus = capabilityInstallStatusBySectionId.get(section.id)
-        return installStatus ? { ...section, installStatus } : section
-      }),
+      baseNavSections
+        .filter((section) => !isDrogonHiddenSettingsSection(section.id))
+        .map((section) => {
+          const installStatus = capabilityInstallStatusBySectionId.get(section.id)
+          return installStatus ? { ...section, installStatus } : section
+        }),
     [baseNavSections, capabilityInstallStatusBySectionId]
   )
   const navSectionById = useMemo(

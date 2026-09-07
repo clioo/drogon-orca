@@ -10,6 +10,7 @@ import { getVisibleUsageProvider, isUsageEmptyState } from './status-bar-provide
 import { getUsageProviderAccountsSectionId } from './usage-provider-settings-target'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT, useStatusBarMenuFocusHandoff } from './ProviderDetailsMenu'
 import { observeStatusBarContainer } from './status-bar-container-observer'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 
 export function useStatusBarController(floatingTerminalOpen: boolean) {
   const floatingTerminalShortcut = useShortcutLabel('floatingTerminal.toggle')
@@ -210,7 +211,12 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   }
   const handleUsageDetails = (): void => {
     setUsageMenuOpen(false)
-    openSettingsTarget({ pane: 'stats', repoId: null })
+    // Why: the Stats & Usage section is out of Drogon scope, so usage
+    // details land on provider accounts instead of a hidden section.
+    openSettingsTarget({
+      pane: isDrogonProductSurfaceVisible('stats') ? 'stats' : 'accounts',
+      repoId: null
+    })
     openSettingsPage()
   }
   const handleOpenProviderAccounts = (provider: ProviderRateLimits['provider']): void => {

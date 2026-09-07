@@ -47,6 +47,18 @@ vi.mock('../telemetry/cohort-classifier', () => ({
 const { browserWindowMock, checkOrcaStarredMock, trackMock } = mocks
 const getIpcHandler = createIpcHandlerLookup(mocks.ipcMainHandleMock)
 
+import type * as DrogonProductModeModule from '../../shared/drogon-product-mode'
+vi.mock('../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream star-nag assertions exercise the prompts-enabled path, so
+  // the factory opens the githubStar surface; product-off cases flip it back.
+  const isVisible = vi.fn((surface: keyof typeof visibility) =>
+    surface === 'githubStar' ? true : visibility[surface]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('StarNagService', () => {
   let consoleInfoMock: ReturnType<typeof vi.spyOn>
 
@@ -195,5 +207,34 @@ describe('StarNagService', () => {
 
     expect(window.webContents.send).not.toHaveBeenCalled()
     expect(trackMock).not.toHaveBeenCalled()
+  })
+
+  it('never broadcasts a prompt when the githubStar surface is off by product default', async () => {
+    const gate = await import('../../shared/drogon-product-mode')
+    const visibility = gate.DROGON_PRODUCT_MODE.surfaceVisibility
+    const mockedGate = vi.mocked(gate.isDrogonProductSurfaceVisible)
+    const previousImplementation = mockedGate.getMockImplementation()
+    mockedGate.mockImplementation((surface: keyof typeof visibility) =>
+      surface === 'githubStar' ? false : visibility[surface]
+    )
+    try {
+      const window = createWindow()
+      browserWindowMock.getAllWindows.mockReturnValue([window])
+      checkOrcaStarredMock.mockResolvedValue(false)
+      const { service, emitAgentStarted } = createHarness()
+
+      service.start()
+      emitAgentStarted(45)
+      await flushAsyncWork()
+
+      expect(checkOrcaStarredMock).toHaveBeenCalled()
+      expect(window.webContents.send).not.toHaveBeenCalledWith('star-nag:show', expect.anything())
+    } finally {
+      // Why: mocked instances are file-scoped singletons; restore the
+      // prompts-enabled default for the rest of the suite.
+      if (previousImplementation) {
+        mockedGate.mockImplementation(previousImplementation)
+      }
+    }
   })
 })

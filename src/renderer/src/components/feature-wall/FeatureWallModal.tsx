@@ -10,11 +10,15 @@ import {
 import { useAppStore } from '@/store'
 import { FeatureWallTourSurface } from './FeatureWallTourSurface'
 import { translate } from '@/i18n/i18n'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 
 export default function FeatureWallModal(): JSX.Element | null {
   const activeModal = useAppStore((s) => s.activeModal)
   const modalData = useAppStore((s) => s.modalData)
   const closeModal = useAppStore((s) => s.closeModal)
+  if (!isDrogonProductSurfaceVisible('featureWall')) {
+    return null
+  }
   const isOpen = activeModal === 'feature-wall'
   const source = getFeatureWallOpenSource(modalData)
 

@@ -1,5 +1,24 @@
 import type { PostHog } from 'posthog-node'
 import { vi } from 'vitest'
+import {
+  DROGON_PRODUCT_MODE,
+  isDrogonProductSurfaceVisible
+} from '../../shared/drogon-product-mode'
+
+// Why: the owning test file registers the drogon-product-mode mock (vi.mock
+// must live in the test file to win the import race); this helper only drives
+// the shared mocked instance. Upstream track() assertions exercise the
+// stored-consent path, so setup opens the telemetry surface by default and
+// Drogon-off cases set it hidden explicitly.
+export function setTelemetrySurfaceVisibleForTests(visible: boolean): void {
+  vi.mocked(isDrogonProductSurfaceVisible).mockImplementation((surface) =>
+    surface === 'telemetry'
+      ? visible
+      : DROGON_PRODUCT_MODE.surfaceVisibility[
+          surface as keyof typeof DROGON_PRODUCT_MODE.surfaceVisibility
+        ]
+  )
+}
 import type { CommonProps } from '../../shared/telemetry-events'
 import type { GlobalSettings } from '../../shared/global-settings-types'
 import type { Store } from '../persistence'
@@ -136,6 +155,7 @@ export function setupTelemetryClientTest(
   const envStash = stashAndClearConsentEnv()
   vi.spyOn(console, 'debug').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
+  setTelemetrySurfaceVisibleForTests(true)
   resetBurstCapsForSession()
 
   const mock = makeMockPostHog()

@@ -19,17 +19,22 @@
 import { useState } from 'react'
 import { useAppStore } from '../store'
 import { FirstLaunchBanner } from './FirstLaunchBanner'
+import { isDrogonProductSurfaceVisible } from '../../../shared/drogon-product-mode'
 
 export function TelemetryFirstLaunchSurface(): React.JSX.Element | null {
   const settings = useAppStore((s) => s.settings)
+  const fetchSettings = useAppStore((s) => s.fetchSettings)
+  const [dismissedThisSession, setDismissedThisSession] = useState(false)
+  // Why: telemetry ships off by product default in Drogon, so there is no
+  // consent decision to collect and the banner never shows.
+  if (!isDrogonProductSurfaceVisible('telemetry')) {
+    return null
+  }
   // Main's `telemetry:setOptIn` / `telemetry:acknowledgeBanner` handlers
   // intentionally do NOT broadcast `settings:changed`, so the notice
   // must call `fetchSettings()` itself after its IPC writes to keep the
   // renderer store (and PrivacyPane) from rendering stale telemetry
   // state. See PrivacyPane.tsx for the identical pattern.
-  const fetchSettings = useAppStore((s) => s.fetchSettings)
-  const [dismissedThisSession, setDismissedThisSession] = useState(false)
-
   if (!settings || dismissedThisSession) {
     return null
   }

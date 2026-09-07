@@ -6,6 +6,7 @@ import { TaskPageGitHubList } from './github/List'
 import { TaskPageGitLabTodoList } from './gitlab/TodoList'
 import { TaskPageGitLabItemList } from './gitlab/ItemList'
 import { TaskPageJiraContent } from './jira/Content'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 export function TaskPageContent({
   model
 }: {
@@ -13,7 +14,7 @@ export function TaskPageContent({
 }): React.JSX.Element | null {
   const {
     repoSelection,
-    taskSource,
+    taskSource: selectedTaskSource,
     githubMode,
     gitlabView,
     dialogInitialTab,
@@ -25,6 +26,11 @@ export function TaskPageContent({
     closeTaskDetailPage,
     handleUseWorkItem
   } = model
+  // Why: Drogon ships GitHub Issues only; stale persisted selections resolve
+  // to the GitHub surface here so every branch below keeps upstream shape.
+  const taskSource = isDrogonProductSurfaceVisible('extendedTaskProviders')
+    ? selectedTaskSource
+    : 'github'
   return taskSource === 'github' && dialogWorkItem ? (
     dialogWorkItem.type === 'pr' ? (
       <PullRequestPage

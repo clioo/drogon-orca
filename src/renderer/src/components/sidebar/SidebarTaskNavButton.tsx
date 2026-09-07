@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 import { useRepoMap } from '@/store/selectors'
 import { translate } from '@/i18n/i18n'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 import { isGitRepoKind } from '../../../../shared/repo-kind'
 import { getTaskPresetQuery } from '../../../../shared/task-preset-query'
 import {
@@ -81,24 +82,27 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
     [rawVisibleTaskProviders]
   )
   const preflightStatusCurrent = preflightStatusContextKey === expectedPreflightContextKey
-  const visibleTaskProviders = React.useMemo(
-    () =>
-      restoreAvailableDefaultTaskProvider(
-        preferredVisibleTaskProviders,
-        {
-          gitlabInstalled: preflightStatusCurrent && preflightStatus?.glab?.installed === true,
-          linearConnected: linearStatus.connected === true
-        },
-        defaultTaskSource
-      ),
-    [
-      defaultTaskSource,
-      linearStatus.connected,
+  const visibleTaskProviders = React.useMemo(() => {
+    const restored = restoreAvailableDefaultTaskProvider(
       preferredVisibleTaskProviders,
-      preflightStatusCurrent,
-      preflightStatus?.glab?.installed
-    ]
-  )
+      {
+        gitlabInstalled: preflightStatusCurrent && preflightStatus?.glab?.installed === true,
+        linearConnected: linearStatus.connected === true
+      },
+      defaultTaskSource
+    )
+    // Why: Drogon ships GitHub Issues only; shortcuts and the default source
+    // below resolve from this so hidden providers never surface beside Tasks.
+    return isDrogonProductSurfaceVisible('extendedTaskProviders')
+      ? restored
+      : restored.filter((provider) => provider === 'github')
+  }, [
+    defaultTaskSource,
+    linearStatus.connected,
+    preferredVisibleTaskProviders,
+    preflightStatusCurrent,
+    preflightStatus?.glab?.installed
+  ])
   const resolvedDefaultTaskSource = React.useMemo(
     () => resolveVisibleTaskProvider(defaultTaskSource, visibleTaskProviders),
     [defaultTaskSource, visibleTaskProviders]

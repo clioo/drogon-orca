@@ -13,6 +13,7 @@ import type { CommonProps, EventName, EventProps, OptInVia } from '../../shared/
 import type { Store } from '../persistence'
 import { consumeBurstToken, resetBurstCapsForSession } from './burst-cap'
 import { getCohortAtEmit } from './cohort-classifier'
+import { isDrogonProductSurfaceVisible } from '../../shared/drogon-product-mode'
 import { resolveConsent, type ConsentState } from './consent'
 import { commonPropsSchema, validate } from './validator'
 
@@ -70,6 +71,14 @@ export function initTelemetry(store: Store): void {
   shuttingDown = false
   // Reset per session: the "no app_opened until banner resolution" invariant is per-launch, not per-install.
   appOpenedTrackedThisSession = false
+
+  // Drogon product default first: no client is ever constructed here, so
+  // nothing can transmit regardless of build identity, stored opt-in state,
+  // or banner state. Logs unconditionally as startup proof.
+  if (!isDrogonProductSurfaceVisible('telemetry')) {
+    console.log('[telemetry] disabled by product default; skipping transport init')
+    return
+  }
 
   if (!TELEMETRY_ENABLED || !IS_OFFICIAL_BUILD) {
     return

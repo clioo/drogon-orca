@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { fetchNudge, shouldApplyNudge } from '../updater-nudge'
 import { isPackagedLocalPreview } from '../updater-local-preview-marker'
+import { isDrogonProductSurfaceVisible } from '../../shared/drogon-product-mode'
 import { NUDGE_ACTIVATION_COOLDOWN_MS, NUDGE_POLL_INTERVAL_MS } from './updater-state'
 import { UpdaterBuildSelection } from './updater-build-selection'
 
@@ -15,6 +16,9 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     // a stale campaign nudge must never fire a background check for a marked preview even if this
     // method is ever invoked from another path in the future.
     if (isPackagedLocalPreview()) {
+      return
+    }
+    if (!isDrogonProductSurfaceVisible('softwareUpdates')) {
       return
     }
     if (this.nudgeCheckInFlight) {

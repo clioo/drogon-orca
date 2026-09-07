@@ -10,6 +10,7 @@ import { SettingsSection } from './SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { SettingsRenderContext } from './settings-render-context'
 import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
+import { isDrogonHiddenSettingsSection } from './settings-navigation-foundations'
 
 export function renderOrcaAccountSettingsSection(
   context: SettingsRenderContext
@@ -30,8 +31,13 @@ export function renderOrcaAccountSettingsSection(
   ) : null
 }
 
-export function renderSetupGuideSettingsSection(context: SettingsRenderContext): React.JSX.Element {
+export function renderSetupGuideSettingsSection(
+  context: SettingsRenderContext
+): React.JSX.Element | null {
   const { navigation, view } = context
+  if (isDrogonHiddenSettingsSection('setup-guide')) {
+    return null
+  }
   return (
     <SettingsSection
       id="setup-guide"
@@ -101,6 +107,9 @@ export function renderMobileSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
+  if (isDrogonHiddenSettingsSection('mobile')) {
+    return null
+  }
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="mobile"

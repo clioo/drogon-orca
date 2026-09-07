@@ -30,6 +30,7 @@ import { ProviderLetterBadge, ProviderSegment } from './StatusBarProviderSegment
 import { useStatusBarController } from './use-status-bar-controller'
 import { StatusBarVisibilityMenu } from './StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/lib/desktop-window-chrome'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -246,9 +247,11 @@ export function StatusBarSurface({
         {!isPairedWebClientWindow() ? <CaffeinateStatusSegment iconOnly={iconOnly} /> : null}
         <RemoteServerUpdateStatusSegment iconOnly={iconOnly} />
         <SkillUpdateStatusSegment iconOnly={iconOnly} />
-        <UpdateStatusSegment compact={compact} iconOnly={iconOnly} />
+        {isDrogonProductSurfaceVisible('softwareUpdates') ? (
+          <UpdateStatusSegment compact={compact} iconOnly={iconOnly} />
+        ) : null}
         <React.Suspense fallback={null}>
-          {petEnabled ? <PetStatusSegment /> : null}
+          {petEnabled && isDrogonProductSurfaceVisible('petStatus') ? <PetStatusSegment /> : null}
           {showResourceUsage ? (
             <ResourceUsageStatusSegment compact={compact} iconOnly={iconOnly} />
           ) : null}

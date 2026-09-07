@@ -25,6 +25,7 @@ import {
   LINEAR_INTEGRATION_SECTION_ID
 } from './task-provider-integration-section-ids'
 import { getTasksPaneSearchKeywords } from './tasks-search'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 import { useIntegrationProviderStatusRefresh } from './use-integration-provider-status-refresh'
 import { useTaskSourceProviderReadiness } from './use-task-source-provider-readiness'
 import { translate } from '@/i18n/i18n'
@@ -93,6 +94,11 @@ const PROVIDER_META: Record<
 }
 
 export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.JSX.Element {
+  // Why: Drogon ships GitHub Issues only; every provider list below derives
+  // from this so hidden cards, banners, and auto-expand stay consistent.
+  const displayedProviders = isDrogonProductSurfaceVisible('extendedTaskProviders')
+    ? TASK_PROVIDERS
+    : TASK_PROVIDERS.filter((provider) => provider === 'github')
   const visibleProviders = normalizeVisibleTaskProviders(settings.visibleTaskProviders)
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
@@ -102,14 +108,14 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
   useIntegrationProviderStatusRefresh()
 
   // Warn only about started-then-stalled setup; untouched providers are the default.
-  const stalledVisible = getStalledVisibleTaskProviders(TASK_PROVIDERS, readinessByProvider)
+  const stalledVisible = getStalledVisibleTaskProviders(displayedProviders, readinessByProvider)
   // Sticky across rechecks so expanded Linear install terminals are not unmounted.
   // Claim during render (not an effect): a layout effect elsewhere can force a
   // sync re-render before passive effects flush and collapse the open card.
   // useState (not a ref write) keeps render pure for React Doctor.
   const [previousAutoExpanded, setPreviousAutoExpanded] = useState<TaskProvider | null>(null)
   const autoExpandedProvider = resolveStickyAutoExpandedTaskProvider({
-    providers: TASK_PROVIDERS,
+    providers: displayedProviders,
     readinessByProvider,
     previousAutoExpanded
   })
@@ -150,10 +156,17 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
             'auto.components.settings.TasksPane.setupTitle',
             'Task management setup'
           )}
-          description={translate(
-            'auto.components.settings.TasksPane.setupDescription',
-            'Finish connect + visibility for each provider in one place. Linear also needs the agent skill so coding agents can read and update tickets. At least one provider must stay visible.'
-          )}
+          description={
+            displayedProviders.length > 1
+              ? translate(
+                  'auto.components.settings.TasksPane.setupDescription',
+                  'Finish connect + visibility for each provider in one place. Linear also needs the agent skill so coding agents can read and update tickets. At least one provider must stay visible.'
+                )
+              : translate(
+                  'auto.components.settings.TasksPane.setupDescriptionGithubOnly',
+                  'Connect GitHub and choose what appears in Tasks.'
+                )
+          }
         />
 
         {stalledVisible.length > 0 ? (
@@ -189,7 +202,7 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
           keywords={getTasksPaneSearchKeywords()}
           className="space-y-3 py-2"
         >
-          {TASK_PROVIDERS.map((provider) => {
+          {displayedProviders.map((provider) => {
             const meta = PROVIDER_META[provider]
             const readiness = readinessByProvider[provider]
             const Icon = meta.Icon
@@ -259,10 +272,12 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
           >
             {translate('auto.components.settings.TasksPane.integrationsLink', 'Integrations')}
           </Button>
-          {translate(
-            'auto.components.settings.TasksPane.skillHint',
-            '. After Linear is connected, usage examples stay under Settings → Linear.'
-          )}
+          {displayedProviders.length > 1
+            ? translate(
+                'auto.components.settings.TasksPane.skillHint',
+                '. After Linear is connected, usage examples stay under Settings → Linear.'
+              )
+            : '.'}
         </p>
       </section>
     </div>

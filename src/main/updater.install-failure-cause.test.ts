@@ -175,6 +175,18 @@ warmUpdaterModule()
  * recovers the app state, so the payload has to survive on the status and the span has to exit
  * Failure — otherwise the only record of why the install never ran is destroyed (#11906).
  */
+import type * as DrogonProductModeModule from '../shared/drogon-product-mode'
+vi.mock('../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream updater assertions exercise the checks-enabled path, so the
+  // factory opens the softwareUpdates surface; product-off cases flip it back.
+  const isVisible = vi.fn((surface: keyof typeof visibility) =>
+    surface === 'softwareUpdates' ? true : visibility[surface]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('quitAndInstall failure carries the updater cause', () => {
   beforeEach(() => {
     vi.resetModules()
