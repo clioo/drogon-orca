@@ -1,4 +1,6 @@
-export const ROOT_HELP_TEXT_PRIMARY = [
+import { applyDrogonProductBrand } from '../shared/drogon-product-mode'
+
+const ROOT_HELP_TEXT_PRIMARY_UNBRANDED = [
   'orca',
   '',
   'Usage: orca <command> [options]',
@@ -181,3 +183,6 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  wait                      Wait for page idle or --timeout ms',
   '  check                     Check a checkbox by --element ref'
 ].join('\n')
+
+// Why: command names stay `orca`; only the product prose says Drogon.
+export const ROOT_HELP_TEXT_PRIMARY = applyDrogonProductBrand(ROOT_HELP_TEXT_PRIMARY_UNBRANDED)

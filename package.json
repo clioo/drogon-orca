@@ -5,6 +5,7 @@
   "homepage": "https://github.com/stablyai/orca",
   "author": "stablyai",
   "bin": {
+    "drogon": "./out/cli/index.js",
     "orca": "./out/cli/index.js",
     "orca-dev": "./config/scripts/orca-dev.mjs"
   },

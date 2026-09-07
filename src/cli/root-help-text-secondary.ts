@@ -1,4 +1,6 @@
-export const ROOT_HELP_TEXT_SECONDARY = [
+import { applyDrogonProductBrand } from '../shared/drogon-product-mode'
+
+const ROOT_HELP_TEXT_SECONDARY_UNBRANDED = [
   '  uncheck                   Uncheck a checkbox by --element ref',
   '  focus                     Focus an element by --element ref',
   '  clear                     Clear an input by --element ref',
@@ -180,3 +182,6 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  $ orca eval --expression "document.title"',
   '  $ orca tab list --json'
 ].join('\n')
+
+// Why: command names stay `orca`; only the product prose says Drogon.
+export const ROOT_HELP_TEXT_SECONDARY = applyDrogonProductBrand(ROOT_HELP_TEXT_SECONDARY_UNBRANDED)

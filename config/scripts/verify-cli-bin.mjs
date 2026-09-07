@@ -31,19 +31,39 @@ export function verifyPackageCliBin({
     throw new Error('package.json must declare bin.orca')
   }
 
-  const binPath = path.resolve(projectDir, binTarget)
-  const stats = statSync(binPath)
-  if (!stats.isFile()) {
-    throw new Error(`bin.orca target is not a file: ${binTarget}`)
-  }
-  if (stats.size === 0) {
-    throw new Error(`bin.orca target is empty: ${binTarget}`)
+  // Why: `drogon` is the product brand and `orca` stays as a compatibility
+  // alias, so both bins must resolve to a runnable entrypoint when declared.
+  const binTargets = { orca: binTarget }
+  if (typeof packageJson.bin?.drogon === 'string' && packageJson.bin.drogon.length > 0) {
+    binTargets.drogon = packageJson.bin.drogon
   }
 
-  const content = readFileSync(binPath, 'utf8')
-  if (!content.startsWith('#!/usr/bin/env node\n')) {
-    throw new Error(`bin.orca target must start with a Node shebang: ${binTarget}`)
+  const verifiedBinPaths = {}
+  for (const [binName, target] of Object.entries(binTargets)) {
+    const candidatePath = path.resolve(projectDir, target)
+    const stats = statSync(candidatePath)
+    if (!stats.isFile()) {
+      throw new Error(`bin.${binName} target is not a file: ${target}`)
+    }
+    if (stats.size === 0) {
+      throw new Error(`bin.${binName} target is empty: ${target}`)
+    }
+
+    const content = readFileSync(candidatePath, 'utf8')
+    if (!content.startsWith('#!/usr/bin/env node\n')) {
+      throw new Error(`bin.${binName} target must start with a Node shebang: ${target}`)
+    }
+
+    if (process.platform !== 'win32' && (stats.mode & 0o111) === 0) {
+      if (!fixExecutable) {
+        throw new Error(`bin.${binName} target is not executable: ${target}`)
+      }
+      chmodSync(candidatePath, stats.mode | 0o755)
+    }
+
+    verifiedBinPaths[binName] = candidatePath
   }
+  const binPath = verifiedBinPaths.orca
 
   const outPackageJsonPath = path.join(projectDir, 'out', 'package.json')
   if (fixPackageJson) {
@@ -70,18 +90,13 @@ export function verifyPackageCliBin({
     )
   }
 
-  if (process.platform !== 'win32' && (stats.mode & 0o111) === 0) {
-    if (!fixExecutable) {
-      throw new Error(`bin.orca target is not executable: ${binTarget}`)
-    }
-    chmodSync(binPath, stats.mode | 0o755)
-  }
-
   if (runHelp) {
-    execFileSync(process.execPath, [binPath, '--help'], {
-      cwd: projectDir,
-      stdio: 'ignore'
-    })
+    for (const candidatePath of Object.values(verifiedBinPaths)) {
+      execFileSync(process.execPath, [candidatePath, '--help'], {
+        cwd: projectDir,
+        stdio: 'ignore'
+      })
+    }
   }
 
   return { binPath, outPackageJsonPath, size: statSync(binPath).size }

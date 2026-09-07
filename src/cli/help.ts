@@ -1,6 +1,7 @@
 import type { CommandSpec } from './args'
 import { findCommandSpec, isCommandGroup, supportsBrowserPageFlag } from './args'
 import { unknownCommandData } from './command-suggestion'
+import { applyDrogonProductBrand } from '../shared/drogon-product-mode'
 import { ROOT_HELP_TEXT_PRIMARY } from './root-help-text-primary'
 import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
 
@@ -28,6 +29,8 @@ export function printHelp(specs: CommandSpec[], commandPath: string[] = []): voi
 }
 
 export function formatCommandHelp(spec: CommandSpec): string {
+  // Why: spec summaries/notes name the product (`Orca`); command names and
+  // usages stay `orca`, which the brand projection leaves intact.
   const lines = [`orca ${spec.path.join(' ')}`, '', `Usage: ${spec.usage}`, '', spec.summary]
   const displayedFlags =
     spec.argumentMode === 'passthrough'
@@ -57,7 +60,7 @@ export function formatCommandHelp(spec: CommandSpec): string {
     }
   }
 
-  return lines.join('\n')
+  return applyDrogonProductBrand(lines.join('\n'))
 }
 
 export function formatGroupHelp(specs: CommandSpec[], group: string): string {
@@ -67,7 +70,7 @@ export function formatGroupHelp(specs: CommandSpec[], group: string): string {
     lines.push(`  ${spec.path.slice(1).join(' ').padEnd(18)} ${spec.summary}`)
   }
   lines.push('', `Run \`orca ${group} <command> --help\` for command-specific usage.`)
-  return lines.join('\n')
+  return applyDrogonProductBrand(lines.join('\n'))
 }
 
 function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
