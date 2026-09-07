@@ -1,3 +1,13 @@
+# Drogon hackathon (lee esto primero)
+
+Drogon es este fork de Orca con marca propia más Mentu, Bots y Meetings. El
+alcance, las reglas de orquestación y cómo correr la app están en
+[`hackathon-mvp-scope.md`](./hackathon-mvp-scope.md).
+Trabaja solo en las rutas de tu Task, entrega por PR contra
+`clioo/drogon-product`, no crees documentos nuevos y no toques la referencia de
+solo lectura `/Users/carlos/Documents/Drogon-mentu-session`. Lo que sigue es la
+guía de desarrollo heredada de Orca y sigue vigente.
+
 # Design System
 
 All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role. When STYLEGUIDE.md is silent, follow the resolution order in its final section.
