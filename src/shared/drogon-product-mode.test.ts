@@ -19,6 +19,23 @@ describe('Drogon product mode', () => {
     expect(isDrogonProductSurfaceVisible('meetings')).toBe(true)
   })
 
+  it('hides every out-of-scope MVP surface in one place', () => {
+    expect(isDrogonProductSurfaceVisible('onboardingChecklist')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('mobile')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('mobileEmulator')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('githubStar')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('featureWall')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('petStatus')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('voice')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('computerUse')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('plugins')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('stats')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('remoteServers')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('extendedTaskProviders')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('telemetry')).toBe(false)
+    expect(isDrogonProductSurfaceVisible('softwareUpdates')).toBe(false)
+  })
+
   it('rebrands inherited presentation copy without changing compatibility identifiers', () => {
     expect(applyDrogonProductBrand("Open Orca. Orca's runtime is ready.")).toBe(
       "Open Drogon. Drogon's runtime is ready."

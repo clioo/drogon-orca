@@ -1,6 +1,31 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { GlobalSettings } from '../../shared/global-settings-types'
+import {
+  DROGON_PRODUCT_MODE,
+  isDrogonProductSurfaceVisible
+} from '../../shared/drogon-product-mode'
 import { resolveConsent, _resetMisconfigWarnCacheForTests } from './consent'
+
+import type * as DrogonProductModeModule from '../../shared/drogon-product-mode'
+vi.mock('../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  return {
+    ...original,
+    isDrogonProductSurfaceVisible: vi.fn(original.isDrogonProductSurfaceVisible)
+  }
+})
+
+function mockTelemetrySurfaceVisible(visible: boolean): void {
+  vi.mocked(isDrogonProductSurfaceVisible).mockImplementation((surface) =>
+    surface === 'telemetry' ? visible : originalVisibility(surface)
+  )
+}
+
+// Why: the mock wraps the real gate, so non-telemetry surfaces keep
+// production behavior while tests control only `telemetry`.
+function originalVisibility(surface: keyof typeof DROGON_PRODUCT_MODE.surfaceVisibility): boolean {
+  return DROGON_PRODUCT_MODE.surfaceVisibility[surface]
+}
 
 // A minimal GlobalSettings stub — the resolver only reads `settings.telemetry`,
 // so we cast through `unknown` rather than enumerating every unrelated field.
@@ -34,6 +59,9 @@ describe('resolveConsent', () => {
       delete process.env[k]
     }
     _resetMisconfigWarnCacheForTests()
+    // Why: upstream assertions cover the stored-preference path, so the
+    // product gate opens here; product-default behavior has its own cases.
+    mockTelemetrySurfaceVisible(true)
   })
 
   afterEach(() => {
@@ -264,5 +292,47 @@ describe('resolveConsent', () => {
         })
       )
     ).toEqual({ effective: 'disabled', reason: 'orca_disabled' })
+  })
+
+  // ── Drogon product default (telemetry surface hidden) ───────────────
+
+  it('resolves to disabled with product_default when the telemetry surface is hidden', () => {
+    mockTelemetrySurfaceVisible(false)
+    expect(
+      resolveConsent(
+        settingsWithTelemetry({
+          optedIn: true,
+          installId: 'x',
+          existedBeforeTelemetryRelease: false
+        })
+      )
+    ).toEqual({ effective: 'disabled', reason: 'product_default' })
+  })
+
+  it('resolves a pending-banner cohort to product_default instead of showing the banner', () => {
+    mockTelemetrySurfaceVisible(false)
+    expect(
+      resolveConsent(
+        settingsWithTelemetry({
+          optedIn: null,
+          installId: 'x',
+          existedBeforeTelemetryRelease: true
+        })
+      )
+    ).toEqual({ effective: 'disabled', reason: 'product_default' })
+  })
+
+  it('keeps env-var reasons ahead of the product default', () => {
+    mockTelemetrySurfaceVisible(false)
+    process.env.DO_NOT_TRACK = '1'
+    expect(
+      resolveConsent(
+        settingsWithTelemetry({
+          optedIn: true,
+          installId: 'x',
+          existedBeforeTelemetryRelease: false
+        })
+      )
+    ).toEqual({ effective: 'disabled', reason: 'do_not_track' })
   })
 })

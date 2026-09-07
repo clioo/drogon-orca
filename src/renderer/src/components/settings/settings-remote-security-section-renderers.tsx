@@ -5,9 +5,15 @@ import { SshPane } from './SshPane'
 import { SettingsSection } from './SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isDrogonHiddenSettingsSection } from './settings-navigation-foundations'
 
-export function renderServersSettingsSection(context: SettingsRenderContext): React.JSX.Element {
+export function renderServersSettingsSection(
+  context: SettingsRenderContext
+): React.JSX.Element | null {
   const { model, navigation, view } = context
+  if (isDrogonHiddenSettingsSection('servers')) {
+    return null
+  }
   return (
     <SettingsSection
       id="servers"

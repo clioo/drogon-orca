@@ -118,6 +118,18 @@ function renderSidebar(
   )
 }
 
+import type * as DrogonProductModeModule from '../../../../shared/drogon-product-mode'
+vi.mock('../../../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream pane assertions cover the full settings surface, so the
+  // factory opens the gated section; product-off cases flip it back per test.
+  const isVisible = vi.fn((current: keyof typeof visibility) =>
+    current === 'onboardingChecklist' ? true : visibility[current]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('SettingsSidebar', () => {
   beforeEach(() => {
     mocks.useSettingsSetupGuideProgress.mockReset()
@@ -190,5 +202,20 @@ describe('SettingsSidebar', () => {
 
     expect(markup).toContain('aria-current="page"')
     expect(markup).toContain('Onboarding checklist')
+  })
+
+  it('hides the onboarding checklist row when the product gate closes it', async () => {
+    const gate = await import('../../../../shared/drogon-product-mode')
+    const visibility = gate.DROGON_PRODUCT_MODE.surfaceVisibility
+    const mockedGate = vi.mocked(gate.isDrogonProductSurfaceVisible)
+    const previousImplementation = mockedGate.getMockImplementation()
+    mockedGate.mockImplementation((current: keyof typeof visibility) => visibility[current])
+    try {
+      expect(renderSidebar('setup-guide')).not.toContain('Onboarding checklist')
+    } finally {
+      if (previousImplementation) {
+        mockedGate.mockImplementation(previousImplementation)
+      }
+    }
   })
 })

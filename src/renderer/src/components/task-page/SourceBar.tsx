@@ -13,6 +13,7 @@ import {
   SelectContent,
   SelectItem
 } from '@/components/ui/select'
+import { isDrogonProductSurfaceVisible } from '../../../../shared/drogon-product-mode'
 export function TaskPageSourceBar({
   model
 }: {
@@ -29,8 +30,8 @@ export function TaskPageSourceBar({
     selectedLinearWorkspaceId,
     jiraSites,
     selectedJiraSiteId,
-    visibleSourceOptions,
-    taskSource,
+    visibleSourceOptions: allSourceOptions,
+    taskSource: selectedTaskSource,
     taskSourceAvailabilityNoticeByProvider,
     taskSourceContextSummary,
     taskSourceManuallyChangedRef,
@@ -48,6 +49,13 @@ export function TaskPageSourceBar({
     handleLinearTeamSelectionChange,
     handleLinearScopeOpen
   } = model
+  // Why: Drogon ships GitHub Issues only; stale persisted selections resolve
+  // to the GitHub surface here so every branch below keeps upstream shape.
+  const showExtendedTaskProviders = isDrogonProductSurfaceVisible('extendedTaskProviders')
+  const visibleSourceOptions = showExtendedTaskProviders
+    ? allSourceOptions
+    : allSourceOptions.filter((source) => source.id === 'github')
+  const taskSource = showExtendedTaskProviders ? selectedTaskSource : 'github'
   return (
     <div className="flex items-center justify-between gap-2">
       <div

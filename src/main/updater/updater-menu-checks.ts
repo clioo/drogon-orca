@@ -3,6 +3,7 @@ import { is } from '@electron-toolkit/utils'
 import type { UpdateCheckOptions } from '../../shared/update-status-types'
 import type { ReleaseChannel } from '../../shared/release-channel'
 import { isPackagedLocalPreview } from '../updater-local-preview-marker'
+import { isDrogonProductSurfaceVisible } from '../../shared/drogon-product-mode'
 import { createLocalPreviewUnsupportedStatus } from '../updater-local-preview-status'
 import { UpdaterScheduling } from './updater-scheduling'
 
@@ -18,6 +19,12 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     // never make regardless of which menu entry point triggered it.
     if (isPackagedLocalPreview()) {
       this.sendStatus(createLocalPreviewUnsupportedStatus())
+      return
+    }
+    // Why: Drogon manages updates manually — a menu check must not hit the
+    // Orca feed. Report not-available so the menu item resolves visibly.
+    if (!isDrogonProductSurfaceVisible('softwareUpdates')) {
+      this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }
     if (options?.localBuild) {

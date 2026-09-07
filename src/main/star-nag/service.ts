@@ -17,6 +17,7 @@ import { deferAfterStarNagWebHandoff } from './web-handoff'
 import { runStarNagDirectStarAttempt } from './direct-star-attempt'
 import { handleStarNagOnboardingCompleted } from './onboarding-completed'
 import { ensureStarNagBaseline, shouldShowStarNagThresholdPrompt } from './threshold-trigger'
+import { isDrogonProductSurfaceVisible } from '../../shared/drogon-product-mode'
 
 const STAR_NAG_COOLDOWN_DAYS = 3
 const STAR_NAG_COOLDOWN_MS = STAR_NAG_COOLDOWN_DAYS * 24 * 60 * 60 * 1000
@@ -174,6 +175,11 @@ export class StarNagService {
     mode: StarNagPromptMode,
     surface: StarNagSurface = 'card'
   ): boolean {
+    // Why: Drogon ships no star prompts; suppress at the single funnel so
+    // threshold, onboarding, force-show, and agent-moment paths all stay dark.
+    if (!isDrogonProductSurfaceVisible('githubStar')) {
+      return false
+    }
     const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())
     if (!win) {
       this.promptVisible = false

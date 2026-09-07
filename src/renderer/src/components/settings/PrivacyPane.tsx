@@ -11,7 +11,7 @@ import { PrivacyDiagnosticsSection } from './PrivacyDiagnosticsSection'
 import { translate } from '@/i18n/i18n'
 
 export type EnvBlockedReason = 'do_not_track' | 'orca_disabled' | 'ci'
-export type BlockedReason = { kind: 'env'; reason: EnvBlockedReason }
+export type BlockedReason = { kind: 'env'; reason: EnvBlockedReason } | { kind: 'product' }
 
 type PrivacyPaneProps = {
   settings: GlobalSettings
@@ -44,6 +44,9 @@ export function envVarNameForReason(reason: EnvBlockedReason): string {
 export function computeBlockedReason(consent: TelemetryConsentState | null): BlockedReason | null {
   if (isEnvBlocked(consent)) {
     return { kind: 'env', reason: consent.reason }
+  }
+  if (consent?.effective === 'disabled' && consent.reason === 'product_default') {
+    return { kind: 'product' }
   }
   return null
 }
@@ -131,6 +134,18 @@ export function PrivacyPane({ settings }: PrivacyPaneProps): React.JSX.Element {
 }
 
 function BlockedHelper({ blocked, id }: { blocked: BlockedReason; id: string }): React.JSX.Element {
+  if (blocked.kind === 'product') {
+    return (
+      <div id={id} className="pb-2 text-xs text-muted-foreground">
+        <p>
+          {translate(
+            'auto.components.settings.PrivacyPane.productDefault',
+            'Telemetry is turned off in Drogon. No usage data leaves this device.'
+          )}
+        </p>
+      </div>
+    )
+  }
   return (
     <div id={id} className="pb-2 text-xs text-muted-foreground">
       {blocked.reason === 'ci' ? (

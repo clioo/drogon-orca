@@ -28,10 +28,55 @@ vi.mock('./local-builds/local-build-feed-server', () => moduleFactories.localBui
 
 warmUpdaterModule()
 
+import type * as DrogonProductModeModule from '../shared/drogon-product-mode'
+vi.mock('../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream updater assertions exercise the checks-enabled path, so the
+  // factory opens the softwareUpdates surface; product-off cases flip it back.
+  const isVisible = vi.fn((surface: keyof typeof visibility) =>
+    surface === 'softwareUpdates' ? true : visibility[surface]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('updater', () => {
   beforeEach(() => {
     resetUpdaterMocks()
     vi.useFakeTimers()
+  })
+
+  it('skips feed, checks, and nudge polling when software updates are off by product default', async () => {
+    const gate = await import('../shared/drogon-product-mode')
+    const visibility = gate.DROGON_PRODUCT_MODE.surfaceVisibility
+    const mockedGate = vi.mocked(gate.isDrogonProductSurfaceVisible)
+    const previousImplementation = mockedGate.getMockImplementation()
+    mockedGate.mockImplementation((surface: keyof typeof visibility) =>
+      surface === 'softwareUpdates' ? false : visibility[surface]
+    )
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      const mainWindow = { webContents: { send: vi.fn() } }
+
+      const { setupAutoUpdater } = await loadUpdaterModule()
+
+      setupAutoUpdater(mainWindow as never)
+
+      expect(autoUpdaterMock.setFeedURL).not.toHaveBeenCalled()
+      expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled()
+      expect(powerMonitorOnMock).not.toHaveBeenCalled()
+      expect(fetchNudgeMock).not.toHaveBeenCalled()
+      expect(logSpy).toHaveBeenCalledWith(
+        '[updater] automatic updates disabled by product default; skipping setup'
+      )
+    } finally {
+      // Why: mocked instances survive vi.resetModules, so restore the
+      // checks-enabled default or every later test in this file stays dark.
+      if (previousImplementation) {
+        mockedGate.mockImplementation(previousImplementation)
+      }
+      logSpy.mockRestore()
+    }
   })
 
   it('does not load or configure electron-updater during dev setup', async () => {

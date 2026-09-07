@@ -18,6 +18,7 @@ import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { isPackagedLocalPreview } from '../updater-local-preview-marker'
+import { isDrogonProductSurfaceVisible } from '../../shared/drogon-product-mode'
 import { AUTO_UPDATE_CHECK_INTERVAL_MS } from './updater-state'
 import { UpdaterDownloadInstall } from './updater-download-install'
 import type { UpdateInstallMode } from './updater-state'
@@ -108,6 +109,13 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
   }
 
   setupAutoUpdater(mainWindow: BrowserWindow, opts?: UpdaterSetupOptions): void {
+    // Why first, before even the dev/preview returns: Drogon manages updates
+    // manually in every build flavor, and the log line is the startup proof.
+    // No feed URL is ever set, no check is scheduled, no nudge polling starts.
+    if (!isDrogonProductSurfaceVisible('softwareUpdates')) {
+      console.log('[updater] automatic updates disabled by product default; skipping setup')
+      return
+    }
     this.mainWindowRef = mainWindow
     this.onBeforeQuitCleanup = opts?.onBeforeQuit ?? null
     this.persistLastUpdateCheckAt = opts?.setLastUpdateCheckAt ?? null

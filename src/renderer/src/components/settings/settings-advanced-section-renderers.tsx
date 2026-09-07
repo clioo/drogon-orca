@@ -5,6 +5,7 @@ import { PluginsSettingsSection } from './PluginsSettingsSection'
 import { SettingsSection } from './SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isDrogonHiddenSettingsSection } from './settings-navigation-foundations'
 
 const DevToolsPane = import.meta.env.DEV
   ? lazy(() => import('./DevToolsPane').then((module) => ({ default: module.DevToolsPane })))
@@ -88,6 +89,9 @@ export function renderPluginsSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
   const { model, view } = context
+  if (isDrogonHiddenSettingsSection('plugins')) {
+    return null
+  }
   return model.showDesktopOnlySettings ? (
     <PluginsSettingsSection
       mounted={view.isSectionMounted('plugins')}

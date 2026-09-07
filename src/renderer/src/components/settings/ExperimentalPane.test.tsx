@@ -91,6 +91,18 @@ async function renderExperimentalPane(args: {
   return { root, container }
 }
 
+import type * as DrogonProductModeModule from '../../../../shared/drogon-product-mode'
+vi.mock('../../../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream pane assertions cover the full settings surface, so the
+  // factory opens the gated section; product-off cases flip it back per test.
+  const isVisible = vi.fn((surface: keyof typeof visibility) =>
+    surface === 'remoteServers' ? true : visibility[surface]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('ExperimentalPane', () => {
   it('does not render compact worktree cards after graduation from Experimental', () => {
     const markup = renderToStaticMarkup(

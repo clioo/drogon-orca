@@ -120,6 +120,18 @@ async function rerenderInteractivePane(): Promise<void> {
   })
 }
 
+import type * as DrogonProductModeModule from '../../../../shared/drogon-product-mode'
+vi.mock('../../../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream pane assertions cover the full settings surface, so the
+  // factory opens the gated section; product-off cases flip it back per test.
+  const isVisible = vi.fn((current: keyof typeof visibility) =>
+    current === 'extendedTaskProviders' ? true : visibility[current]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('TasksPane', () => {
   beforeEach(() => {
     mocks.linearSetupProps = []
@@ -391,5 +403,26 @@ describe('TasksPane', () => {
       retry?.click()
     })
     expect(mocks.refreshPreflightStatus).toHaveBeenCalledWith({ force: true })
+  })
+
+  it('shows only the GitHub provider card when extended providers are off by product default', async () => {
+    const gate = await import('../../../../shared/drogon-product-mode')
+    const visibility = gate.DROGON_PRODUCT_MODE.surfaceVisibility
+    const mockedGate = vi.mocked(gate.isDrogonProductSurfaceVisible)
+    const previousImplementation = mockedGate.getMockImplementation()
+    mockedGate.mockImplementation((current: keyof typeof visibility) => visibility[current])
+    try {
+      const markup = renderPane()
+
+      expect(markup).toContain('>GitHub</p>')
+      expect(markup).not.toContain('GitLab')
+      expect(markup).not.toContain('data-testid="linear-setup"')
+      expect(markup).not.toContain('data-testid="jira-setup"')
+      expect(markup).not.toContain(INCOMPLETE_BANNER)
+    } finally {
+      if (previousImplementation) {
+        mockedGate.mockImplementation(previousImplementation)
+      }
+    }
   })
 })

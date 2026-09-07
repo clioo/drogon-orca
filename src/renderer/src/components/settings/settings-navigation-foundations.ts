@@ -6,6 +6,29 @@ import { normalizeSourceControlAiSettings } from '../../../../shared/source-cont
 import { getDefaultVoiceSettings } from '../../../../shared/constants'
 import type { SettingsNavSection, SettingsNavTarget } from '@/lib/settings-navigation-types'
 import type { SettingsDeepLinkTargetWatch } from './settings-deep-link-target-watcher'
+import {
+  isDrogonProductSurfaceVisible,
+  type DrogonProductSurface
+} from '../../../../shared/drogon-product-mode'
+
+// Why: one map hides every out-of-scope settings section (sidebar, search,
+// mount gating, page body) without touching upstream's navigation builders.
+const DROGON_HIDDEN_SECTION_SURFACES: Readonly<Record<string, DrogonProductSurface>> = {
+  'setup-guide': 'onboardingChecklist',
+  mobile: 'mobile',
+  'mobile-emulator': 'mobileEmulator',
+  voice: 'voice',
+  'computer-use': 'computerUse',
+  linear: 'extendedTaskProviders',
+  plugins: 'plugins',
+  stats: 'stats',
+  servers: 'remoteServers'
+}
+
+export function isDrogonHiddenSettingsSection(sectionId: string): boolean {
+  const surface = DROGON_HIDDEN_SECTION_SURFACES[sectionId]
+  return surface !== undefined && !isDrogonProductSurfaceVisible(surface)
+}
 
 export const SETTINGS_NAV_GROUPS = [
   {

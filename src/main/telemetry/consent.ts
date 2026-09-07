@@ -8,6 +8,7 @@
 
 import type { GlobalSettings } from '../../shared/global-settings-types'
 import type { TelemetryConsentState } from '../../shared/telemetry-consent-types'
+import { isDrogonProductSurfaceVisible } from '../../shared/drogon-product-mode'
 
 // Discriminated union instead of a boolean: the Privacy pane (PR 3) needs the
 // `reason` to render the correct "disabled because X" helper text, and the
@@ -87,6 +88,11 @@ export function resolveConsent(settings: GlobalSettings): ConsentState {
   // string or a build ID, and none of those are human intent to opt in.
   if (CI_ENV_VARS.some((v) => process.env[v] !== undefined && process.env[v] !== '')) {
     return { effective: 'disabled', reason: 'ci' }
+  }
+  // Precedence 4: Drogon product default. Telemetry ships off here with no
+  // consent banner; the transport and banner both key off this resolution.
+  if (!isDrogonProductSurfaceVisible('telemetry')) {
+    return { effective: 'disabled', reason: 'product_default' }
   }
 
   const t = settings.telemetry

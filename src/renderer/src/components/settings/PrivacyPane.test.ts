@@ -163,6 +163,12 @@ describe('PrivacyPane — computeBlockedReason', () => {
     const result = computeBlockedReason({ effective: 'disabled', reason: 'ci' })
     expect(result).toEqual({ kind: 'env', reason: 'ci' })
   })
+
+  it('returns the product block when telemetry is off by product default', () => {
+    expect(computeBlockedReason({ effective: 'disabled', reason: 'product_default' })).toEqual({
+      kind: 'product'
+    })
+  })
 })
 
 describe('PrivacyPane — markup respects blocked state', () => {

@@ -1,9 +1,10 @@
-import type { PostHog } from 'posthog-node'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { PostHog } from 'posthog-node'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   _enableTransportForTests,
   _setPostHogClientForTests,
   _setShuttingDownForTests,
+  initTelemetry,
   persistBannerAcknowledgeWithoutEmitting,
   setOptIn,
   shouldOptOutSdkAtInit,
@@ -12,11 +13,25 @@ import {
 import {
   BASE_COMMON,
   cleanupTelemetryClientTest,
+  makeFakeSettings,
+  makeFakeStore,
   makeMockPostHog,
+  setTelemetrySurfaceVisibleForTests,
   setupTelemetryClientTest,
   type MockPostHog,
   type TelemetryClientTestState
 } from './client-test-harness'
+
+vi.mock('posthog-node', () => ({ PostHog: vi.fn() }))
+
+import type * as DrogonProductModeModule from '../../shared/drogon-product-mode'
+vi.mock('../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  return {
+    ...original,
+    isDrogonProductSurfaceVisible: vi.fn(original.isDrogonProductSurfaceVisible)
+  }
+})
 
 describe('setOptIn()', () => {
   let state: TelemetryClientTestState
@@ -129,7 +144,13 @@ describe('persistBannerAcknowledgeWithoutEmitting()', () => {
 // posthog.capture(telemetry_opted_out) on the Turn-off path would be dropped.
 describe('shouldOptOutSdkAtInit()', () => {
   it('opts out the SDK for every disabled-reason', () => {
-    for (const reason of ['user_opt_out', 'ci', 'do_not_track', 'orca_disabled'] as const) {
+    for (const reason of [
+      'user_opt_out',
+      'ci',
+      'do_not_track',
+      'orca_disabled',
+      'product_default'
+    ] as const) {
       expect(shouldOptOutSdkAtInit({ effective: 'disabled', reason })).toBe(true)
     }
   })
@@ -140,6 +161,35 @@ describe('shouldOptOutSdkAtInit()', () => {
 
   it('does NOT opt out the SDK for enabled', () => {
     expect(shouldOptOutSdkAtInit({ effective: 'enabled' })).toBe(false)
+  })
+})
+
+describe('initTelemetry() Drogon product default', () => {
+  afterEach(() => {
+    setTelemetrySurfaceVisibleForTests(true)
+  })
+
+  it('constructs no PostHog client when the telemetry surface is hidden', () => {
+    setTelemetrySurfaceVisibleForTests(false)
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      const store = makeFakeStore(
+        makeFakeSettings({
+          optedIn: true,
+          installId: BASE_COMMON.install_id,
+          existedBeforeTelemetryRelease: false
+        })
+      )
+
+      initTelemetry(store)
+
+      expect(PostHog).not.toHaveBeenCalled()
+      expect(logSpy).toHaveBeenCalledWith(
+        '[telemetry] disabled by product default; skipping transport init'
+      )
+    } finally {
+      logSpy.mockRestore()
+    }
   })
 })
 

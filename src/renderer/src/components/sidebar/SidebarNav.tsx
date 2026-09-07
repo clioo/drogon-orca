@@ -195,7 +195,7 @@ const SidebarNav = React.memo(function SidebarNav() {
           ) : null}
         </div>
       ) : null}
-      <SetupGuideSidebarEntry />
+      {isDrogonProductSurfaceVisible('onboardingChecklist') ? <SetupGuideSidebarEntry /> : null}
       <SidebarTaskNavButton />
       {showArtifactsButton ? (
         <ContextMenu>
@@ -289,7 +289,7 @@ const SidebarNav = React.memo(function SidebarNav() {
           <AgentDashboardSidebarEntry />
         </React.Suspense>
       ) : null}
-      {showMobileButton ? (
+      {showMobileButton && isDrogonProductSurfaceVisible('mobile') ? (
         <ContextMenu>
           <ContextMenuTrigger asChild>
             <div

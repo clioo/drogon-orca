@@ -200,6 +200,18 @@ async function clickButton(button: HTMLButtonElement): Promise<void> {
   })
 }
 
+import type * as DrogonProductModeModule from '../../../../shared/drogon-product-mode'
+vi.mock('../../../../shared/drogon-product-mode', async (importOriginal) => {
+  const original = await importOriginal<typeof DrogonProductModeModule>()
+  const visibility = original.DROGON_PRODUCT_MODE.surfaceVisibility
+  // Why: upstream nav assertions cover the full sidebar, so the factory opens
+  // the gated nav surfaces; product-off cases flip them back per test.
+  const isVisible = vi.fn((surface: keyof typeof visibility) =>
+    surface === 'mobile' || surface === 'onboardingChecklist' ? true : visibility[surface]
+  )
+  return { ...original, isDrogonProductSurfaceVisible: isVisible }
+})
+
 describe('SidebarNav', () => {
   afterEach(async () => {
     await act(async () => {
@@ -504,5 +516,35 @@ describe('SidebarNav', () => {
     expect(getSetupGuideSidebarEntryReady(false, true)).toBe(false)
     expect(getSetupGuideSidebarEntryReady(true, false)).toBe(false)
     expect(getSetupGuideSidebarEntryReady(true, true)).toBe(true)
+  })
+
+  it('hides the onboarding checklist and Drogon Mobile rows when the product gate closes them', async () => {
+    const gate = await import('../../../../shared/drogon-product-mode')
+    const visibility = gate.DROGON_PRODUCT_MODE.surfaceVisibility
+    const mockedGate = vi.mocked(gate.isDrogonProductSurfaceVisible)
+    const previousImplementation = mockedGate.getMockImplementation()
+    // Why: dismissed=false proves the gate (not the user-hide flag) removes
+    // the row — with the gate open this state renders the entry.
+    mocks.state.setupGuideSidebarDismissed = false
+    mockedGate.mockImplementation((surface: keyof typeof visibility) => visibility[surface])
+    try {
+      const container = await renderSidebarNav()
+
+      expect(queryButtonByText(container, 'Drogon Mobile')).toBeNull()
+      expect(
+        container.querySelector('[data-contextual-tour-target="setup-guide-entry"]')
+      ).toBeNull()
+      expect(getButtonByText(container, 'Tasks')).not.toBeNull()
+      expect(getButtonByText(container, 'Sessions')).not.toBeNull()
+      // Tasks quick shortcuts: GitHub stays, extended providers go.
+      expect(container.querySelector('button[aria-label="Open GitHub tasks"]')).not.toBeNull()
+      expect(container.querySelector('button[aria-label="Open Jira tasks"]')).toBeNull()
+      expect(container.querySelector('button[aria-label="Open Linear tasks"]')).toBeNull()
+      expect(container.querySelector('button[aria-label="Open GitLab tasks"]')).toBeNull()
+    } finally {
+      if (previousImplementation) {
+        mockedGate.mockImplementation(previousImplementation)
+      }
+    }
   })
 })

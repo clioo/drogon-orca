@@ -6,6 +6,7 @@ import { TerminalPane } from './TerminalPane'
 import { SettingsSection } from './SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isDrogonHiddenSettingsSection } from './settings-navigation-foundations'
 
 export function renderTerminalSettingsSection(context: SettingsRenderContext): React.JSX.Element {
   const { model, navigation, terminal, view } = context
@@ -79,7 +80,11 @@ export function renderBrowserSettingsSection(
         <BrowserPane
           settings={model.settings}
           updateSettings={model.updateSettings}
-          onOpenComputerUse={actions.openComputerUseFromBrowser}
+          onOpenComputerUse={
+            isDrogonHiddenSettingsSection('computer-use')
+              ? undefined
+              : actions.openComputerUseFromBrowser
+          }
         />
       ) : null}
     </SettingsSection>
@@ -90,6 +95,9 @@ export function renderMobileEmulatorSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
+  if (isDrogonHiddenSettingsSection('mobile-emulator')) {
+    return null
+  }
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="mobile-emulator"

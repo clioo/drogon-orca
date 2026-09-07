@@ -17,7 +17,10 @@ import { translate } from '@/i18n/i18n'
 import { hasGitHubBackedProject, type PreflightIssue } from './landing-preflight-issues'
 import { useLandingPreflightRuntime } from './landing-preflight-runtime'
 import { useLandingOrcaStarState, type LandingStarState } from './landing-github-star-state'
-import { DROGON_PRODUCT_MODE } from '../../../shared/drogon-product-mode'
+import {
+  DROGON_PRODUCT_MODE,
+  isDrogonProductSurfaceVisible
+} from '../../../shared/drogon-product-mode'
 
 type ShortcutItem = {
   id: string
@@ -305,11 +308,11 @@ export default function Landing(): React.JSX.Element {
         </div>
       </div>
 
-      {showGitHubSupportFooter && (
+      {showGitHubSupportFooter && isDrogonProductSurfaceVisible('githubStar') ? (
         <div className="absolute bottom-6 left-0 right-0 flex justify-center">
           <GitHubStarButton hasRepos={repos.length > 0} state={starState} setState={setStarState} />
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
