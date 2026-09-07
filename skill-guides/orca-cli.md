@@ -1,39 +1,43 @@
 ---
 name: orca-cli
 description: >-
-  Use the public `orca` CLI to operate Orca-managed worktrees, folder contexts,
+  Use the public `orca` CLI to operate Drogon-managed worktrees, folder contexts,
   terminals, repos, automations, artifacts, skill sharing, worktree comments, and the browser
-  embedded inside the Orca app. Use when the user says "$orca-cli", "use orca cli",
-  "Orca worktree", "child worktree", "cardStatus", "spawn codex/claude in a worktree",
-  "read/wait/send Orca terminal", "terminal send", "full handoff", "handover",
-  "give this to another agent", "another worktree", "Orca browser", "orca artifacts",
+  embedded inside the app. Use when the user says "$orca-cli", "use orca cli",
+  "Drogon worktree", "child worktree", "cardStatus", "spawn codex/claude in a worktree",
+  "read/wait/send Drogon terminal", "terminal send", "full handoff", "handover",
+  "give this to another agent", "another worktree", "Drogon browser", "orca artifacts",
   "share HTML/Markdown", "public artifact link", "share skills", or "control the browser inside
-  Orca". Prefer this over raw `git worktree`, ad hoc
-  PTYs, Playwright, or Computer Use when the task touches Orca-managed state.
+  Drogon". Prefer this over raw `git worktree`, ad hoc
+  PTYs, Playwright, or Computer Use when the task touches Drogon-managed state.
   Use Computer Use for external browser windows, webviews, or desktop UI only
   when the task requires OS/window-level control such as focus, menus, dialogs,
   coordinates, or screenshots. Use `orca-cli` for Orca's embedded pages and a
   page-automation tool such as Playwright or CDP for external pages.
 ---
 
-# Orca CLI
+# Drogon CLI
 
-Use `orca` when Orca's running editor/runtime is the source of truth. Inside Orca-managed terminals, `orca` always resolves to the Orca CLI on every platform. In any other shell on Linux, use `orca-ide` wherever this file says `orca` — outside Orca's terminals, bare `orca` on Linux is usually the GNOME Orca screen reader (`/usr/bin/orca`), and running it starts speech on the user's machine.
+`drogon` and `orca` are the same binary; `orca` stays as a compatibility alias and every
+`orca ...` example in this guide works verbatim as `drogon ...`.
 
-**Dev builds (`pnpm dev`):** after `pnpm build:cli`, the dev CLI is exposed as `orca-dev` (the global shim points at this checkout's wrapper + out/cli). Inside a dev Orca's terminals use `orca-dev emulator ...` (or `./config/scripts/orca-dev.mjs emulator ...` for worktree-local invocation that does not depend on the /usr/local/bin symlink). Plain `orca` targets any installed production Orca. The app's own agent preambles use `orca-dev` automatically in dev mode.
+Use `drogon` when Drogon's running editor/runtime is the source of truth. Inside Drogon-managed terminals, `drogon` always resolves to the Drogon CLI on every platform. In any other shell on Linux, use `orca-ide` wherever this file says `orca` — outside Drogon's terminals, bare `orca` on Linux is usually the GNOME Orca screen reader (`/usr/bin/orca`), and running it starts speech on the user's machine.
 
-Use plain shell tools when Orca state does not matter.
+**Dev builds (`pnpm dev`):** after `pnpm build:cli`, the dev CLI is exposed as `orca-dev` and `drogon-dev` (both shims point at this checkout's wrapper + out/cli). Inside a dev Drogon's terminals use `drogon-dev emulator ...` (or `./config/scripts/orca-dev.mjs emulator ...` for worktree-local invocation that does not depend on the /usr/local/bin symlink). Plain `drogon` targets any installed production Drogon. The app's own agent preambles use the dev executable automatically in dev mode.
+
+Use plain shell tools when Drogon state does not matter.
 
 ## Start Here
 
 Choose the executable once for the current session:
 
-- If the `ORCA_CLI_COMMAND` environment variable is set, use its value. Orca exports this
+- If the `ORCA_CLI_COMMAND` environment variable is set, use its value. Drogon exports this
   for managed WSL sessions.
-- Otherwise, in a dev checkout whose session exposes `ORCA_DEV_REPO_ROOT`, use `orca-dev`.
-- Otherwise, on Linux outside an Orca-managed terminal, use `orca-ide`. Never use bare
+- Otherwise, in a dev checkout whose session exposes `ORCA_DEV_REPO_ROOT`, use `drogon-dev`
+  (`orca-dev` is the same binary).
+- Otherwise, on Linux outside a Drogon-managed terminal, use `orca-ide`. Never use bare
   `orca` there because it normally resolves to the GNOME screen reader.
-- Otherwise, use `orca`.
+- Otherwise, use `drogon`.
 
 In every command block, `ORCA` is a documentation placeholder. Replace it with the chosen
 executable before running the command; do not create a shell variable or run `ORCA`
@@ -48,7 +52,7 @@ ORCA terminal list --json
 Keep using that same executable for every later command so dev sessions do not reach a
 production CLI and Linux never falls through to the GNOME screen reader.
 
-If Orca is not running, start it:
+If Drogon is not running, start it:
 
 ```text
 ORCA open --json
@@ -77,7 +81,7 @@ Custom Codex model/effort handoff:
 
 **Extra first terminal:** when no repo default-terminal configuration supplies a primary terminal, bare `worktree create` (no `--agent`) opens a fallback shell before the later `terminal create --command ...` adds the agent. Configured default tabs are materialized instead and may run real commands. Prefer `--agent` whenever the built-in launcher is enough. When custom argv forces the two-step path, target the agent handle only; close a prior terminal only after `terminal list` or `terminal show` confirms it is an unused shell.
 
-The create result's `worktree.id` already contains both pieces Orca needs: `<repoId>::<worktreePath>`. Copy that whole value into the next command; do not shorten it to the repo id.
+The create result's `worktree.id` already contains both pieces Drogon needs: `<repoId>::<worktreePath>`. Copy that whole value into the next command; do not shorten it to the repo id.
 
 ```text
 ORCA worktree create --name <task-name> --no-parent --json
@@ -94,7 +98,7 @@ ORCA terminal send --terminal <handle> --text "<task brief>" --enter --json
 
 ## Worktrees
 
-An Orca worktree is Orca's tracked view of a repo checkout, its metadata, terminals, browser tabs, and UI state.
+An Drogon worktree is Drogon's tracked view of a repo checkout, its metadata, terminals, browser tabs, and UI state.
 
 Think of its id as a two-part address: `<repoId>::<worktreePath>`. For example, `repo-123::/Users/me/orca/fix-login` means “the `fix-login` checkout inside repo `repo-123`.” Always copy the complete `id` field from `orca worktree create --json` or `orca worktree list --json`; `repo-123` alone identifies only the repo.
 
@@ -125,17 +129,17 @@ Selectors:
 
 - `id:<repoId>::<worktreePath>`, `name:<displayName>`, `path:<absolutePath>`, `branch:<branchName>`, `issue:<number>`
 - The full id is the exact `<repo-id>::<path>` value returned by `orca worktree create --json` or `orca worktree list --json`; a bare repo id is not a worktree id.
-- `active` / `current` for the enclosing Orca-managed worktree from the shell cwd
+- `active` / `current` for the enclosing Drogon-managed worktree from the shell cwd
 - For `worktree create --parent-worktree` only, folder/worktree parent context keys are also valid: `folder:<folderId>`, `worktree:<repoId>::<worktreePath>`, `id:folder:<folderId>`, `id:worktree:<repoId>::<worktreePath>`
 
 Lineage rules:
 
-- When creating from inside an Orca-managed worktree or folder context, Orca infers the current parent context when it can.
+- When creating from inside a Drogon-managed worktree or folder context, Drogon infers the current parent context when it can.
 - Use `--parent-worktree active` when the child worktree relationship should be explicit.
 - Use `--parent-worktree folder:<folderId>` or `--parent-worktree worktree:<repoId>::<worktreePath>` when a folder or worktree parent context should be explicit.
 - Use `--no-parent` only when the new work is independent.
 - `--no-parent` only controls Orca lineage; it does not choose the Git base. For independent top-level work, omit `--base-branch` so Orca uses the repo default base, or explicitly pass the repo default base. Never base it on the current feature branch unless the user asks for stacked work or "branch from current".
-- If `--repo` is omitted, Orca infers the repo from the current Orca worktree when possible.
+- If `--repo` is omitted, Drogon infers the repo from the current Drogon worktree when possible.
 
 Agent/setup flags:
 
@@ -146,19 +150,19 @@ ORCA worktree create --name task --setup skip --json
 ORCA worktree create --name task --run-hooks --json
 ```
 
-- `--agent <id>` launches that agent **in the first terminal** (Orca docs: _"`--agent` launches the selected agent in the first terminal"_); `--prompt <text>` sends initial work to it. Known ids include `claude`, `codex`, `omp`, `pi`, `grok`, and other installed TUI agents.
+- `--agent <id>` launches that agent **in the first terminal** (Drogon docs: _"`--agent` launches the selected agent in the first terminal"_); `--prompt <text>` sends initial work to it. Known ids include `claude`, `codex`, `omp`, `pi`, `grok`, and other installed TUI agents.
 - **Prefer agent-first create for agent workers.** `orca worktree create --agent <id> --prompt "..."` puts the agent in the worktree's first terminal without adding a separate fallback shell for that worker. Repo setup or default-terminal settings may still add tabs or splits. Without configured default tabs, the bare-create fallback shell plus a later `terminal create --command <agent>` is an anti-pattern for ordinary agent worktrees — use `--agent` instead of “create worktree, then open agent.” Configured default tabs are intentional surfaces; never treat one as disposable without verifying that it is an unused shell.
 - After create, use exactly one agent handle: `startupTerminal.handle` from the create response when present, or the matching result from `orca terminal list --worktree id:<repoId>::<newWorktreePath> --json` (or `name:<displayName>`) when the response omits it. If a handle later returns `terminal_handle_stale`, re-list it; never dual-send to old and replacement handles.
 - `--setup run|skip|inherit` controls repo setup hooks. Default is `inherit`, which follows the repo's setup policy.
 - `--run-hooks` is a legacy alias for `--setup run`; it also reveals/activates the new worktree.
 - `--activate` and `--run-hooks` reveal the new worktree. `--agent` alone stays in the background.
-- Let Orca choose setup terminal placement from repo settings, including tab vs split behavior. Do not manually create extra setup terminals when `--agent` already owns the first tab.
+- Let Drogon choose setup terminal placement from repo settings, including tab vs split behavior. Do not manually create extra setup terminals when `--agent` already owns the first tab.
 - If an older installed CLI rejects `--agent`, `--prompt`, or `--setup`, create the worktree normally, then run `orca terminal create --worktree <selector> --command "<requested-agent>"` and `orca terminal send` if a prompt is needed. This can leave a fallback shell when no default tabs are configured; close it only after confirming it is unused.
 - `worktree create` creates a new checkout. For a fresh agent in the **current** checkout (no new worktree), use `orca terminal create --worktree active --command "codex" --json` — that path does not create a second worktree shell.
 
 ## Worktree Comments
 
-A worktree comment is the short status text shown in Orca's workspace list/card for quick progress visibility.
+A worktree comment is the short status text shown in Drogon's workspace list/card for quick progress visibility.
 
 Coding agents should update the active worktree comment at meaningful checkpoints:
 
@@ -166,7 +170,7 @@ Coding agents should update the active worktree comment at meaningful checkpoint
 ORCA worktree set --worktree active --comment "fix implemented; running integration tests" --json
 ```
 
-Update after meaningful state changes such as repro, fix, validation, handoff, or blocker. Keep comments short/current; failures are best-effort unless Orca state was requested.
+Update after meaningful state changes such as repro, fix, validation, handoff, or blocker. Keep comments short/current; failures are best-effort unless Drogon state was requested.
 
 Card status uses `--workspace-status <id>`; defaults are `todo`, `in-progress`, `in-review`, `completed`.
 
@@ -207,13 +211,13 @@ Terminal rules:
 - For structured coordination, invoke the `orchestration` skill; it uses `orca orchestration ...` commands for messages, handoffs, task DAGs, dispatches, inbox/reply flows, and coordinator loops. A receiving agent can run `orca orchestration check --unread --format` to render its unread mail in agent-readable form; this checks the caller's inbox and does not remotely deliver input to another terminal.
 - Use `terminal create --worktree active --command "<agent>"` for a fresh agent in the current worktree. Use `worktree create --agent <agent>` only for a separate checkout (agent in the first terminal — do not also `terminal create` the same agent).
 - Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Gemini, Codex, OMP, Pi, and Grok; always pass `--timeout-ms`.
-- Terminal handles are runtime-scoped. Use `startupTerminal.handle` as the sole agent handle when `worktree create --agent` returns it; if Orca restarts, omits the handle, or returns `terminal_handle_stale`, reacquire with `terminal list` and continue with the replacement only.
+- Terminal handles are runtime-scoped. Use `startupTerminal.handle` as the sole agent handle when `worktree create --agent` returns it; if Drogon restarts, omits the handle, or returns `terminal_handle_stale`, reacquire with `terminal list` and continue with the replacement only.
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction horizontal` splits left/right. `--direction vertical` splits top/bottom.
 
 ## Automations
 
-An automation is a scheduled Orca prompt run by a chosen provider against either a repo-created worktree or an existing workspace.
+An automation is a scheduled Drogon prompt run by a chosen provider against either a repo-created worktree or an existing workspace.
 
 ```text
 ORCA automations list --json
@@ -229,16 +233,16 @@ ORCA automations remove <automationId> --json
 
 Schedules accept `hourly`, `daily`, `weekdays`, `weekly`, 5-field cron, or RRULE. Use `--time <HH:MM>` with `daily`/`weekdays`/`weekly`, and `--day <0-6>` only with `weekly` where Sunday is `0`.
 
-Use `--repo <selector>` for a new worktree per run, or `--workspace <selector>` / `--workspace-mode existing` for an existing Orca worktree. `--repo` and `--workspace` are mutually exclusive. Use `--reuse-session` only for existing-workspace automations; if the previous terminal is gone, Orca falls back to a fresh session. Prefer `--disabled` while testing setup.
+Use `--repo <selector>` for a new worktree per run, or `--workspace <selector>` / `--workspace-mode existing` for an existing Drogon worktree. `--repo` and `--workspace` are mutually exclusive. Use `--reuse-session` only for existing-workspace automations; if the previous terminal is gone, Drogon falls back to a fresh session. Prefer `--disabled` while testing setup.
 
 ## Artifacts
 
-Artifacts publish HTML or Markdown files through the signed-in Orca account. The public
+Artifacts publish HTML or Markdown files through the signed-in Drogon account. The public
 share URL is viewable without signing in; creating, listing, updating, and deleting
-artifacts require the active Orca profile to be signed in.
+artifacts require the active Drogon profile to be signed in.
 
 **Publishing is off by default and only a human can turn it on.** `share` and `update` are
-gated by a device-wide capability that the user grants in the Orca desktop app under
+gated by a device-wide capability that the user grants in the Drogon desktop app under
 Settings → Artifacts ("Allow publishing public artifact links"). The gate applies to every
 caller on the device, agent or human. There is no CLI or RPC way to grant it — do not try.
 `list`, `unshare`, and `delete` are never gated, so old links stay auditable and revocable.
@@ -248,7 +252,7 @@ small round trip rather than an upload-sized payload.
 
 When a share is denied, the CLI fails with code `artifact_sharing_disabled` and prints the
 recovery steps. Do not retry — the answer will not change until a human acts. Tell the user
-to open Settings → Artifacts in the Orca desktop app on this device, turn on "Allow
+to open Settings → Artifacts in the Drogon desktop app on this device, turn on "Allow
 publishing public artifact links", and then re-run the command. If they do not want to grant
 it, deliver the file locally instead.
 
@@ -261,9 +265,9 @@ ORCA artifacts delete <id> --json
 ```
 
 - `share`, `update`, and `unshare` accept `.html`, `.htm`, `.md`, and `.markdown` files.
-- `share` saves the returned edit token in the active Orca profile and never includes it
+- `share` saves the returned edit token in the active Drogon profile and never includes it
   in CLI output. `update` and `unshare` look up that record by the resolved local file
-  path, so use the same path and Orca profile that originally shared the file.
+  path, so use the same path and Drogon profile that originally shared the file.
 - `list` returns one page of artifacts owned by the signed-in account. If JSON output has
   `nextCursor`, pass it back with `--cursor <cursor>`. `delete <id>` deletes an account-owned
   artifact by the id returned from `list`; it does not need the original local file or its
@@ -275,13 +279,13 @@ ORCA artifacts delete <id> --json
 - For local or staging development, `--api-url <url>` overrides the artifact service;
   `ORCA_ARTIFACTS_API_URL` provides the same override for the session.
 - `ORCA_CLOUD_AUTH_TOKEN` is a development-only authentication override. Prefer the active
-  Orca profile's normal PropelAuth session and never expose the token in logs or agent output.
+  Drogon profile's normal PropelAuth session and never expose the token in logs or agent output.
 
 ## Skill Sharing
 
 Agents can publish one or more installed skills behind one unlisted link through the
-signed-in Orca account. The user must first grant the separate, default-off permission in
-Settings → Share Skills ("Allow agents and the Orca CLI to publish skill links"). There is
+signed-in Drogon account. The user must first grant the separate, default-off permission in
+Settings → Share Skills ("Allow agents and the Drogon CLI to publish skill links"). There is
 no CLI or RPC way to grant it. Manual publishing from the reviewed desktop flow remains
 available without this agent permission.
 
@@ -302,19 +306,19 @@ ORCA skills share --skill <selector> [--skill <selector> ...] --bundle-name <nam
   requested skills and never widen the selection.
 - A denied command fails with `agent_skill_sharing_disabled`. Do not retry; ask the user to
   enable the switch in the desktop app if they want this action.
-- Orca stages one agent-published bundle at a time per host. If another publish is active,
+- Drogon stages one agent-published bundle at a time per host. If another publish is active,
   wait for it to finish before retrying `agent_skill_sharing_busy`.
-- Run the command in an Orca terminal on the machine that stores the skills. Forwarded WSL,
-  SSH, and paired-runtime invocations fail before discovery so Orca cannot read from the
+- Run the command in a Drogon terminal on the machine that stores the skills. Forwarded WSL,
+  SSH, and paired-runtime invocations fail before discovery so Drogon cannot read from the
   wrong filesystem.
 - The JSON result contains the unlisted URL and public share/package/version IDs. It never
   includes cloud authentication tokens.
 
 ## Built-In Browser
 
-The built-in browser is Orca's embedded browser tab surface, scoped to Orca worktrees; it is not Chrome/Safari or desktop app UI.
+The built-in browser is Drogon's embedded browser tab surface, scoped to Drogon worktrees; it is not Chrome/Safari or desktop app UI.
 
-These commands control only Orca's embedded browser tabs. For external Chrome/Safari/webviews or Orca app chrome/settings, use the Computer Use skill/tool only when the task requires OS/window-level control. Use `orca-cli` for Orca's embedded pages and a page-automation tool such as Playwright or CDP for external pages. If the user explicitly asks for Orca CLI desktop control, use `orca computer ...`; do not use browser commands for desktop UI.
+These commands control only Drogon's embedded browser tabs. For external Chrome/Safari/webviews or Orca app chrome/settings, use the Computer Use skill/tool only when the task requires OS/window-level control. Use `orca-cli` for Orca's embedded pages and a page-automation tool such as Playwright or CDP for external pages. If the user explicitly asks for Drogon CLI desktop control, use `orca computer ...`; do not use browser commands for desktop UI.
 
 Use a snapshot-interact-re-snapshot loop:
 
@@ -368,7 +372,7 @@ Browser rules:
 - Refs like `@e1` are assigned by `snapshot`, scoped to one tab, and invalidated by navigation or tab switch.
 - Browser commands default to the current worktree and its active tab. Use `--worktree all` only intentionally.
 - For concurrent browser work, run `orca tab list --json`, read `tabs[].browserPageId`, and pass `--page <browserPageId>` on later commands.
-- Use typed tab commands (`orca tab list/create/close/switch`), not `orca exec --command "tab ..."`, so Orca keeps UI state synchronized.
+- Use typed tab commands (`orca tab list/create/close/switch`), not `orca exec --command "tab ..."`, so Drogon keeps UI state synchronized.
 - Prefer `wait --text`, `--url`, `--selector`, or `--load` after async page changes instead of bare timeouts.
 - Less common workflows can use typed commands above or `orca exec --command "<agent-browser command>"` passthrough.
 - If `fill` or `type` fails on a custom input, try `orca focus --element @e1 --json` then `orca inserttext --text "text" --json`.
@@ -387,7 +391,7 @@ Confirm `orca status --json` unless already checked this turn, then choose the n
 
 ## Mobile Emulator (iOS Simulator via serve-sim)
 
-The mobile emulator surface is workspace-scoped like browser tabs (active per worktree for unqualified; explicit --worktree/--device/--emulator for targeting). Always prefer `orca emulator ...` over raw `npx serve-sim` or simctl when inside Orca (the bridge owns lifecycle, scoping, and registration with the live pane).
+The mobile emulator surface is workspace-scoped like browser tabs (active per worktree for unqualified; explicit --worktree/--device/--emulator for targeting). Always prefer `orca emulator ...` over raw `npx serve-sim` or simctl when inside Drogon (the bridge owns lifecycle, scoping, and registration with the live pane).
 
 See the dedicated `orca-emulator` skill for the full table (tap/type/gesture/button/rotate/camera/permissions/ax/list/attach/exec/kill + --json + gotchas like tap preferred, normalized 0-1, name->UDID early resolve in bridge, US ASCII type, camera one-time builds, stale state cleanup, no auto-focus on attach except --focus flag mirroring browser exactly, AX via HTTP endpoint from state).
 

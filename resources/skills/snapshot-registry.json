@@ -580,17 +580,17 @@
       },
       {
         "releaseRevision": 37,
-        "packageDigest": "d1b830256e3fda11408320631722e07bb4bbadf99d19c94f1e00f73b7bc8462d",
-        "gitTreeSha": "cdf89459f89dddf347ee2759ff884c369051f06a",
+        "packageDigest": "f2cc2b721d36187c50aa0cbfe46ccf560738d149050121bfd58cfa7fd0e166d7",
+        "gitTreeSha": "0215eaf31c038740be535d932716b0ad57759dac",
         "files": [
           {
             "path": "SKILL.md",
-            "size": 4150,
+            "size": 4307,
             "executable": false,
             "classification": "text",
-            "exactSha256": "6dcbd69045c74787be3385198750c67223709c5fa63a2ba3cfbbe0403e1219f5",
-            "textNormalizedSha256": "6dcbd69045c74787be3385198750c67223709c5fa63a2ba3cfbbe0403e1219f5",
-            "identitySha256": "6dcbd69045c74787be3385198750c67223709c5fa63a2ba3cfbbe0403e1219f5"
+            "exactSha256": "2533bd1b8c573f13ffd9530a5c1b89a3cf4b59e433d0c88518e98920de1404e9",
+            "textNormalizedSha256": "2533bd1b8c573f13ffd9530a5c1b89a3cf4b59e433d0c88518e98920de1404e9",
+            "identitySha256": "2533bd1b8c573f13ffd9530a5c1b89a3cf4b59e433d0c88518e98920de1404e9"
           }
         ]
       }
@@ -1046,17 +1046,17 @@
       },
       {
         "releaseRevision": 29,
-        "packageDigest": "689e31d84256aded123c801eaa87413474943a9a30d96bff9a19d0a321aefb54",
-        "gitTreeSha": "902cc33dd65730b32ac234dd0ae7166d75498b46",
+        "packageDigest": "5dbaccadd9b8e53e16d036208ba463cb0e2e3433e1365c7b1b9a643b9178d3d7",
+        "gitTreeSha": "47cb180d192f065b9e694d56e97b03edcbcc4cec",
         "files": [
           {
             "path": "SKILL.md",
-            "size": 4398,
+            "size": 4548,
             "executable": false,
             "classification": "text",
-            "exactSha256": "19ffdc1fe0d2c97dae845e8d636edb16781453ce2ec26f65a323c492ef90da18",
-            "textNormalizedSha256": "19ffdc1fe0d2c97dae845e8d636edb16781453ce2ec26f65a323c492ef90da18",
-            "identitySha256": "19ffdc1fe0d2c97dae845e8d636edb16781453ce2ec26f65a323c492ef90da18"
+            "exactSha256": "2854eb1b7c0b80fc65362b1d67639bcb477277d254716a976043bac0b0cc7cea",
+            "textNormalizedSha256": "2854eb1b7c0b80fc65362b1d67639bcb477277d254716a976043bac0b0cc7cea",
+            "identitySha256": "2854eb1b7c0b80fc65362b1d67639bcb477277d254716a976043bac0b0cc7cea"
           }
         ]
       }
