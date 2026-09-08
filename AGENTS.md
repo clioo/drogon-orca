@@ -15,6 +15,15 @@ All agents and subagents must preserve the developer's OS focus during UI valida
 - Do not call `page.bringToFront()`, CDP `Page.bringToFront`, `app.focus()`, `BrowserWindow.focus()`, or OS activation commands to make checks pass. When a test must reveal a window, use `showInactive()`, never `show()`; headful checks must still preserve OS focus.
 - `ORCA_E2E_FOREGROUND=1` is reserved for tests explicitly exercising native focus or OS-level input, with a comment explaining why. Never enable it as a generic retry or workaround for a failing test.
 
+### Clean Up Every Test-Owned Process
+
+Agents and subagents must clean up all processes they start for tests or ad hoc validation, on success, failure, timeout, and cancellation. A passing test or a closed Electron window does not prove its subprocesses have exited.
+
+- Reuse the fixtures in `tests/e2e/helpers/orca-app.ts` and the shutdown functions in `tests/e2e/helpers/electron-process-shutdown.ts`. Custom launchers must use `try/finally` or equivalent teardown and track process identities, descendants, and isolated profiles from launch, including detached daemons, browser helpers, dev servers, and fixture servers.
+- Close gracefully first, wait for exit with a bounded timeout, then terminate only confirmed test-owned survivors; force-kill only if necessary. Capture descendants before stopping their parent, recheck process identity before signaling, and verify that all owned processes have exited before deleting their profiles or reporting cleanup complete.
+- Never use broad `pkill`/`killall` commands by executable name. PPID 1, process age, or high RAM usage alone does not prove abandonment: persistent daemons and other agents' active runs may legitimately outlive their launcher. Preserve unrelated apps, sessions, and servers.
+- Verify and clean up on the execution host, including SSH runs, following `docs/reference/ssh-execution-boundary.md`. If ownership or exit cannot be verified, report the remaining processes and the uncertainty instead of killing them or claiming cleanup succeeded.
+
 ## Mentu Recipes
 
 Mentu recipe JSON under `.mentu/recipes/` is the source of truth for repeatable implementation workflows. Before creating or editing recipes, use the installed `writing-recipes` skill; validate every changed recipe with `mentu-recipes check` and `mentu-recipes doctor --strict`. Run records under `.mentu/runs/` are execution evidence, not the formal Mentu Commitment Protocol unless the protocol records actually exist. The root `drogon-dev-day` recipe requires explicit user approval before execution.
