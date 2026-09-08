@@ -6,6 +6,15 @@ All UI work — layout, color, typography, spacing, component selection, UX beha
 
 Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
 
+### Keep Agent Validation Out of the Foreground
+
+All agents and subagents must preserve the developer's OS focus during UI validation, including ad hoc scripts outside `tests/`. Read [`tests/AGENTS.md`](./tests/AGENTS.md) before launching or connecting to Electron for validation.
+
+- Use an isolated test instance with its own userData directory through `tests/e2e/helpers/orca-app.ts` or `orca-restart.ts`; default to the `electron-headless` project. Do not connect validation to the developer's working app instance.
+- Any launch outside those helpers must set `ORCA_BACKGROUND_LAUNCH=1` and use an isolated userData directory. Do not launch or relaunch the app with a bare `open -a` or equivalent foreground command.
+- Do not call `page.bringToFront()`, CDP `Page.bringToFront`, `app.focus()`, `BrowserWindow.focus()`, or OS activation commands to make checks pass. When a test must reveal a window, use `showInactive()`, never `show()`; headful checks must still preserve OS focus.
+- `ORCA_E2E_FOREGROUND=1` is reserved for tests explicitly exercising native focus or OS-level input, with a comment explaining why. Never enable it as a generic retry or workaround for a failing test.
+
 ## Mentu Recipes
 
 Mentu recipe JSON under `.mentu/recipes/` is the source of truth for repeatable implementation workflows. Before creating or editing recipes, use the installed `writing-recipes` skill; validate every changed recipe with `mentu-recipes check` and `mentu-recipes doctor --strict`. Run records under `.mentu/runs/` are execution evidence, not the formal Mentu Commitment Protocol unless the protocol records actually exist. The root `drogon-dev-day` recipe requires explicit user approval before execution.
