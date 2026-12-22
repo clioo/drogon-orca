@@ -233,15 +233,12 @@ export function resolveStructuredWorkerAuthority(
   return context?.readAuthority ? context.readAuthority(db, handle, compute) : compute()
 }
 
-/** Rehydrated rows omit provider; read the durable session record so restart archives cannot silently relabel Codex as Claude. */
+/** Read the durable session record: rehydrated rows omit the agent, and a chat can switch agents after launch. */
 export function structuredWorkerAgent(identity: StructuredWorkerIdentity): TuiAgent {
-  if (identity.agent) {
-    return identity.agent
-  }
   const running = structuredWorkerSession(identity)
   const provider = running.kind === 'unverifiable' ? undefined : running.record.provider
-  // An unreadable record or a provider this build doesn't know falls back to Claude.
-  return isTuiAgent(provider) ? provider : 'claude'
+  // An unreadable record or a provider this build doesn't know falls back to the launch agent, then Claude.
+  return isTuiAgent(provider) ? provider : (identity.agent ?? 'claude')
 }
 
 export type StructuredWorkerObservation = {

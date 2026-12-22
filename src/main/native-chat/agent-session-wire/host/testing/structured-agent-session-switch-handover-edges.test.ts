@@ -373,31 +373,32 @@ describe('send-bound in-chat switching edge invariants', () => {
     ])
   })
 
-  it('gate-off skips custody checks while gate-on queues picked sends when work is owed', async () => {
-    let owed = false
-    const hasOpenDispatch = vi.fn(() => owed)
-    const current = await createRig({ hostDeps: { hasOpenDispatch } })
+  it('gate-off sends past background work while gate-on queues picked sends behind it', async () => {
+    let childWork = [
+      childRecord({ id: 'bg-1', kind: 'command', state: 'done', settledAt: HOST_TEST_NOW + 60_000 })
+    ]
+    const current = await createRig({
+      hostDeps: {
+        statusSink: { publish: () => {}, forget: () => {}, readChildWork: () => childWork }
+      }
+    })
 
     const first = await current.workingSend()
     await current.settleAccepted(first, 'first')
-    hasOpenDispatch.mockClear()
 
     gate.released = false
     const gateOffSend = await current.send('Gate off pick', undefined, {
       targetSelection: { agent: 'codex' }
     }).result
     expect(gateOffSend).toMatchObject({ ok: true, value: { submission: {} } })
-    expect(hasOpenDispatch).not.toHaveBeenCalled()
     await eventually(() => expect(current.dispatch.mock.calls.length).toBeGreaterThanOrEqual(2))
     await current.settleAccepted(current.dispatch.mock.calls.at(-1)![0].clientMessageId, 'off')
 
     gate.released = true
-    owed = true
     const queuedPick = await current.send('Queued while owed', undefined, {
       targetSelection: { agent: 'codex' }
     }).result
     expect(queuedPick).toMatchObject({ ok: true, value: { queued: {} } })
-    expect(hasOpenDispatch).toHaveBeenCalledTimes(1)
 
     if (!queuedPick.ok || !('queued' in queuedPick.value)) {
       throw new Error('expected a queued pick')
@@ -406,12 +407,15 @@ describe('send-bound in-chat switching edge invariants', () => {
     const deliveries = current.dispatch.mock.calls.length
     expect(await current.sendNow(messageId)).toMatchObject({
       ok: false,
-      refusal: { code: 'agent_session_operation_invalid', details: { reason: 'workerTaskOpen' } }
+      refusal: {
+        code: 'agent_session_operation_invalid',
+        details: { reason: 'backgroundTasksRunning' }
+      }
     })
     expect(await current.handoff(messageId)).toBeUndefined()
     expect(await card(current, messageId)).toMatchObject({ state: 'waiting' })
 
-    // Send all also refuses a cross-agent batch while the worker task is open, leaving both cards intact.
+    // Send all also refuses a cross-agent batch while background work runs, leaving both cards intact.
     const secondPick = await current.send('Second queued while owed', undefined, {
       targetSelection: { agent: 'codex' }
     }).result
@@ -438,55 +442,63 @@ describe('send-bound in-chat switching edge invariants', () => {
       })
     ).toMatchObject({
       ok: false,
-      refusal: { code: 'agent_session_operation_invalid', details: { reason: 'workerTaskOpen' } }
+      refusal: {
+        code: 'agent_session_operation_invalid',
+        details: { reason: 'backgroundTasksRunning' }
+      }
     })
     expect(await current.handoff(messageId)).toBeUndefined()
     expect(await current.handoff(secondId)).toBeUndefined()
     expect(await card(current, messageId)).toMatchObject({ state: 'waiting' })
     expect(await card(current, secondId)).toMatchObject({ state: 'waiting' })
 
-    owed = false
+    childWork = []
     expect(await current.sendNow(messageId)).toMatchObject({ ok: true })
     await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(deliveries + 1))
     expect(current.store.getRecord(SESSION)?.provider).toBe('codex')
   })
 
-  it('refuses cross-agent sendNow during a running worker turn and queues/refuses while child work owes a wake-up', async () => {
-    let owed = true
+  it('hands a chat with an open worker task to the picked agent, at rest or by ending its turn', async () => {
+    const current = await createRig({
+      hostDeps: { hasOpenDispatch: () => true, openWorkerTaskNote: () => 'OPEN-TASK-NOTE' }
+    })
+    await current.settleAccepted(await current.workingSend(), 'first')
+
+    const atRest = await current.send('Take over on Codex', undefined, {
+      targetSelection: { agent: 'codex' }
+    }).result
+    expect(atRest).toMatchObject({ ok: true, value: { submission: {} } })
+    await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(2))
+    expect(current.store.getRecord(SESSION)?.provider).toBe('codex')
+    expect(dispatchedText(current.dispatch.mock.calls[1]!)).toContain('OPEN-TASK-NOTE')
+    await current.settleAccepted(current.dispatch.mock.calls[1]![0].clientMessageId, 'on-codex')
+
+    const fence = current.store.getConversation(SESSION)!.currentFence
+    const running = await current.workingSend({ fence })
+    const back = await current.send('Back on Claude', 'queue-if-active', {
+      fence,
+      targetSelection: { agent: 'claude' }
+    }).result
+    if (!back.ok || !('queued' in back.value)) {
+      throw new Error('expected the pick to queue behind the running turn')
+    }
+    expect(await current.sendNow(back.value.queued.messageId)).toMatchObject({ ok: true })
+    await current.settleAccepted(running, 'running')
+    await eventually(() => expect(current.store.getRecord(SESSION)?.provider).toBe('claude'))
+    await eventually(() =>
+      expect(dispatchedText(current.dispatch.mock.calls.at(-1)!)).toContain('Back on Claude')
+    )
+  })
+
+  it('queues and refuses a cross-agent send while settled child work owes a wake-up', async () => {
     let childWork: AgentChildWorkView[] = []
     const current = await createRig({
       hostDeps: {
-        hasOpenDispatch: () => owed,
         statusSink: { publish: () => {}, forget: () => {}, readChildWork: () => childWork }
       }
     })
-    const running = await current.workingSend()
-    const picked = await current.send('Switch while worker runs', 'queue-if-active', {
-      targetSelection: { agent: 'codex' }
-    }).result
-    if (!picked.ok || !('queued' in picked.value)) {
-      throw new Error('expected pick to queue while worker runs')
-    }
-    expect(await current.sendNow(picked.value.queued.messageId)).toMatchObject({
-      ok: false,
-      refusal: { code: 'agent_session_operation_invalid', details: { reason: 'workerTaskOpen' } }
-    })
-    expect(current.interruptTurn).not.toHaveBeenCalled()
+    await current.settleAccepted(await current.workingSend(), 'running')
 
-    await current.settleAccepted(running, 'running')
-    expect(
-      await current.host.queuedMessageDelete(QUEUED_RIG_CALLER, {
-        envelope: current.envelope(
-          { messageId: picked.value.queued.messageId },
-          'agentSession.queuedMessageDelete',
-          hostTestOperationId()
-        ),
-        messageId: picked.value.queued.messageId
-      })
-    ).toMatchObject({ ok: true, value: { deleted: true } })
-
-    // Worker task ended, but settled child work still owes the current agent a wake-up turn.
-    owed = false
     childWork = [
       childRecord({ id: 'bg-1', kind: 'command', state: 'done', settledAt: HOST_TEST_NOW + 60_000 })
     ]

@@ -106,13 +106,16 @@ export async function beginSubmissionHandover(
       needsHandoff = false
     }
     providerHandoffPending = needsHandoff
-    providerHandoffText = needsHandoff
+    const history = needsHandoff
       ? await buildStructuredAgentSessionProviderHandoffText(
           ctx.journal,
           clientMessageId,
           ctx.fence
         )
       : null
+    // Ahead of the history, which the new agent is told not to act on.
+    const openTask = history && ctx.openWorkerTaskNote?.()
+    providerHandoffText = openTask ? `${openTask}\n\n${history}` : history
   }
   let ownsChild = stillCurrent
   let closing: UnsentSendHold['cause'] | undefined

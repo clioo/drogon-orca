@@ -267,8 +267,8 @@ export type StructuredAgentSessionHostDeps = {
   startupLimits?: Partial<StructuredAgentSessionStartupLimits>
   /** Absent means no dispatch ownership. */
   hasOpenDispatch?: IdleRefresh.DispatchWorkCheck
-  /** Explicit switch admission also includes direct chat assignments, even at rest. */
-  hasOwedSwitchWork?: (record: AgentSessionRecord) => boolean
+  /** Tells an agent taking this chat over which worker tasks it still owes; null for none. */
+  openWorkerTaskNote?: (sessionId: string) => string | null
   /** Read-only custody for an agent's queued mail; absent: always owed. */
   queuedAgentMessageOwed?: (sessionId: string, from: AgentMessageSource) => QueuedMessageOwed
   /** A message the session took: one that opens its turn or joins its running one; must not throw. */
@@ -394,6 +394,8 @@ export type AgentSessionHandoverContext = StructuredAgentSessionCommandHandoverC
   turnContext?: StructuredAgentSessionTurnContext | undefined
   /** Clears record.providerHandoff once the new harness accepts a turn carrying its context. */
   clearProviderHandoff?: () => Promise<void>
+  /** See `StructuredAgentSessionHostDeps.openWorkerTaskNote`. */
+  openWorkerTaskNote?: () => string | null
   /** Told once, as a picked message is first handed over: its one admission notice. */
   onMessageAdmitted?: (message: AdmittedMessage) => void
   /** Snapshots the workspace before a new top-level turn starts so rewind can restore files. */

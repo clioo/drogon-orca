@@ -70,35 +70,25 @@ export function hostSupportsTargetAgent(
   )
 }
 
-export type ProviderSwitchOwedWorkBlock = 'workerTaskOpen' | 'backgroundTasksRunning'
-
-const hasOpenDispatch = (context: ProviderSwitchHostContext, sessionId: string) => {
-  const record = context.deps.store.getConversation(sessionId)
-  return record !== null && context.deps.hasOpenDispatch?.(record) === true
-}
-
-/** Persistent work on the outgoing agent that would park handover past turn end. */
-export async function sessionProviderSwitchOwedWorkBlock(
+/** Whether background work on the outgoing agent would park handover past turn end. An open worker
+ *  task never does: it belongs to the chat, so the next agent takes it over. */
+export async function backgroundWorkBlocksProviderSwitch(
   context: ProviderSwitchHostContext,
   sessionId: string,
-  session: StructuredAgentSessionHostSession | undefined,
-  options?: { skipChildWork?: boolean }
-): Promise<ProviderSwitchOwedWorkBlock | null> {
-  if (hasOpenDispatch(context, sessionId)) {
-    return 'workerTaskOpen'
-  }
-  if (options?.skipChildWork || !session) {
-    return null
+  session: StructuredAgentSessionHostSession | undefined
+): Promise<boolean> {
+  if (!session) {
+    return false
   }
   if (await childWorkOpenForProviderSwitch(context, sessionId, session)) {
-    return 'backgroundTasksRunning'
+    return true
   }
   if (wakeUpChildWork(context, sessionId, session)?.some((work) => work.settledAt !== undefined)) {
     const workHost = { store: context.deps.store, sessions: context.sessions }
     const current = await readHostStructuredAgentSessionWork(workHost, sessionId, {
       kind: 'child-work'
     })
-    if (
+    return (
       (await childWorkOpenForProviderSwitch(context, sessionId, session)) ||
       (await childWorkOwesWakeUpForProviderSwitch(
         context,
@@ -106,11 +96,9 @@ export async function sessionProviderSwitchOwedWorkBlock(
         session,
         current.newestTurnCompletedAt
       ))
-    ) {
-      return 'backgroundTasksRunning'
-    }
+    )
   }
-  return null
+  return false
 }
 
 export async function sessionOwesWorkForProviderSwitch(
@@ -141,7 +129,6 @@ export async function sessionOwesWorkForProviderSwitch(
   const childWorkBlocks = await childWorkOpenForProviderSwitch(context, sessionId, session)
   const reads = {
     childWorkOpen: () => childWorkBlocks,
-    hasOpenDispatch: () => hasOpenDispatch(context, sessionId),
     providerHoldsDispatch: () =>
       context.deps.adapter.holdsDispatch?.(sessionId) === true ||
       (session.child?.heldSends?.()?.size ?? 0) > 0
@@ -296,6 +283,7 @@ export function createHostProviderSwitchHooks(
   }
 ) {
   return {
+    openWorkerTaskNote: input.deps.openWorkerTaskNote,
     clearProviderHandoff: async (sessionId: string): Promise<void> => {
       if (!input.deps.store.getRecord(sessionId)?.providerHandoff) {
         return

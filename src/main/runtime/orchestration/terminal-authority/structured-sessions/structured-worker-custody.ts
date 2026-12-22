@@ -8,6 +8,8 @@ import { canonicalOrcaSessionId } from '../../addressing/session-lineage/canonic
 import type { RunningStructuredSession } from '../../addressing/session-lineage/structured-session-lineage'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { WorkerDispatchState } from '../../db/orchestration-records'
+import type { OrchestrationCliCommand } from '../../workers/launch/orchestration-cli-command'
+import { isWorkerStopRequested } from '../../workers/lifecycle/worker-exit-observation'
 import {
   deriveWorkerTerminalListState,
   type WorkerTerminalResourceRow
@@ -195,6 +197,36 @@ export function structuredChatHasActiveDispatch(
     )
   } catch {
     return false
+  }
+}
+
+/** Points an agent taking this chat over at the tasks it still owes: a long chat's excerpt can leave
+ *  out the brief of a later task. Only a hint, so a failed read never holds up the message. */
+export function structuredChatOpenTaskNote(
+  readDb: () => OrchestrationDb | null,
+  sessionId: string,
+  cli: OrchestrationCliCommand
+): string | null {
+  try {
+    const db = readDb()
+    const rootSessionId = isOrcaSessionId(sessionId) ? canonicalOrcaSessionId(sessionId) : sessionId
+    // A pending task's brief is still on its way; a stop the coordinator asked for ends the work.
+    const commands = (
+      db?.db
+        .prepare(
+          `SELECT id FROM dispatch_contexts
+            WHERE assignee_orca_session_id = ? AND status = 'dispatched' ORDER BY rowid`
+        )
+        .all(rootSessionId) ?? []
+    )
+      .map((row) => String(row.id))
+      .filter((id) => !isWorkerStopRequested(db?.getWorkerDispatch(id)?.state))
+      .map((id) => `\`${cli} orchestration brief --dispatch ${id}\``)
+    return commands.length > 0
+      ? `[Orca: this chat is a worker with an open task, which is now yours. Before you work on it or report it done, read its current instructions with ${commands.join(' and ')}. If those instructions also arrive as a message, they are the same task.]`
+      : null
+  } catch {
+    return null
   }
 }
 

@@ -3,7 +3,11 @@ import {
   createQueuedMessageTestRig,
   type QueuedMessageTestRig
 } from './structured-agent-session-queued-message-rig.test-fixture'
-import { HOST_TEST_SESSION as SESSION } from './structured-agent-session-host-test-data.test-fixture'
+import { childRecord } from '../../recovery/testing/structured-agent-session-restart-resume.test-fixture'
+import {
+  HOST_TEST_NOW,
+  HOST_TEST_SESSION as SESSION
+} from './structured-agent-session-host-test-data.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 
 vi.mock(
@@ -17,17 +21,24 @@ afterEach(async () => {
   rig = undefined
 })
 
+// Background work that finished after the last turn, so Claude still owes it a wake-up turn.
+const owesWakeUp = childRecord({
+  id: 'bg-1',
+  kind: 'command',
+  state: 'done',
+  settledAt: HOST_TEST_NOW + 60_000
+})
 const codexHome = { variable: 'CODEX_HOME', path: '/private-fixture/codex' } as const
 
 it('leaves a pick unclaimed while its chat owes work, then switches once the work is done', async () => {
-  let dispatchOpen = true
+  let childWork = [owesWakeUp]
   rig = await createQueuedMessageTestRig({
     agent: 'claude',
     restartable: true,
     hostDeps: {
       isProviderSwitchReleased: () => true,
       resolveSwitchAccountHome: async () => codexHome,
-      hasOpenDispatch: () => dispatchOpen
+      statusSink: { publish: () => {}, forget: () => {}, readChildWork: () => childWork }
     }
   })
   const current = rig
@@ -44,7 +55,7 @@ it('leaves a pick unclaimed while its chat owes work, then switches once the wor
   expect(current.store.getRecord(SESSION)?.provider).toBe('claude')
   expect(current.dispatch.mock.calls).toHaveLength(before)
 
-  dispatchOpen = false
+  childWork = []
   current.host.collaboratorsForTests().clientDelivery.publishGenerationEnded(SESSION)
   await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(before + 1))
   expect(current.store.getRecord(SESSION)?.provider).toBe('codex')
@@ -82,14 +93,14 @@ it('keeps a claimed pick on the card a restart returns its send to', async () =>
 })
 
 it("lets another agent's message past a waiting pick and a person's later card", async () => {
-  let dispatchOpen = true
+  let childWork = [owesWakeUp]
   rig = await createQueuedMessageTestRig({
     agent: 'claude',
     restartable: true,
     hostDeps: {
       isProviderSwitchReleased: () => true,
       resolveSwitchAccountHome: async () => codexHome,
-      hasOpenDispatch: () => dispatchOpen
+      statusSink: { publish: () => {}, forget: () => {}, readChildWork: () => childWork }
     }
   })
   const current = rig
@@ -116,7 +127,7 @@ it("lets another agent's message past a waiting pick and a person's later card",
   expect(current.store.getRecord(SESSION)?.provider).toBe('claude')
   await current.settleAccepted(current.dispatch.mock.calls[before]![0].clientMessageId, 'mail')
 
-  dispatchOpen = false
+  childWork = []
   current.host.collaboratorsForTests().clientDelivery.publishGenerationEnded(SESSION)
   await eventually(() => expect(current.store.getRecord(SESSION)?.provider).toBe('codex'))
   await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(before + 2))

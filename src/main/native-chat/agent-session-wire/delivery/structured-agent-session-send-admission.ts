@@ -29,7 +29,7 @@ import { captureStructuredExecutionOptions } from '../options/structured-agent-s
 import { codexSteerNeedsNewTurn } from '../options/structured-agent-session-message-options'
 import { queuedCardTurnOptions } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { filterSupportedSwitchOptions } from '../operations/structured-agent-session-provider-handoff'
-import { sessionProviderSwitchOwedWorkBlock } from '../operations/structured-agent-session-provider-switch-commit'
+import { backgroundWorkBlocksProviderSwitch } from '../operations/structured-agent-session-provider-switch-commit'
 import {
   refuseUnsupportedTargetPick,
   resolveAdmittedTargetSelection
@@ -169,14 +169,15 @@ export async function admitStructuredAgentSessionSend(
     !source &&
     isBotGroupMemberSession(ctx.sessionId) &&
     (ctx.resolvedBy.startsWith('bot-group:') || ctx.resolvedBy.startsWith('bot-chat:'))
-  const session = switchesAgent && !queueOnly ? context.sessions.get(ctx.sessionId) : undefined
-  // Queue a cross-agent send when persistent owed work would park handover past turn end.
+  // Queue a cross-agent send when background work would park handover past turn end.
   const switchOwesWork =
-    switchesAgent && !queueOnly && record
-      ? session
-        ? (await sessionProviderSwitchOwedWorkBlock(context, ctx.sessionId, session)) !== null
-        : context.deps.hasOpenDispatch?.(record) === true
-      : false
+    switchesAgent &&
+    !queueOnly &&
+    (await backgroundWorkBlocksProviderSwitch(
+      context,
+      ctx.sessionId,
+      context.sessions.get(ctx.sessionId)
+    ))
   // Never steer a message meant for a newly selected harness into the old harness's running turn.
   const requested = structuredAgentSessionSendDelivery({
     requested: params.delivery,

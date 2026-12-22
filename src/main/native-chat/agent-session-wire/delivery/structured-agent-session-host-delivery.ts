@@ -114,7 +114,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     openStructuredAgentSessionConversation({ deps, sessions, adoptOpened }, id)
   const pendingGoneRunRepairs = createStructuredAgentSessionPendingGoneRunRepairs(input)
   const switchDeps = { ...input, startFlights, reconcileLeases, openConversation }
-  const { clearProviderHandoff } = createHostProviderSwitchHooks(switchDeps)
+  const handoffHooks = createHostProviderSwitchHooks(switchDeps)
   const switchHooks = createHostSwitchHandoverHooks({
     ...switchDeps,
     wakeDelivery: (id) => void loop.wake(id)
@@ -142,7 +142,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     retireOutgrownChild,
     childOnOtherAccount: (id) => structuredAgentSessionChildOnOtherAccount(deps, sessions, id),
     switchForSubmission: switchHooks.switchForSubmission,
-    clearProviderHandoff,
+    ...handoffHooks,
     ...(deps.onMessageAdmitted ? { onMessageAdmitted: deps.onMessageAdmitted } : {}),
     immediatePermission: (sessionId) => {
       const record = deps.store.getRecord(sessionId)

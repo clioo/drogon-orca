@@ -88,9 +88,8 @@ export async function beginStructuredAgentSessionInputHandover(
       failureTextContext: failureTextContext,
       record: () => deps.record(sessionId),
       turnContext: deps.turnContext,
-      ...(deps.clearProviderHandoff
-        ? { clearProviderHandoff: () => deps.clearProviderHandoff!(sessionId) }
-        : {}),
+      clearProviderHandoff: async () => deps.clearProviderHandoff?.(sessionId),
+      openWorkerTaskNote: () => deps.openWorkerTaskNote?.(sessionId) ?? null,
       ...(deps.onMessageAdmitted ? { onMessageAdmitted: deps.onMessageAdmitted } : {}),
       ...(deps.captureTurnBaseline
         ? {
