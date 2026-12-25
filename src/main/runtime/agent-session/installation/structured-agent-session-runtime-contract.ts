@@ -153,8 +153,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   turnContext?: StructuredAgentSessionHostDeps['turnContext']
   /** See `StructuredAgentSessionHostDeps.hasOpenDispatch`. */
   hasOpenDispatch?: StructuredAgentSessionHostDeps['hasOpenDispatch']
-  /** See `StructuredAgentSessionHostDeps.openWorkerTaskNote`. */
-  openWorkerTaskNote?: StructuredAgentSessionHostDeps['openWorkerTaskNote']
+  /** See `StructuredAgentSessionHostDeps.workerTasks`. */
+  workerTasks?: StructuredAgentSessionHostDeps['workerTasks']
   /** Whether a chat currently holds an active orchestration worker dispatch (owned or reused). */
   hasActiveWorkerDispatch?: (sessionId: string) => boolean
   /** See `StructuredAgentSessionHostDeps.autoVersionFallback`. */

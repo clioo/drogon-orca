@@ -8,8 +8,6 @@ import { canonicalOrcaSessionId } from '../../addressing/session-lineage/canonic
 import type { RunningStructuredSession } from '../../addressing/session-lineage/structured-session-lineage'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { WorkerDispatchState } from '../../db/orchestration-records'
-import type { OrchestrationCliCommand } from '../../workers/launch/orchestration-cli-command'
-import { isWorkerStopRequested } from '../../workers/lifecycle/worker-exit-observation'
 import {
   deriveWorkerTerminalListState,
   type WorkerTerminalResourceRow
@@ -177,56 +175,33 @@ export function structuredWorkerOwesWork(
   )
 }
 
-/** Whether this chat currently has an open (pending or dispatched) orchestration task assigned to it, owned or reused. */
-export function structuredChatHasActiveDispatch(
+export type OpenChatTask = { dispatchId: string; status: unknown; workerState: unknown }
+
+/** The open (pending or dispatched) orchestration tasks assigned to this chat, owned or reused. */
+export function structuredChatOpenTasks(
   db: OrchestrationDb | null,
   sessionId: string
-): boolean {
+): OpenChatTask[] {
   if (!db || db.isClosed) {
-    return false
+    return []
   }
   const rootSessionId = isOrcaSessionId(sessionId) ? canonicalOrcaSessionId(sessionId) : sessionId
   try {
-    return (
-      db.db
-        .prepare(
-          `SELECT 1 FROM dispatch_contexts
-            WHERE assignee_orca_session_id = ? AND status IN ('pending', 'dispatched') LIMIT 1`
-        )
-        .get(rootSessionId) !== undefined
-    )
+    return db.db
+      .prepare(
+        `SELECT dispatch.id, dispatch.status, worker.state FROM dispatch_contexts dispatch
+          LEFT JOIN worker_dispatches worker ON worker.dispatch_id = dispatch.id
+          WHERE dispatch.assignee_orca_session_id = ? AND dispatch.status IN ('pending', 'dispatched')
+          ORDER BY dispatch.rowid`
+      )
+      .all(rootSessionId)
+      .map((row) => ({
+        dispatchId: String(row.id),
+        status: row.status,
+        workerState: row.state
+      }))
   } catch {
-    return false
-  }
-}
-
-/** Points an agent taking this chat over at the tasks it still owes: a long chat's excerpt can leave
- *  out the brief of a later task. Only a hint, so a failed read never holds up the message. */
-export function structuredChatOpenTaskNote(
-  readDb: () => OrchestrationDb | null,
-  sessionId: string,
-  cli: OrchestrationCliCommand
-): string | null {
-  try {
-    const db = readDb()
-    const rootSessionId = isOrcaSessionId(sessionId) ? canonicalOrcaSessionId(sessionId) : sessionId
-    // A pending task's brief is still on its way; a stop the coordinator asked for ends the work.
-    const commands = (
-      db?.db
-        .prepare(
-          `SELECT id FROM dispatch_contexts
-            WHERE assignee_orca_session_id = ? AND status = 'dispatched' ORDER BY rowid`
-        )
-        .all(rootSessionId) ?? []
-    )
-      .map((row) => String(row.id))
-      .filter((id) => !isWorkerStopRequested(db?.workerDispatches.getWorkerDispatch(id)?.state))
-      .map((id) => `\`${cli} orchestration brief --dispatch ${id}\``)
-    return commands.length > 0
-      ? `[Orca: this chat is a worker with an open task, which is now yours. Before you work on it, read its current instructions with ${commands.join(' and ')}. When it is done, you must report it with the worker_done command in those instructions. If they also arrive as a message, they are the same task.]`
-      : null
-  } catch {
-    return null
+    return []
   }
 }
 

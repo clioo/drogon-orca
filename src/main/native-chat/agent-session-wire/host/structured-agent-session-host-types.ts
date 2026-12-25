@@ -24,6 +24,7 @@ import type { StructuredAgentSessionStatusFeedDeps } from '../observations/struc
 import type { SubmissionRejectionFact } from '../../../../shared/agent-session/failures/agent-session-failure'
 import type { AgentSessionOwnerProbe as OwnerProbe } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import type { AgentJournalCursor } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
+import type { ChatWorkerTasks } from '../../../runtime/orchestration/workers/launch/open-worker-task-note'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type * as accounts from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { UsageLimitAccountScope } from '../recovery/structured-agent-session-usage-limit-account-scope'
@@ -271,8 +272,8 @@ export type StructuredAgentSessionHostDeps = {
   startupLimits?: Partial<StructuredAgentSessionStartupLimits>
   /** Absent means no dispatch ownership. */
   hasOpenDispatch?: IdleRefresh.DispatchWorkCheck
-  /** Tells an agent taking this chat over which worker tasks it still owes; null for none. */
-  openWorkerTaskNote?: (sessionId: string) => string | null
+  /** Open worker tasks assigned to a chat, including one that didn't start as a worker. */
+  workerTasks?: ChatWorkerTasks
   /** Read-only custody for an agent's queued mail or Task; absent: always owed. */
   queuedAgentMessageOwed?: (sessionId: string, from: AgentMessageSource) => QueuedMessageOwed
   /** A message the session took: one that opens its turn or joins its running one; must not throw. */
@@ -398,7 +399,7 @@ export type AgentSessionHandoverContext = StructuredAgentSessionCommandHandoverC
   turnContext?: StructuredAgentSessionTurnContext | undefined
   /** Clears record.providerHandoff once the new harness accepts a turn carrying its context. */
   clearProviderHandoff?: () => Promise<void>
-  /** See `StructuredAgentSessionHostDeps.openWorkerTaskNote`. */
+  /** See `StructuredAgentSessionHostDeps.workerTasks`. */
   openWorkerTaskNote?: () => string | null
   /** Told once, as a picked message is first handed over: its one admission notice. */
   onMessageAdmitted?: (message: AdmittedMessage) => void

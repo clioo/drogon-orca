@@ -125,7 +125,8 @@ async function queuedSendPickRefusal(
   }
   // A pick never cuts short the turn a coordinator is waiting on; the card goes once it ends.
   const record = context.deps.store.getConversation(sessionId)
-  return record && context.deps.hasOpenDispatch?.(record)
+  return (record && context.deps.hasOpenDispatch?.(record)) ||
+    context.deps.workerTasks?.anyOpen(sessionId)
     ? refuse(
         'agent_session_operation_invalid',
         { reason: 'turnActive' },

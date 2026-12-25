@@ -18,8 +18,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { chatWorkerTurnStopReporter } from '../../orchestration/workers/turn-stops/chat-worker-turn-stops'
 import {
   isStructuredWorkerChat,
-  structuredChatHasActiveDispatch,
-  structuredChatOpenTaskNote,
+  structuredChatOpenTasks,
   structuredWorkerOpenTaskTitle,
   structuredWorkerOwesWork
 } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
@@ -40,6 +39,7 @@ import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigr
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
 import { localOrchestrationCliCommand } from '../../orchestration/workers/launch/orchestration-cli-command'
+import { openWorkerTaskNote } from '../../orchestration/workers/launch/open-worker-task-note'
 import { wslMovedChatFolder } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-drive-refresh'
 import { workspaceRecordGone } from '../../workspaces/catalog/workspace-record-gone'
 
@@ -123,6 +123,8 @@ export async function ensureRuntimeStructuredAgentSessionHost(
   await installStructuredAgentSessionHost(() => {
     installs = true
     const logger = createStructuredAgentSessionLogger()
+    const openTasks = (sessionId: string) =>
+      structuredChatOpenTasks(context.getExistingOrchestrationDb(), sessionId)
     const nameChat = createStructuredChatNamingHandler(
       structuredChatNamingDeps(
         () => context.requireStore(),
@@ -254,14 +256,12 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         }
         return true
       },
-      openWorkerTaskNote: (sessionId) =>
-        structuredChatOpenTaskNote(
-          () => context.getExistingOrchestrationDb(),
-          sessionId,
-          localOrchestrationCliCommand()
-        ),
-      hasActiveWorkerDispatch: (sessionId) =>
-        structuredChatHasActiveDispatch(context.getExistingOrchestrationDb(), sessionId),
+      workerTasks: {
+        anyOpen: (sessionId) => openTasks(sessionId).length > 0,
+        takeoverNote: (sessionId) =>
+          openWorkerTaskNote(() => openTasks(sessionId), localOrchestrationCliCommand())
+      },
+      hasActiveWorkerDispatch: (sessionId) => openTasks(sessionId).length > 0,
       // Workers fall back to Ask when a CLI meets its launch floor and only predates Auto; regular chats keep the upgrade prompt.
       autoVersionFallback: (agent, installed, minimum, sessionId) =>
         resolveStructuredWorkerIdentityForRoot(sessionId, context.getExistingOrchestrationDb()) !==

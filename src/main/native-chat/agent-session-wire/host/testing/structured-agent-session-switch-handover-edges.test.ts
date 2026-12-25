@@ -143,7 +143,7 @@ describe('send-bound in-chat switching edge invariants', () => {
     const current = await createRig({
       hostDeps: {
         hasOpenDispatch: () => true,
-        openWorkerTaskNote: () => 'OPEN-TASK-NOTE',
+        workerTasks: { anyOpen: () => true, takeoverNote: () => 'OPEN-TASK-NOTE' },
         statusSink: { publish: () => {}, forget: () => {}, readChildWork: () => childWork }
       }
     })

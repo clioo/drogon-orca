@@ -164,8 +164,9 @@ async function commitProviderSwitchRecord(
     target.accountHome
   )
   const switchBoundaryOperationId = `switch:${now}:${target.provider}`
+  // An open worker task outlives /clear, so the next agent is told of it even with no history.
   const handoff =
-    hasHistory && !restorePrevious
+    (hasHistory || context.deps.workerTasks?.takeoverNote(sessionId)) && !restorePrevious
       ? buildProviderSwitchHandoff({
           record,
           previousHandoff,
@@ -289,7 +290,7 @@ export function createHostProviderSwitchHooks(
   }
 ) {
   return {
-    openWorkerTaskNote: input.deps.openWorkerTaskNote,
+    openWorkerTaskNote: input.deps.workerTasks?.takeoverNote,
     clearProviderHandoff: async (sessionId: string): Promise<void> => {
       if (!input.deps.store.getRecord(sessionId)?.providerHandoff) {
         return

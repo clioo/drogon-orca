@@ -112,8 +112,8 @@ export async function beginSubmissionHandover(
       ? await buildHandoffText(ctx.journal, clientMessageId, ctx.fence)
       : null
     // Ahead of the history, which the new agent is told not to act on.
-    const openTask = history && ctx.openWorkerTaskNote?.()
-    providerHandoffText = openTask ? `${openTask}\n\n${history}` : history
+    const openTask = needsHandoff ? ctx.openWorkerTaskNote?.() : null
+    providerHandoffText = [openTask, history].filter(Boolean).join('\n\n') || null
     noteChatSwitchHandover(ctx.sessionId, submission, needsHandoff && !providerHandoffText)
   }
   let ownsChild = stillCurrent
