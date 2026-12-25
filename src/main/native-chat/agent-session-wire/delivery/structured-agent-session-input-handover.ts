@@ -85,7 +85,7 @@ export async function beginStructuredAgentSessionInputHandover(
       fence: awaitedChild.fence,
       adapter: deps.adapter,
       agents: deps.agents,
-      failureTextContext: failureTextContext,
+      failureTextContext,
       record: () => deps.record(sessionId),
       turnContext: deps.turnContext,
       clearProviderHandoff: async () => deps.clearProviderHandoff?.(sessionId),
@@ -244,7 +244,7 @@ export async function beginStructuredAgentSessionInputHandover(
                 )
               }
               binding = current
-              await assertRestartKeptConversation(reason, next, deps.record(sessionId), session)
+              await assertRestartKeptConversation(reason, next, sessionId, session, deps)
               recorder = deps.recordRanOptions?.(sessionId, binding.fence, next)
               await rebind(current.fence)
               await validate(signal)

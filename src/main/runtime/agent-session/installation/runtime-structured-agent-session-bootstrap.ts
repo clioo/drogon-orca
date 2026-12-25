@@ -32,6 +32,7 @@ import type { prWatchWorkspaceSources } from '../lifecycle/pr-watch-workspace-so
 import { workerDockFailureSink } from '../../orchestration/dock/worker-dock-provider-failures'
 import { botStructuredSessionWiring } from '../../../bots/bot-structured-session-wiring'
 import { workerDockSourceOfSession } from '../../orchestration/dock/worker-dock-source'
+import type { WorkerAutoReleaseActivity } from '../../orchestration/terminal-authority/release/worker-auto-release-activity'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
@@ -39,6 +40,7 @@ import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigr
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
 import { localOrchestrationCliCommand } from '../../orchestration/workers/launch/orchestration-cli-command'
+import { wslMovedChatFolder } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-drive-refresh'
 import { workspaceRecordGone } from '../../workspaces/catalog/workspace-record-gone'
 
 type StructuredHostDeps = Exclude<
@@ -79,9 +81,7 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   resolveStructuredAgentSwitchAccountHome: NonNullable<
     StructuredHostDeps['resolveSwitchAccountHome']
   >
-  prepareStructuredAgentLaunchAccountHome: NonNullable<
-    StructuredHostDeps['prepareLaunchAccountHome']
-  >
+  prepareLaunchAccountHome: NonNullable<StructuredHostDeps['prepareLaunchAccountHome']>
   prepareSelectedCodexHomeForChat: NonNullable<
     StructuredHostDeps['prepareSelectedCodexHomeForChat']
   >
@@ -93,13 +93,11 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   onStructuredSessionStatusForMail: (
     summary: Parameters<NonNullable<StructuredHostDeps['onSessionStatusChanged']>>[0]
   ) => void
-  observeWorkerAutoReleaseChat: (
-    summary: Parameters<NonNullable<StructuredHostDeps['onSessionStatusChanged']>>[0]
-  ) => void
+  workerAutoReleaseActivity: Pick<WorkerAutoReleaseActivity, 'observeChat' | 'observeChatRest'>
   firstWorkRenameRuntime: FirstWorkRenameRuntime
   structuredAgentStatusSinkFn: StructuredAgentSessionStatusSink | null
   onStructuredSessionTabHidden: NonNullable<StructuredHostDeps['onSessionTabHidden']>
-  structuredChatMailOwed: NonNullable<StructuredHostDeps['queuedAgentMessageOwed']>
+  structuredChatMessageOwed: NonNullable<StructuredHostDeps['queuedAgentMessageOwed']>
   assertStructuredChatAcquireAdmissible: NonNullable<StructuredHostDeps['assertNoTerminalWriter']>
   botAttentionDeliveryDeps: () => ReturnType<OrcaRuntimeService['botAttentionDeliveryDeps']>
   readOrchestrationForPaneKey: NonNullable<StructuredAttentionDeps['readOrchestration']>
@@ -131,7 +129,11 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         {
           resolveWorkspace: async (workspaceId) => {
             const target = await context.resolveRuntimeFileTarget(`id:${workspaceId}`)
-            return { path: target.worktree.path, executionHostId: target.executionHostId }
+            const moved =
+              target.executionHostId === LOCAL_EXECUTION_HOST_ID
+                ? wslMovedChatFolder(context.requireStore(), workspaceId)
+                : null
+            return { path: moved ?? target.worktree.path, executionHostId: target.executionHostId }
           },
           getAgentEnvResolvers: () => context.getCommitMessageAgentEnvironmentResolvers(),
           resolveNamingEnvironment: (agent) =>
@@ -174,7 +176,11 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       nativeChatVisuals: {
         isEnabled: () => context.requireStore().getSettings().nativeChatInlineVisuals !== false
       },
-      ...structuredAgentSettingGates(() => context.requireStore().getSettings()),
+      ...structuredAgentSettingGates(() => context.requireStore().getSettings(), {
+        onSettingsChanged: (listener) =>
+          context.requireStore().onSettingsChanged?.(() => listener()),
+        getAgentEnvResolvers: () => context.getCommitMessageAgentEnvironmentResolvers()
+      }),
       workspaceTrust: {
         workspaceTrustSettings: () => context.requireStore().getSettings(),
         workspaceTrustRepoDecision: (location) =>
@@ -189,8 +195,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
           record,
           context.requireStore().getSettings().antigravityChatAuth
         ),
-      prepareLaunchAccountHome: (record, launchDirectory, accountFence) =>
-        context.prepareStructuredAgentLaunchAccountHome(record, launchDirectory, accountFence),
+      prepareLaunchAccountHome: (...args) => context.prepareLaunchAccountHome(...args),
       prepareSelectedCodexHomeForChat: () => context.prepareSelectedCodexHomeForChat(),
       codexSystemDefaultHomeSelected: () => context.codexSystemDefaultHomeSelected(),
       onRequestFailure: (failure) => context.onStructuredRequestFailureForErrorMail(failure),
@@ -204,7 +209,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       onSessionStatusChanged: (summary, options) => {
         context.notifyCrewChanges(crewChatStatusChange(summary.sessionId))
         context.onStructuredSessionStatusForMail(summary)
-        context.observeWorkerAutoReleaseChat(summary)
+        context.workerAutoReleaseActivity.observeChat(summary)
         nameChat(summary, options)
         void maybeAutoRenameWorkspaceOnFirstStructuredTurn(
           summary,
@@ -212,12 +217,14 @@ export async function ensureRuntimeStructuredAgentSessionHost(
           firstWorkRenameDeps(context.requireStore(), context.firstWorkRenameRuntime)
         )
       },
+      onSessionAtRest: (sessionId) => context.workerAutoReleaseActivity.observeChatRest(sessionId),
       statusSink: workerDockFailureSink(context.structuredAgentStatusSinkFn, {
         withOrchestrationDb: context.withOrchestrationDb
       }),
       conversationNaming: nameChat,
       onSessionTabHidden: (sessionId) => context.onStructuredSessionTabHidden(sessionId),
-      queuedAgentMessageOwed: (sessionId, from) => context.structuredChatMailOwed(sessionId, from),
+      queuedAgentMessageOwed: (sessionId, from) =>
+        context.structuredChatMessageOwed(sessionId, from),
       assertNoTerminalWriter: (record) => context.assertStructuredChatAcquireAdmissible(record),
       attentionDelivery: createStructuredAttentionMobileDelivery({
         readNotificationSettings: () => context.requireStore().getSettings().notifications,

@@ -1,10 +1,14 @@
 // Which group operation a member's turn answers, read from who opened it.
 import { agentJournalSubmissionKey } from '../agent-session/journal/agent-session-journal-item-key'
-import type { AgentJournalSubmission } from '../agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalRenderItem,
+  AgentJournalSubmission
+} from '../agent-session/journal/agent-session-journal-types'
 import { structuredAgentSessionCommandTurn } from '../agent-session/view/structured-agent-session-command-turn-identity'
 import { structuredAgentTurnAnchors } from '../native-chat/transcript/turns/native-chat-turn-membership'
 import {
   botGroupSendOperation,
+  indexTurnTakeovers,
   rowsOfTurn,
   turnTakeovers,
   type BotGroupTakesOver,
@@ -55,20 +59,54 @@ export function botGroupTurnOperation(
   return takeovers.at(-1)?.operationId ?? botGroupSendOperation(opener)
 }
 
+/** The row of the turn this group operation's message opened, by `botGroupTurnOperation`'s rule, in one pass. */
+export function botGroupTurnOpenedBy(
+  snapshot: GroupJournal,
+  operationId: string
+): AgentJournalRenderItem | undefined {
+  const anchors = structuredAgentTurnAnchors(snapshot.items, snapshot.submissions)
+  const { openers } = indexTurnTakeovers(snapshot, anchors, undefined, true)
+  return snapshot.items.find((item) => {
+    const opener = item.body.kind === 'turn' ? openers.get(item.itemId) : undefined
+    return opener !== undefined && botGroupSendOperation(opener) === operationId
+  })
+}
+
 /** The operation this turn answers: its opener's, or the one whose cut answer Orca carries on in it. */
 export function botGroupAnsweredOperation(
   snapshot: GroupJournal,
   turnItemId: string,
-  takesOver?: BotGroupTakesOver,
-  anchors: ReadonlyMap<string, string> = structuredAgentTurnAnchors(
-    snapshot.items,
-    snapshot.submissions
-  )
+  takesOver?: BotGroupTakesOver
 ): string | null {
+  const anchors = structuredAgentTurnAnchors(snapshot.items, snapshot.submissions)
   const opener = turnSubmission(snapshot, turnItemId, anchors)
   return opener && botGroupOrcaContinue(opener) && !isCommandTurn(opener, turnItemId)
     ? botGroupLatestOperation(snapshot, turnItemId, takesOver, anchors)
     : botGroupTurnOperation(snapshot, turnItemId, anchors, takesOver)
+}
+
+/** The turn whose operation each turn answers, by `botGroupAnsweredOperation`'s rule, in one pass. */
+export function indexAnsweredTurns(
+  anchors: ReadonlyMap<string, string>,
+  openers: ReadonlyMap<string, AgentJournalSubmission>
+): ReadonlyMap<string, string> {
+  const answeredTurns = new Map<string, string>()
+  let answered: string | undefined
+  for (const turnId of anchors.keys()) {
+    const opener = openers.get(turnId)
+    if (!opener) {
+      continue
+    }
+    const command = isCommandTurn(opener, turnId)
+    if (!command && !botGroupOrcaContinue(opener)) {
+      answered = turnId
+    }
+    const turn = command ? turnId : answered
+    if (turn) {
+      answeredTurns.set(turnId, turn)
+    }
+  }
+  return answeredTurns
 }
 
 /** With `takesOver`: the posts this turn answered before its newest person post took it over. */

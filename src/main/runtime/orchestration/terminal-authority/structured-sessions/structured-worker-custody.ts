@@ -132,8 +132,8 @@ function ownerState(
   row: CustodyRow
 ): WorkerDispatchState | undefined {
   return (
-    db?.getWorkerDispatch?.(row.owner_dispatch_id)?.state ??
-    db?.getRemoteDispatchAttachment?.(row.owner_dispatch_id)?.state
+    db?.workerDispatches.getWorkerDispatch(row.owner_dispatch_id)?.state ??
+    db?.remoteAttachments.getRemoteDispatchAttachment(row.owner_dispatch_id)?.state
   )
 }
 
@@ -220,10 +220,10 @@ export function structuredChatOpenTaskNote(
         .all(rootSessionId) ?? []
     )
       .map((row) => String(row.id))
-      .filter((id) => !isWorkerStopRequested(db?.getWorkerDispatch(id)?.state))
+      .filter((id) => !isWorkerStopRequested(db?.workerDispatches.getWorkerDispatch(id)?.state))
       .map((id) => `\`${cli} orchestration brief --dispatch ${id}\``)
     return commands.length > 0
-      ? `[Orca: this chat is a worker with an open task, which is now yours. Before you work on it or report it done, read its current instructions with ${commands.join(' and ')}. If those instructions also arrive as a message, they are the same task.]`
+      ? `[Orca: this chat is a worker with an open task, which is now yours. Before you work on it, read its current instructions with ${commands.join(' and ')}. When it is done, you must report it with the worker_done command in those instructions. If they also arrive as a message, they are the same task.]`
       : null
   } catch {
     return null
@@ -278,7 +278,7 @@ export function isStructuredWorkerChat(
           WHERE process_incarnation = ? AND host_scope IS ? LIMIT 1`
       )
       .get(worker.incarnation, worker.hostScope) !== undefined ||
-    db.hasRecordedStructuredWorkerSession(worker.sessionId, worker.incarnation)
+    db.dispatchLookup.hasRecordedStructuredWorkerSession(worker.sessionId, worker.incarnation)
   )
 }
 
